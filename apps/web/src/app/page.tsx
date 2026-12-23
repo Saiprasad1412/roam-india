@@ -108,7 +108,7 @@ export default function Home() {
         <summary className="cursor-pointer font-semibold">Photo credits</summary>
         <ul className="mt-3 space-y-1">
           <li>Kerala hero: <a className="underline" href="https://unsplash.com/photos/houseboat-on-palm-lined-kerala-backwaters-GfSRwUeGcc0">Jayanth Muppaneni</a>; Kerala card: <a className="underline" href="https://unsplash.com/photos/brown-wooden-boat-on-body-of-water-near-green-palm-trees-during-daytime-rv5ddI1WyCw">Dileep M</a> on <a className="underline" href="https://unsplash.com/license">Unsplash</a>.</li>
-          <li>Araku: <a className="underline" href="https://commons.wikimedia.org/wiki/File:ARAKU.jpg">Kiran Guha</a>; Hyderabad: <a className="underline" href="https://commons.wikimedia.org/wiki/File:Charminar_picture.jpg">MusthafaJ</a>, Wikimedia Commons, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Both resized, converted to WebP and cropped for display.</li>
+          <li>Araku: <a className="underline" href="https://commons.wikimedia.org/wiki/File:Beautiful_Eastern_Ghats_02.jpg">Drashokk (Dr. Ashok Kolluru)</a>; Hyderabad: <a className="underline" href="https://commons.wikimedia.org/wiki/File:Charminar_picture.jpg">MusthafaJ</a>, Wikimedia Commons, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Both resized, converted to WebP and cropped for display.</li>
         </ul>
       </details>
     </footer>

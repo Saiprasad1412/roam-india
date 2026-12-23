@@ -3,7 +3,7 @@ import { Landscape } from './Landscape'
 
 const scenes = {
   Kerala: ['kerala', 'object-center', 'Backwater cruises'],
-  'Andhra Pradesh': ['araku', 'object-center', 'Coffee estates & trails'],
+  'Andhra Pradesh': ['araku-mist', 'object-center', 'Misty hills & coffee trails'],
   Telangana: ['hyderabad', 'object-center', 'Heritage & food walks'],
 } as const
 

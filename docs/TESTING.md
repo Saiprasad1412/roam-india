@@ -23,3 +23,5 @@
 - Verified the photo hero and three destination cards render from local optimized WebP. Replaced photos after visual feedback; credits and licenses appear in footer and docs/IMAGE_CREDITS.md. Hero and Kerala card use distinct images.
 - At 390, 768, 1280 and 1920 CSS pixels no horizontal overflow; hero photo loaded at each size. Araku card selected Andhra Pradesh and displayed both expected demo tours with heading focus. Desktop preview restored. First dev warning was caused by Grammarly injecting body attributes; no application runtime failure observed.
 - User review remains pending. No other page or Phase Two begun.
+
+- Araku feedback pass: replaced the field photo with an authentic misty sunrise near Araku, verified the updated card render in the live dev preview. Updated source and license credit. No change to search logic; no production build repeated.

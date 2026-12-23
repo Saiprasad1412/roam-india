@@ -8,3 +8,5 @@
 - Home photo pass uses local WebPs with the original illustration on load failure. Search sits separately from the houseboat image to preserve contrast. Edit provisional copy in apps/web/src/lib/brand.ts and palette in apps/web/src/app/globals.css. See IMAGE_CREDITS.md.
 
 - 2026-12-24: Sai deferred final naming and requested more polish and stronger Araku photography. Provisional branding is centralized, with updated real photographs and image license records. Prefer dev-server previews rather than production builds after each small edit.
+
+- Sai preferred a more characteristic Araku landscape over ordinary fields; selected a golden misty Eastern Ghats sunrise taken near Araku, with photographer credit and CC BY-SA 4.0 license retained.
