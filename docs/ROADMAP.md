@@ -6,3 +6,7 @@
 4. Customer account pages and dashboards; one role at a time, with the same visual system.
 5. Partner and internal workspace designs; documented permissions, security, audit logs, fraud, backup and recovery plans.
 6. Phase One review, accessibility and responsive testing. No real payments, bookings, auth or production database until Sai explicitly approves Phase Two.
+
+Home milestone 2 draft implemented with local illustrations and demo comparisons. Build, browser checks and Sai review remain pending. Other pages paused.
+
+Home draft build and representative browser checks passed. Await Sai's visual review before other pages.
