@@ -72,3 +72,14 @@ Use the existing migration owner on the seeded disposable PostgreSQL 17 database
       ON demo_bookings TO travel_app;
 
 Substitute the actual restricted runtime role. Retain its previous grants including trip_plans and public_catalog SELECT. The security-invoker view relies on trip RLS. Do not grant base catalogue access, history deletion, general update, ownership or BYPASSRLS. Outside customer context runtime should see no history or previews. The owner test rolls back its data changes. Switch back to runtime credentials for tests and Express.
+
+## 007 · local customer support
+On the disposable seeded database run npm run migrate -w @travel/api twice as the existing migration owner. Readiness requires 007. In psql from the project root as owner:
+
+    \set ON_ERROR_STOP on
+    \i database/tests/support.sql
+    GRANT SELECT, INSERT (user_id,booking_id,category,subject),
+      UPDATE (status,updated_at) ON support_tickets TO travel_app;
+    GRANT SELECT, INSERT (user_id,ticket_id,message) ON support_messages TO travel_app;
+
+Use the actual restricted runtime role. Keep earlier booking SELECT and audit INSERT. Do not grant table ownership, BYPASSRLS, DELETE, message UPDATE or creation of staff identities. The rollback fixture verifies the composite owner constraints and cascade as owner. Test RLS separately with the restricted role. With no transaction-local customer context both support tables should return zero rows. Switch to runtime credentials for Express and integration tests.

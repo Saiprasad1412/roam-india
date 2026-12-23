@@ -35,3 +35,6 @@ Implemented /customize for new custom plans or public packages via ?package=slug
 
 ## Priority 4 · sandbox only
 Implemented My trips → /checkout?draft=UUID → Create demo booking → /bookings?id=UUID. Account and My trips link to /bookings history. GET /api/auth/bookings returns history, ?id=UUID returns one record and ?draft=UUID returns an eligible preview. POST accepts create with key, draft and revision or cancel with id. Local simulated records only. Migration, restricted runtime integration and browser verification pending. No live transaction or provider work.
+
+## Customer support · local milestone
+Implemented /support, /support?id=UUID and optional /support?booking=UUID from demo history. Account links to support. GET /api/auth/support lists owned requests or returns a thread by id. POST supports create, follow, close and reopen. Local customer records only. Migration and browser verification pending. Staff workflows and external communications are outside this milestone.

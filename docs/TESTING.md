@@ -106,3 +106,15 @@ Preview from My trips as guest and customer. Review a future public package draf
 - 006 migration ran twice, restricted runtime grants applied, owner rollback checks for price revision, stale date and private catalog passed.
 - Full real PostgreSQL API suite RUN_DB_TESTS=1: all 22 passed, zero failed/skipped, including simulated checkout lifecycle, idempotent create/cancel, customer isolation and price snapshot.
 - Actual website proxy verified synthetic draft review INR 19,600, simulated record created, same request retried with identical record ID, simulated cancellation persisted. /checkout, /bookings, /trips and /account HTTP 200. No live booking, payment, real inventory or provider calls.
+
+## Support 007
+Parent reported 22 PostgreSQL-enabled tests and proxy verification on 923d2c6. Both workspace typechecks passed here. API suite passed 19 offline cases with six database suites skipped. Includes invalid and oversized input, role policy, staff/status injection, guest requests, CSRF and preceding offline regressions.
+
+Pending on disposable PostgreSQL: follow 007 migration and grant instructions including owner rollback checks. Run npm test -w @travel/api with RUN_DB_TESTS=1 under the restricted runtime role. Clear the flag afterward. The support suite leaves synthetic accounts, a draft, simulated booking, ticket and audit entries. It checks missing and cross-owner booking references, list/detail isolation, unauthorized follow-up and transitions, repeated closure, blocked follow-up while closed, reopening and persisted order after login. Verify wrong role on a live session and audit counts separately.
+
+Browser and production build not verified. Check Account and booking detail entry points, sign-in return, reference removal, keyboard navigation, mobile layout, empty and retry states, follow-up, close and reopen. Confirm no outbound delivery.
+
+### Parent support verification
+- 007 migration applied twice, restricted runtime grants applied, owner rollback test enforced booking and message ownership and cascade behavior.
+- Full real PostgreSQL API suite RUN_DB_TESTS=1: all 25 passed, zero skipped or failed, including ticket isolation, thread persistence and status lifecycle.
+- Actual local web proxy verified synthetic request creation, second message, closure and reopen. /support, /account and /bookings returned HTTP 200. No person notified or external message sent.
