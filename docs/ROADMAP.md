@@ -12,3 +12,6 @@ Home milestone 2 draft implemented with local illustrations and demo comparisons
 Home draft build and representative browser checks passed. Await Sai's visual review before other pages.
 
 - Home photo refinement awaits visual review and verification. Later pages remain paused.
+
+## Tour packages · Phase One
+Sai reviewed Home and requested the next milestone. The /packages listing and comparison draft is ready for review. Package detail and all later pages remain paused.

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { brand } from '../lib/brand'
 
-export function Header({ browse }: { browse: () => void }) {
+export function Header() {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
   const account = useRef<HTMLDialogElement>(null)
@@ -22,9 +22,9 @@ export function Header({ browse }: { browse: () => void }) {
       onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
     <nav id="navigation" aria-label="Main" onClick={() => setOpen(false)}
       className={`${open ? 'flex' : 'hidden'} w-full flex-col text-sm font-semibold lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-7 [&>*]:p-3 [&>*]:text-left`}>
-      <a href="#destinations">Destinations</a>
-      <button onClick={browse}>Tour packages</button>
-      <a href="#guide">How it works</a>
+      <a href="/#destinations">Destinations</a>
+      <a href="/packages">Tour packages</a>
+      <a href="/#guide">How it works</a>
       <button className="rounded-full border border-brand/40 text-brand" onClick={() => account.current?.showModal()}>Account · Preview</button>
     </nav>
     <dialog onClose={() => {

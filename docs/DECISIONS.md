@@ -10,3 +10,6 @@
 - 2026-12-24: Sai deferred final naming and requested more polish and stronger Araku photography. Provisional branding is centralized, with updated real photographs and image license records. Prefer dev-server previews rather than production builds after each small edit.
 
 - Sai preferred a more characteristic Araku landscape over ordinary fields; selected a golden misty Eastern Ghats sunrise taken near Araku, with photographer credit and CC BY-SA 4.0 license retained.
+
+## Tour packages · Phase One
+The header opens /packages. Home retains inline results and links to the same query. Listing filters and sort update the URL. Two selections persist across filters in page memory only. Demo totals cover one person before taxes and travel to pickup. Disclosures and a native comparison dialog keep the flow on one page.

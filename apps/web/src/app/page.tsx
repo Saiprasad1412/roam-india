@@ -23,7 +23,7 @@ export default function Home() {
   }
   const tours = findTours(query ?? '')
   return <div className="[&_button]:cursor-pointer [&_a:hover]:underline">
-    <Header browse={() => search('')}/>
+    <Header/>
     <main>
       <section className="mx-auto grid max-w-7xl items-center gap-8 px-5 pt-5 lg:grid-cols-[.9fr_1.1fr] lg:gap-12 lg:px-10">
         <div className="lg:py-12">
@@ -60,6 +60,8 @@ export default function Home() {
           <h2 ref={results} tabIndex={-1} className="scroll-mt-8 font-semibold text-3xl wrap-anywhere">
             {query ? 'Demo tours for “' + query + '”' : 'All demo tours'}
           </h2>
+          <a className="mt-3 inline-block py-2 font-semibold text-brand underline underline-offset-4"
+            href={`/packages?q=${encodeURIComponent(query)}`}>See package prices &amp; compare →</a>
           {tours.length ? <ul className={grid}>
             {tours.map(tour => <li key={tour.title} className="rounded-xl border border-ink/15 bg-white p-6">
               <p className="text-sm text-brand">{tour.region} · {tour.days} days</p>

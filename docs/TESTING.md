@@ -25,3 +25,15 @@
 - User review remains pending. No other page or Phase Two begun.
 
 - Araku feedback pass: replaced the field photo with an authentic misty sunrise near Araku, verified the updated card render in the live dev preview. Updated source and license credit. No change to search logic; no production build repeated.
+
+## Tour packages · Phase One
+Prior Home check reported by Sai: Grammarly injected hydration attributes in Edge. Clean in-app preview had no console errors and Araku search passed. This predates the listing changes.
+
+Ran isolated catalogue logic with TypeScript annotations removed. Six unique IDs, two Araku matches, one Kochi pickup, zero two-day Kerala trips within ₹8,000 and four tours within ₹10,000. Inspected both price and duration sort directions.
+
+Pending for this milestone: typecheck, build and browser verification. Start at / and follow Tour packages, then try Araku and each destination through inline results. Check query reload, filter reset, no matches, disclosures, selecting two across filters, third-choice limit, differences, Escape and focus return, removal and keyboard reachability at 390, 768, 1280 and 1920 px. Check console and overflow.
+
+## Tour packages live verification — 2026-12-24 IST
+- Web and API TypeScript checks passed. Actual dev route /packages loaded via Home navigation; Home Araku search carried its query into the listing, two results appeared and clean in-app console returned no warnings/errors.
+- Selecting both Araku tours opened comparison with ₹4,700 per-person difference, duration, pickup, stay, meals, transport and guide. Escape closed the native dialog and returned focus. Budget ₹8,000 with Araku showed empty state; clear filters returned six while retaining selections; remove controls cleared the tray.
+- At 390, 768, 1280 and 1920 CSS px, page and comparison dialog had no horizontal overflow. Desktop view restored. No production build repeated per Sai's preference. Sai approved the direction but requested more UI refinement.
