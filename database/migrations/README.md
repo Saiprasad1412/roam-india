@@ -137,3 +137,14 @@ From repository root, as a provisioner already authorized for SET ROLE:
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/finance_demo_report.sql
 
 Use existing role names. The fixture requires 28 February through 2 March 2004 IST to have no existing demo rows. It rolls back all synthetic users, random session hashes and demo rows. Never grant extra memberships to run the fixture. Restore the restricted connection before running the API.
+
+## 013 · local operations checklist
+On disposable travel_local run npm run migrate -w @travel/api twice as the existing non-superuser owner of demo_bookings. Readiness requires 013. Apply only this additional grant, substituting the actual restricted runtime role:
+
+    GRANT EXECUTE ON FUNCTION public.demo_ops_queue(), public.set_demo_ops_check(text,text,boolean) TO travel_app;
+
+Do not grant direct checklist access, helper execution, broad booking access, ownership or BYPASSRLS. Both entry functions use fixed search paths and check transaction-local actor and session context. From project root with the existing provisioner authorized to SET ROLE:
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/ops_fulfilment.sql
+
+Use existing names. The fixture rolls back synthetic rows with unusable credentials and random hashes. Restore restricted runtime credentials for application tests.

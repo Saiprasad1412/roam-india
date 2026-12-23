@@ -61,3 +61,6 @@ Text fields accept bounded descriptive text without digits, contact syntax or co
 
 ## 012 · finance demo report
 Only the finance capability can read the single-row simulation aggregate. No record-level output, customer fields, mutation endpoint or payment workflow. Count by creation date in IST and current simulated status. Include cancelled records in the combined hypothetical amount, using the original whole-INR snapshots. Later cancellation changes the breakdown for the original creation period. SQL and API validate the range. The API checks count and amount identities using exact integer arithmetic and rejects inconsistent results.
+
+## 013 · private simulated operations
+The ops-only queue uses a separate checklist table and an indexed 24-character reference derived from the random booking UUID. No underlying identifiers, identity, money or contact fields are returned. Missing checks default to false. The write function locks the still-active booking to serialize with cancellation and other checklist writes. Only actual checklist changes audit the ops actor, task and direction. Cancellation hides the simulation and freezes its checklist. No booking or customer state is modified by operations.

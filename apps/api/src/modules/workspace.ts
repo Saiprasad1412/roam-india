@@ -35,3 +35,9 @@ export const financeReportCapability = 'workspace.finance.demo-report.read' as c
 export function canReadDemoReport(role:unknown, capability:typeof financeReportCapability) {
   return workspaceAccess(role,'finance') && capability===financeReportCapability
 }
+
+export const fulfilmentCapability = 'workspace.ops.demo-fulfilment.check' as const
+
+export function canManageFulfilment(role:unknown, capability:typeof fulfilmentCapability) {
+  return workspaceAccess(role,'ops') && capability===fulfilmentCapability
+}

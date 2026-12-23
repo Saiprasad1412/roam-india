@@ -5,8 +5,20 @@ import test from 'node:test'
 import pg from 'pg'
 import { access, digest, hashPassword } from './modules/security.js'
 import { parseIntent } from './modules/proposals.js'
+import { parseCheck } from './modules/fulfilment.js'
+import { canManageFulfilment, fulfilmentCapability } from './modules/workspace.js'
 import { reportPeriod, reconcile } from './modules/finance.js'
 import { canReadDemoReport, financeReportCapability, canPropose, proposalCapability, canReview, partnerReviewCapability, capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
+
+const check = {reference:'a'.repeat(24),item:'transport',checked:true}
+test('ops accepts only a simulation reference, known task and explicit boolean',()=>{
+  assert.deepEqual(parseCheck(check),check)
+  for (const item of ['itinerary','transport','accommodation']) assert.ok(parseCheck({...check,item,checked:false}))
+  for (const patch of [{item:'cancelled_at'},{item:'__proto__'},{item:['transport']},{reference:randomUUID()},
+    {checked:'true'},{checked:1},{actor_id:randomUUID()},{role:'ops'},{price:1},{note:'private'}]) {
+    assert.equal(parseCheck({...check,...patch}),undefined)
+  }
+})
 
 const totals = {records:'3',active:'2',cancelled:'1',active_inr:'45100',cancelled_inr:'8500',combined_inr:'53600'}
 const empty = {records:'0',active:'0',cancelled:'0',active_inr:'0',cancelled_inr:'0',combined_inr:'0'}
@@ -51,6 +63,7 @@ test('all six scopes are exclusive, including administration',()=>{
   const roles = ['admin','partner','finance','marketing','ops','support']
   assert.deepEqual(Object.keys(capabilities).sort(),roles.slice().sort())
   for (const role of roles) {
+    assert.equal(canManageFulfilment(role,fulfilmentCapability),role==='ops')
     assert.equal(canReadDemoReport(role,financeReportCapability),role==='finance')
     assert.equal(canPropose(role,proposalCapability),role==='partner')
     assert.equal(canReview(role,partnerReviewCapability),role==='admin')
@@ -82,11 +95,27 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   const owner = row.id
   const events:string[] = []
   let proposal: {id:string,status:string,revision:number,title:string}|undefined
+  const ops = 'workspace/ops/demo-fulfilment'
+  const task = {reference:check.reference,title:'Local demo',trip_date:'2099-03-01',travelers:2,pickup:'Kochi',
+    itinerary:false,transport:false,accommodation:false}
+  let cancelled = false
   const report = 'workspace/finance/demo-report'
   let expired = false
   const client = {
     release(){},
     async query(sql:string,values:unknown[]=[]){
+      if (sql.startsWith("SELECT set_config('travel.ops_actor'")) {
+        assert.deepEqual(values,[row.id,session?.toString('hex')])
+        return {rows:[]}
+      }
+      if (sql.includes('FROM demo_ops_queue()')) {
+        return {rows:cancelled?[]:[{...task,user_id:row.id,email:row.email,name:row.name,price:5000}]}
+      }
+      if (sql.includes('set_demo_ops_check(')) {
+        assert.deepEqual(values.slice(0,2),[check.reference,check.item])
+        if (!cancelled) task.transport=Boolean(values[2])
+        return {rows:[{applied:!cancelled}]}
+      }
       if (sql.startsWith("SELECT set_config('travel.finance_actor'")) {
         assert.deepEqual(values,[row.id,session?.toString('hex')])
         return {rows:[]}
@@ -211,9 +240,13 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await post({...submit,action:'reopen',revision:4})).status,200)
   assert.equal((await post(submit)).status,409)
   assert.deepEqual(events,['proposal_create','proposal_edit','proposal_submit','proposal_withdraw','proposal_reopen'])
+  assert.equal((await request(ops)).status,401)
+  assert.equal((await get(ops)).status,403)
   assert.equal((await request(report)).status,401)
   assert.equal((await get(report)).status,403)
   row.role='admin'
+  assert.equal((await get(ops)).status,403)
+  assert.equal((await request(ops,check,cookie)).status,403)
   assert.equal((await get(report)).status,403)
   assert.equal((await get(packages)).status,403)
   assert.equal((await post(create)).status,403)
@@ -242,12 +275,30 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await get('workspace?scope=partner')).status,403)
   assert.equal((await request('logout',{},cookie)).status,204)
   assert.equal((await get('workspace')).status,401)
+  const opsLogin = await request(login,input)
+  assert.equal(opsLogin.status,204)
+  const opsCookie = opsLogin.headers.get('set-cookie')!.split(';')[0]
+  const queue = (body?:object)=>request(ops,body,opsCookie)
+  assert.deepEqual(await (await queue()).json(),[task])
+  assert.equal((await request('bookings',undefined,opsCookie)).status,403)
+  assert.equal((await request(ops,check,opsCookie,'https://example.invalid')).status,403)
+  assert.equal((await request(ops+'?user=other',undefined,opsCookie)).status,400)
+  assert.equal((await queue({...check,item:'payment'})).status,400)
+  for (const checked of [true,true,false]) {
+    assert.deepEqual(await (await queue({...check,checked})).json(),[{...task,transport:checked}])
+  }
+  cancelled=true
+  assert.equal((await queue(check)).status,409)
+  assert.deepEqual(await (await queue()).json(),[])
+  assert.equal((await request('logout',{},opsCookie)).status,204)
+  assert.equal((await queue()).status,401)
   row.role='customer'
   assert.equal((await request(login,input)).status,403)
   const customer = await request('login',input)
   assert.equal(customer.status,204)
   assert.equal((await request(packages,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request(path,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
+  assert.equal((await request(ops,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request(report,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request('workspace',undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
 

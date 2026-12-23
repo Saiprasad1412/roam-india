@@ -168,3 +168,12 @@ Pending: run 012 rollout and restricted rollback test per database/migrations/RE
 ### Parent finance report verification
 - 012 migration applied twice; narrow finance report function execution granted. Existing provisioner rollback-only fixture with SET LOCAL ROLE travel_app verified finance-only aggregate, exact counts and hypothetical totals, date boundaries and zero period. No usable staff identity or actual transaction.
 - Full actual PostgreSQL integration enabled: all 34 tests pass with no failures/skips; synthetic finance HTTP permission and reconciliation tests passed. Actual web proxy rejects customer report access (403), guest protected page redirects to login (200). No actual finances, revenue, payments or refund activity.
+
+## 013 · operations
+Parent reported 34 PostgreSQL-enabled regression passes and restricted finance fixture on d65f4e6. Both workspace typechecks passed here. API tests passed 28 offline cases with seven database suites skipped. Synthetic ops login, field validation, CSRF, role isolation, response allowlist, explicit boolean updates, reversal, cancellation rejection and logout covered. Mock results cannot verify SQL locking or grants.
+
+Pending: run migration and restricted rollback per 013 instructions. Verify raw-table denial, wrong actor and hash, minimal fields, initially unchecked state, duplicate audit suppression, reversals, unchanged booking snapshot and rejection after synthetic cancellation. Use RUN_DB_TESTS=1 with restricted runtime on disposable data for npm test -w @travel/api then clear the flag. Browser, keyboard, mobile, live database and production build checks were not run. Use synthetic previews only.
+
+### Parent operations verification
+- 013 migration applied twice; execute-only grants applied. Existing provisioner rollback fixture with SET LOCAL ROLE travel_app verified opaque references, default unchecked, toggle and retry, cancelled queue removal and mutation denial, restricted roles and unchanged booking records.
+- Full API suite with real PostgreSQL enabled: all 35 tests passed, none skipped/failed. Actual website customer GET/POST denied 403; protected guest page returned login. No supplier contact or confirmed fulfilment.

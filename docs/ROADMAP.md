@@ -53,3 +53,6 @@ Implemented /workspace/partner/packages and the partner-only list, detail, creat
 
 ## Finance workspace · limited demo reporting
 Implemented /workspace/finance/demo-report and GET /api/auth/workspace/finance/demo-report. See WORKSPACES.md for semantics. Migration 012, restricted fixture and browser verification pending. No real ledger, payments, revenue, payouts, refunds or taxes.
+
+## Operations · local demo
+Implemented /workspace/ops/demo-fulfilment and scoped GET/POST checklist API. See WORKSPACES.md. Pending migration 013, restricted rollback and browser verification. No real itinerary, supplier activity, inventory or reservation.

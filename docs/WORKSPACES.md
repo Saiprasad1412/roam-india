@@ -10,7 +10,7 @@ GET /api/auth/workspace checks the live session and database role. The /workspac
 | /workspace/partner | workspace.partner.self.read, workspace.partner.packages.manage-own | Separate proposal review |
 | /workspace/finance | workspace.finance.self.read, workspace.finance.demo-report.read | No further access authorized |
 | /workspace/marketing | workspace.marketing.self.read | Consent-scoped campaign drafts |
-| /workspace/ops | workspace.ops.self.read | Simulated fulfilment tasks |
+| /workspace/ops | workspace.ops.self.read, workspace.ops.demo-fulfilment.check | No supplier or inventory access |
 | /workspace/support | workspace.support.self.read | Assigned case review with separate authorization |
 
 Each self-read capability returns only the signed-in user's display name, email, role and own capability. Admin has no bypass. The verified admin dashboard also links to /workspace/admin/partner-applications. GET /api/auth/workspace/partner-applications lists submissions or accepts ?id=UUID. POST accepts id, revision and one of request_revisions, simulated_accepted or simulated_declined. Each read and write checks the current admin role. A decision records a local simulation only. It cannot grant permissions or change the application or applicant. No staff identity is shown to applicants, and no applicant account fields are returned to admins.
@@ -46,3 +46,7 @@ Only the verified partner workspace links to /workspace/partner/packages. GET /a
 Only finance can open /workspace/finance/demo-report and GET /api/auth/workspace/finance/demo-report. The scoped landing page links to it. No administrator override. Both from and to must be supplied as YYYY-MM-DD or both omitted for the most recent 30 IST dates. The inclusive window is 1–366 calendar days from 2000-01-01 through today. Creation timestamps use midnight in Asia/Kolkata up to but excluding midnight after the last day.
 
 Status is current at read time, so later cancellation reclassifies a record in its creation period. Active means simulated and not cancelled. The combined hypothetical INR includes both groups using the original immutable booking totals. Counts and amounts are decimal strings to avoid rounding. No customer or record identifiers, individual records, payment activity, revenue, payout, refund, tax or ledger operations are exposed.
+
+## Operations · demo fulfilment
+
+Only ops can open /workspace/ops/demo-fulfilment or use /api/auth/workspace/ops/demo-fulfilment. GET returns active, non-cancelled simulations ordered by trip date (IST), including past dates if still active. The projection contains a local opaque reference, package title, date, party size, pickup city and three flags. POST accepts exactly reference, item (itinerary, transport or accommodation) and checked (boolean). Retrying the same state has no extra effect. Cancellation removes the item from the queue and prevents further changes. Checklist completion has no effect on booking status. No supplier confirmation, communication, allocation or payment occurs.
