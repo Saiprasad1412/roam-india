@@ -1,3 +1,4 @@
+import { partnerApplication } from './modules/partner.js'
 import { capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
 import { support } from './modules/support.js'
 import { bookings } from './modules/bookings.js'
@@ -29,7 +30,7 @@ app.use('/packages',catalog)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='008_session_revocation.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='009_partner_applications.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -139,13 +140,14 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+  const applying = req.path === '/auth/partner-application'
   const workspace = req.path === '/auth/workspace'
   const tickets = req.path === '/auth/support'
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = workspace || req.path === '/auth/me' || ((saved || planning || sandbox || tickets) && req.method === 'GET')
+  const read = workspace || req.path === '/auth/me' || ((saved || planning || sandbox || tickets || applying) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -166,6 +168,7 @@ app.all(['/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth
       return {status:200,user:{name:user.name,email:user.email,role,capability:capabilities[role]}}
     }
     if (!logout && access(user.role) !== 200) return {status:403}
+    if (applying) return partnerApplication(db,user.id,read,req.query,req.body)
     if (tickets) return support(db,user.id,read,req.query,req.body)
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)
     if (planning) return trips(db,user.id,read,req.query,req.body)

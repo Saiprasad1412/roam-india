@@ -130,3 +130,14 @@ Final offline run: both workspace typechecks passed. API tests passed 21 cases w
 - Migration 008 applied twice; owner rollback fixture proved role changes and disabled-state changes revoke all prior sessions, while display name edit does not. No usable privileged account created.
 - TypeScript both workspaces passed. Full suite with local PostgreSQL enabled: all 27 passed, zero fails/skips; includes six-scope exclusive policy and isolated synthetic HTTP staff check, with customer APIs and database workflows regressed.
 - Actual website proxy verified newly registered fictional customer refused admin scope and staff login (403), workspace login page HTTP 200. Staff identity usage intentionally synthetic-only; full actual staff sign-in and department features remain pending separate provisioning/workflows.
+
+## 009 · partner application
+Parent reported 27 passing PostgreSQL regression tests for 9dbe094. Both workspace typechecks passed for this milestone. Offline API tests passed 24 cases with seven database suites skipped. Checks include malformed fields, sensitive patterns, service category bounds, role/status/owner injection, transition policy, guest access, CSRF and earlier regression cases.
+
+Pending: follow 009 owner migration and rollback guidance, then use restricted runtime credentials on disposable seeded data. Run npm test -w @travel/api with RUN_DB_TESTS=1. Clear the flag afterward. The integration suite leaves synthetic customers, application records and audit entries. Verify isolation, duplicate create, stale edits, repeated submission and withdrawal, persistence after sign-in, reopening and workspace denial. Inspect audit counts. No database execution, production build or browser verification in this pass.
+
+Browser: open the application from Account and via a guest deep link. Check login return, invalid service selection, keyboard focus, mobile layout, draft edit, reload, submission, withdrawal and reopening. Check that no workspace role is granted and no external request is sent.
+
+### Parent partner onboarding verification
+- 009 migration applied twice; restricted runtime grants and owner rollback transition/role tests passed. Both workspace TypeScript checks passed; all 31 tests passed with local PostgreSQL enabled, zero skipped or failed.
+- Actual website proxy verified fictional application saved as draft, submitted, withdrawn, reopened, and staff workspace stayed forbidden (403). /become-partner HTTP 200. No real partner activated, no privilege elevation or external message.

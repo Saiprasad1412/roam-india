@@ -41,3 +41,6 @@ Implemented /support, /support?id=UUID and optional /support?booking=UUID from d
 
 ## Workspace foundation
 Local /workspace/login, /workspace and six scoped account views implemented. Only own account read and sign-out are available. See WORKSPACES.md for exact capabilities and deferred workflows. Pending database and browser verification. No real accounts provisioned.
+
+## Customer partner application · local demo
+Account links to /become-partner. GET /api/auth/partner-application returns the current customer’s application or an empty list. POST accepts create, edit, submit, withdraw and reopen. Draft → submitted for simulated review → withdrawn → draft. No reviewer is contacted. Administrative review, verification and activation are outside this milestone. Pending migration and browser checks.

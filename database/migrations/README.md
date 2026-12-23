@@ -86,3 +86,15 @@ Use the actual restricted runtime role. Keep earlier booking SELECT and audit IN
 
 ## 008 · session revocation
 Apply as schema owner before workspace testing. No role grants, seeded accounts or changes to existing users. Run the transaction-only fixture database/tests/workspace.sql on a disposable local database. See docs/WORKSPACES.md for owner and restricted-runtime procedures.
+
+## 009 · local partner applications
+On disposable travel_local, run npm run migrate -w @travel/api twice as migration owner. Readiness requires 009. In owner psql from the repository root:
+
+    \set ON_ERROR_STOP on
+    \i database/tests/partner_application.sql
+    GRANT SELECT,
+      INSERT (user_id,organization,region,services,profile),
+      UPDATE (organization,region,services,profile,status)
+      ON partner_applications TO travel_app;
+
+Use the existing restricted runtime role name. Keep authentication and audit permissions. No DELETE, ownership, BYPASSRLS, user role updates or applicant ownership changes. The trigger controls revisions and timestamps. The owner fixture rolls back and does not test RLS. Restore restricted credentials for integration tests and Express. With no transaction-local customer ID the runtime role should see zero applications.

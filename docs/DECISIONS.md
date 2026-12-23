@@ -45,3 +45,8 @@ Use fictional text only. Limits are 100 subject and 800 message characters. The 
 
 ## Workspace boundaries
 Separate provisioned password sign-in, one shared revocable browser session, live role checks and explicit self-read capabilities. No administrator bypass. The 008 trigger revokes sessions on role or disabled-state changes. Role capability matrix and synthetic-only verification are in WORKSPACES.md. No provisioning or customer data actions in the UI.
+
+## 009 · simulated onboarding
+One private application per customer. Only fictional organization, operating region, one to five distinct service categories and a short profile are collected. Plain text validation rejects numbers, contact syntax and common sensitive labels. It cannot establish whether text is fictional. No outreach, uploads, verification, agreement, role changes or partner workspace access.
+
+The locked customer session supplies ownership alongside RLS. Draft edits and status transitions require the current application ID and revision. Repeat submit or withdraw against the same resulting state returns the unchanged record without a duplicate audit event. Stale edits or transitions return 409. The database trigger prevents editing submitted or withdrawn details. Audit records contain actor and action only.
