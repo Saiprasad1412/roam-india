@@ -50,3 +50,6 @@ Added the admin-only queue, detail and simulated decisions at /workspace/admin/p
 
 ## Partner-owned demo proposals
 Implemented /workspace/partner/packages and the partner-only list, detail, create, edit, submit, withdraw and reopen API. See WORKSPACES.md. Pending 011 database rollout and preview. No proposal review, catalogue publishing, activation or external action.
+
+## Finance workspace · limited demo reporting
+Implemented /workspace/finance/demo-report and GET /api/auth/workspace/finance/demo-report. See WORKSPACES.md for semantics. Migration 012, restricted fixture and browser verification pending. No real ledger, payments, revenue, payouts, refunds or taxes.

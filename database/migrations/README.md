@@ -124,3 +124,16 @@ Keep existing users and sessions SELECT, audit INSERT and public_catalog SELECT.
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/partner_proposals.sql
 
 Substitute actual existing role names. Omit the runtime_role parameter for owner-only checks if necessary. Owner-only execution skips RLS isolation checks. Do not grant role membership to run fixtures. Synthetic partner rows, unusable password markers and random session hashes are rolled back. Restore the restricted connection before starting the app or running tests.
+
+## 012 · simulated booking aggregate
+In disposable travel_local use the same non-superuser schema owner that owns demo_bookings. Run npm run migrate -w @travel/api twice. Readiness requires 012. Apply only the following additional grant, substituting the existing runtime role:
+
+    GRANT EXECUTE ON FUNCTION public.finance_demo_report(date,date) TO travel_app;
+
+No table grants, role memberships or policy changes. The STABLE security-definer function pins search_path to pg_catalog and checks the verified actor, live session and finance role. Runtime credentials are a trusted server boundary. Only the API sets the transaction-local context.
+
+From repository root, as a provisioner already authorized for SET ROLE:
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/finance_demo_report.sql
+
+Use existing role names. The fixture requires 28 February through 2 March 2004 IST to have no existing demo rows. It rolls back all synthetic users, random session hashes and demo rows. Never grant extra memberships to run the fixture. Restore the restricted connection before running the API.

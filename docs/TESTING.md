@@ -159,3 +159,12 @@ Pending: follow 011 rollout and restricted rollback instructions. Verify submitt
 ### Parent proposal verification
 - 011 migration applied twice; restricted grants applied; rollout fixture passed as existing provisioner with SET LOCAL ROLE travel_app. Two synthetic partner identities were isolated with valid session context, transition and read checks, no catalogue changes; all rolled back.
 - Full suite with real PostgreSQL enabled: 32 tests passed, zero failed/skipped. Actual website proxy rejects regular customer access with 403; guest protected page redirects to login; public catalogue still exactly six demo packages. No usable partner account or publication.
+
+## 012 · finance simulation
+Parent verified 32 PostgreSQL regression cases and partner ownership on 3efb8a7. Both workspaces passed typecheck here. API tests passed 27 offline cases and skipped seven PostgreSQL suites. Coverage includes synthetic finance login, denied guest/customer/admin/partner requests, role matrix, expired session, rejected writes, response allowlist, IST midnight, malformed and excessive ranges, exact large integer handling, empty totals and inconsistent aggregate rejection.
+
+Pending: run 012 rollout and restricted rollback test per database/migrations/README.md. Check absent, wrong-role and mismatched context denial, no raw booking visibility, exact IST boundaries, late cancellation, empty interval and excessive span. Run npm test -w @travel/api with RUN_DB_TESTS=1 under restricted runtime credentials on disposable data. Clear afterward. Browser layout, keyboard, loading, retry and filter review need a synthetic preview. No production build, live database or browser verification here. Do not provision a real finance user.
+
+### Parent finance report verification
+- 012 migration applied twice; narrow finance report function execution granted. Existing provisioner rollback-only fixture with SET LOCAL ROLE travel_app verified finance-only aggregate, exact counts and hypothetical totals, date boundaries and zero period. No usable staff identity or actual transaction.
+- Full actual PostgreSQL integration enabled: all 34 tests pass with no failures/skips; synthetic finance HTTP permission and reconciliation tests passed. Actual web proxy rejects customer report access (403), guest protected page redirects to login (200). No actual finances, revenue, payments or refund activity.

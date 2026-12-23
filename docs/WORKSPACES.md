@@ -8,7 +8,7 @@ GET /api/auth/workspace checks the live session and database role. The /workspac
 | --- | --- | --- |
 | /workspace/admin | workspace.admin.self.read, workspace.admin.partner-applications.review | Access reviews |
 | /workspace/partner | workspace.partner.self.read, workspace.partner.packages.manage-own | Separate proposal review |
-| /workspace/finance | workspace.finance.self.read | Sandbox ledger reconciliation |
+| /workspace/finance | workspace.finance.self.read, workspace.finance.demo-report.read | No further access authorized |
 | /workspace/marketing | workspace.marketing.self.read | Consent-scoped campaign drafts |
 | /workspace/ops | workspace.ops.self.read | Simulated fulfilment tasks |
 | /workspace/support | workspace.support.self.read | Assigned case review with separate authorization |
@@ -40,3 +40,9 @@ Abort on collision. Never upsert, elevate a customer, accept a role from a publi
 
 ## Partner package proposals
 Only the verified partner workspace links to /workspace/partner/packages. GET /api/auth/workspace/partner/packages lists the current partner’s fictional proposals or reads one by ?id=UUID. POST accepts create with demo=true and fields, edit with the same plus id and revision, or submit, withdraw and reopen with id and revision. No owner, status or publication input is accepted. Neither admin nor simulated application acceptance confers access. This private workflow never changes public_catalog. No external contact, inventory or activation.
+
+## Finance · local simulated booking report
+
+Only finance can open /workspace/finance/demo-report and GET /api/auth/workspace/finance/demo-report. The scoped landing page links to it. No administrator override. Both from and to must be supplied as YYYY-MM-DD or both omitted for the most recent 30 IST dates. The inclusive window is 1–366 calendar days from 2000-01-01 through today. Creation timestamps use midnight in Asia/Kolkata up to but excluding midnight after the last day.
+
+Status is current at read time, so later cancellation reclassifies a record in its creation period. Active means simulated and not cancelled. The combined hypothetical INR includes both groups using the original immutable booking totals. Counts and amounts are decimal strings to avoid rounding. No customer or record identifiers, individual records, payment activity, revenue, payout, refund, tax or ledger operations are exposed.

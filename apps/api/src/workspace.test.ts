@@ -5,7 +5,33 @@ import test from 'node:test'
 import pg from 'pg'
 import { access, digest, hashPassword } from './modules/security.js'
 import { parseIntent } from './modules/proposals.js'
-import { canPropose, proposalCapability, canReview, partnerReviewCapability, capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
+import { reportPeriod, reconcile } from './modules/finance.js'
+import { canReadDemoReport, financeReportCapability, canPropose, proposalCapability, canReview, partnerReviewCapability, capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
+
+const totals = {records:'3',active:'2',cancelled:'1',active_inr:'45100',cancelled_inr:'8500',combined_inr:'53600'}
+const empty = {records:'0',active:'0',cancelled:'0',active_inr:'0',cancelled_inr:'0',combined_inr:'0'}
+
+test('finance period uses inclusive IST dates and rejects invalid ranges',()=>{
+  const now = Date.parse('2026-12-24T18:30:00Z')
+  assert.deepEqual(reportPeriod({},now),{from:'2026-11-26',to:'2026-12-25',today:'2026-12-25'})
+  assert.equal(reportPeriod({},now-1)?.today,'2026-12-24')
+  const year = {from:'2024-01-01',to:'2024-12-31'}
+  assert.ok(reportPeriod(year,now))
+  for (const bad of [{from:year.from},{...year,to:'2025-01-01'},{...year,from:'2024-02-30'},
+    {...year,to:'2023-12-31'},{...year,role:'finance'},{...year,from:[year.from]},
+    {from:'2026-12-25',to:'2026-12-26'},{from:'1999-12-31',to:'1999-12-31'}]) {
+    assert.equal(reportPeriod(bad,now),undefined)
+  }
+})
+
+test('report reconciles exact decimal strings and rejects inconsistent aggregates',()=>{
+  assert.deepEqual(reconcile(empty),empty)
+  assert.deepEqual(reconcile(totals),totals)
+  assert.equal(reconcile({...totals,records:'4'}),undefined)
+  assert.equal(reconcile({...totals,combined_inr:'53601'}),undefined)
+  assert.equal(reconcile({...totals,active_inr:'-1'}),undefined)
+  assert.ok(reconcile({...totals,active_inr:'9007199254740993',combined_inr:'9007199254749493'}))
+})
 
 const fields = {title:'Imaginary hills',destination:'Araku',region:'Andhra Pradesh',days:3,price_inr:9000,
   pickup:'Vizag',inclusions:'Trail walk',exclusions:'Taxes',stay:'Lodge',meals:'Breakfast',transport:'Jeep',guide:'Local guide'}
@@ -25,6 +51,7 @@ test('all six scopes are exclusive, including administration',()=>{
   const roles = ['admin','partner','finance','marketing','ops','support']
   assert.deepEqual(Object.keys(capabilities).sort(),roles.slice().sort())
   for (const role of roles) {
+    assert.equal(canReadDemoReport(role,financeReportCapability),role==='finance')
     assert.equal(canPropose(role,proposalCapability),role==='partner')
     assert.equal(canReview(role,partnerReviewCapability),role==='admin')
     assert.equal(canReview(role,'unknown'),false)
@@ -55,10 +82,19 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   const owner = row.id
   const events:string[] = []
   let proposal: {id:string,status:string,revision:number,title:string}|undefined
+  const report = 'workspace/finance/demo-report'
   let expired = false
   const client = {
     release(){},
     async query(sql:string,values:unknown[]=[]){
+      if (sql.startsWith("SELECT set_config('travel.finance_actor'")) {
+        assert.deepEqual(values,[row.id,session?.toString('hex')])
+        return {rows:[]}
+      }
+      if (sql.includes('FROM finance_demo_report')) {
+        assert.deepEqual(values,['2024-02-29','2024-02-29'])
+        return {rows:[{...totals,user_id:row.id,email:row.email}]}
+      }
       if (sql.startsWith("SELECT set_config('travel.proposal_actor'")) {
         assert.deepEqual(values,[row.id,session?.toString('hex')])
         return {rows:[]}
@@ -175,7 +211,10 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await post({...submit,action:'reopen',revision:4})).status,200)
   assert.equal((await post(submit)).status,409)
   assert.deepEqual(events,['proposal_create','proposal_edit','proposal_submit','proposal_withdraw','proposal_reopen'])
+  assert.equal((await request(report)).status,401)
+  assert.equal((await get(report)).status,403)
   row.role='admin'
+  assert.equal((await get(report)).status,403)
   assert.equal((await get(packages)).status,403)
   assert.equal((await post(create)).status,403)
   assert.equal((await get('partner-application')).status,403)
@@ -209,5 +248,22 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal(customer.status,204)
   assert.equal((await request(packages,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request(path,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
+  assert.equal((await request(report,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request('workspace',undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
+
+  row.role='finance'
+  const finance = await request(login,input)
+  assert.equal(finance.status,204)
+  const sid = finance.headers.get('set-cookie')!.split(';')[0]
+  const readReport = (suffix:string)=>request(report+suffix,undefined,sid)
+  assert.equal((await request('bookings',undefined,sid)).status,403)
+  assert.equal((await request(report,{},sid)).status,405)
+  assert.equal((await readReport('?from=bad')).status,400)
+  const result = await readReport('?from=2024-02-29&to=2024-02-29')
+  assert.equal(result.status,200)
+  assert.equal(result.headers.get('cache-control'),'no-store')
+  const data = await result.json()
+  assert.deepEqual(data,{...totals,from:'2024-02-29',to:'2024-02-29',today:data.today})
+  expired=true
+  assert.equal((await readReport('')).status,401)
 })

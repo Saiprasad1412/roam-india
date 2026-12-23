@@ -1,3 +1,4 @@
+import { financeReport } from './modules/finance.js'
 import { proposals } from './modules/proposals.js'
 import { reviewQueue } from './modules/reviews.js'
 import { partnerApplication } from './modules/partner.js'
@@ -32,7 +33,7 @@ app.use('/packages',catalog)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='011_partner_proposals.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='012_finance_demo_report.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -142,7 +143,8 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+  const finance = req.path === '/auth/workspace/finance/demo-report'
   const proposing = req.path === '/auth/workspace/partner/packages'
   const reviews = req.path === '/auth/workspace/partner-applications'
   const applying = req.path === '/auth/partner-application'
@@ -151,7 +153,7 @@ app.all(['/auth/workspace/partner/packages','/auth/workspace/partner-application
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = workspace || req.path === '/auth/me' || ((saved || planning || sandbox || tickets || applying || reviews || proposing) && req.method === 'GET')
+  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || sandbox || tickets || applying || reviews || proposing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -163,6 +165,7 @@ app.all(['/auth/workspace/partner/packages','/auth/workspace/partner-application
       WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()
       AND u.disabled_at IS NULL FOR UPDATE OF s,u`, [hash])).rows[0]
     if (!user) return {status:401}
+    if (finance) return financeReport(db,user,hash,req.query)
     if (proposing) return proposals(db,user,hash,read,req.query,req.body)
     if (reviews) return reviewQueue(db,user,hash,read,req.query,req.body)
     if (workspace) {
@@ -190,7 +193,8 @@ app.all(['/auth/workspace/partner/packages','/auth/workspace/partner-application
     return {status:204}
   })
   if (logout || result.status === 401) res.clearCookie(cookie,options)
-  if ('items' in result) res.json(result.items)
+  if ('report' in result) res.json(result.report)
+  else if ('items' in result) res.json(result.items)
   else if ('user' in result) res.json(result.user)
   else res.sendStatus(result.status)
 })

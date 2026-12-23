@@ -29,3 +29,9 @@ export const proposalCapability = 'workspace.partner.packages.manage-own' as con
 export function canPropose(role:unknown, capability:typeof proposalCapability) {
   return workspaceAccess(role,'partner') && capability===proposalCapability
 }
+
+export const financeReportCapability = 'workspace.finance.demo-report.read' as const
+
+export function canReadDemoReport(role:unknown, capability:typeof financeReportCapability) {
+  return workspaceAccess(role,'finance') && capability===financeReportCapability
+}
