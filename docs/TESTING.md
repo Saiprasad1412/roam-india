@@ -83,3 +83,14 @@ Browser checks pending: from /packages sign in from a guest save link, confirm r
 - Migration 004 applied twice; restricted runtime SELECT, INSERT columns and DELETE granted; owner rollback visibility assertions passed.
 - Full real PostgreSQL suite RUN_DB_TESTS=1: 15 passed, no failures/skips, including two-customer isolation, duplicate operations and persistent wishlist after re-login.
 - Actual web proxy verified save coffee-walk, sign out, sign in, retained saved item, removal to empty list; wishlist, account, package list and detail pages returned HTTP 200. No live booking or payment.
+
+## Trip planning 005
+Parent reported 15 passing database-enabled tests and browser wishlist proxy verification for 9b4738f. For 005, npm run typecheck passed for both workspaces. npm test -w @travel/api passed 15 offline tests, skipping four database suites. Coverage includes India midnight, invalid calendar dates, traveler bounds, preferences, notes, forged estimates and owner fields, guest reads/writes, CSRF and prior offline regressions.
+
+Pending: follow database/migrations/README.md for 005 including owner rollback visibility. Run npm test -w @travel/api with RUN_DB_TESTS=1 and restricted runtime credentials on a disposable seeded database. Expect synthetic customers and audit history. Verify customer B cannot list/read/edit/delete A's draft, missing package rejection, server estimate for two and three travelers, custom no-price behavior, persistence after login and permanent deletion. Clear the flag after testing. Check a live role downgrade returns 403.
+
+Browser and production build not verified. Start from a package detail as guest, sign in and confirm return, save a draft, inspect My trips estimate and exclusions, edit preferences and switch to custom. Test a standalone custom plan via Account. Cancel deletion then confirm. Verify empty/error states, logout, keyboard focus, responsive layout and safe local return URLs.
+
+### Parent trip planning verification
+- 005 migration applied twice, restricted runtime grants applied, owner-only rollback visibility assertions passed. Full real PostgreSQL suite RUN_DB_TESTS=1: all 19 tests pass, none skipped; ownership, server estimates, update/delete, validation and sign-in persistence verified.
+- Website proxy verified synthetic Araku trip: two travelers INR 19,600, changed to three INR 29,400, persisted across logout/login, then disposable draft removed. Customize, My Trips, account and detail page HTTP 200. Draft estimate only; no live bookings/payments.

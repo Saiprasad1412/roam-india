@@ -29,3 +29,6 @@ Implemented /packages and /packages/[slug] against GET /packages and GET /packag
 
 ## Priority 3 · wishlist and account
 Implemented /wishlist, /account dashboard navigation and package list/detail save controls. GET /api/auth/wishlist lists visible saved trips newest first. POST to the same path takes a package slug and boolean saved and returns the refreshed list. Pending migration 004, restricted-role integration and browser review. Itinerary, bookings and checkout remain separate future work.
+
+## Priority 3 · customer trip drafts
+Implemented /customize for new custom plans or public packages via ?package=slug, /customize?id=UUID for editing and /trips for viewing and confirmed deletion. Account and package detail links are in place. GET /api/auth/trips lists owned drafts or reads ?id=UUID. POST accepts create with plan, or update with plan and delete at ?id=UUID. Planning only. Pending migration, database and browser validation. Sandbox booking and checkout remain deferred.

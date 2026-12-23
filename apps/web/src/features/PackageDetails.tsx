@@ -29,6 +29,7 @@ export function PackageDetails({tour}:{tour:Tour}) {
               </div>)}
           </dl>
           <p className="text-sm text-muted">Illustrative price only. Availability is unconfirmed and booking is unavailable.</p>
+          <a href={`/customize?package=${tour.slug}`} className="mt-5 inline-block rounded-lg bg-brand px-5 py-3 font-semibold text-white">Customize this trip</a>
         </section>
       </div>
     </main>
