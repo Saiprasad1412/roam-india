@@ -177,3 +177,12 @@ Pending: run migration and restricted rollback per 013 instructions. Verify raw-
 ### Parent operations verification
 - 013 migration applied twice; execute-only grants applied. Existing provisioner rollback fixture with SET LOCAL ROLE travel_app verified opaque references, default unchecked, toggle and retry, cancelled queue removal and mutation denial, restricted roles and unchanged booking records.
 - Full API suite with real PostgreSQL enabled: all 35 tests passed, none skipped/failed. Actual website customer GET/POST denied 403; protected guest page returned login. No supplier contact or confirmed fulfilment.
+
+## Support cases · 014
+Both workspace typechecks passed. The API suite passed 29 tests with 7 database tests skipped. Synthetic HTTP coverage includes guest, customer, admin and CSRF denial, allowlisted queue and thread fields, changing agent identity, stale claim, closed case and input rejection. The mocked database does not validate PostgreSQL locking or RLS.
+
+Pending owner verification per database/migrations/README.md including the restricted rollback fixture and full database suite. In disposable testing, race two claim attempts and confirm exactly one owner. Check /workspace/support/demo-cases through the proxy, keyboard and narrow viewport, then check /support for chronological tagged replies before and after close and reopen. Verify no other customer's ticket shows them. No live database, production build or browser check ran for this change.
+
+### Parent support workspace verification
+- 014 migration applied twice; narrow customer response SELECT and three function execution grants. Existing provisioner rollback fixture with SET LOCAL ROLE travel_app passed two-agent assignment isolation, claim/release, stale and closed claim rejection, owner-only customer message projection and audit checks. No usable staff account created.
+- Full regression suite with local PostgreSQL enabled: all 36 tests pass, zero failed/skipped; actual website customer staff queue and claim attempts 403, guest protected route redirects to login, customer support page HTTP 200. Local simulated responses only; no external person contacted.

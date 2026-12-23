@@ -64,3 +64,6 @@ Only the finance capability can read the single-row simulation aggregate. No rec
 
 ## 013 · private simulated operations
 The ops-only queue uses a separate checklist table and an indexed 24-character reference derived from the random booking UUID. No underlying identifiers, identity, money or contact fields are returned. Missing checks default to false. The write function locks the still-active booking to serialize with cancellation and other checklist writes. Only actual checklist changes audit the ops actor, task and direction. Cancellation hides the simulation and freezes its checklist. No booking or customer state is modified by operations.
+
+## Local demo case handling
+Support claims serialize with customer status changes on the ticket row. Release and customer close invalidate the claim UUID. Reopening starts unassigned. Each agent sees only their own responses while holding a claim. The owning customer sees all simulated replies interleaved with their messages, including after closure. No booking fields, user profiles, contact channels or external deliveries are part of this workflow. Audit actions contain no message text. Only fictional text is permitted. Pattern checks and masking of suspect older text cannot reliably detect all personal information in prose.

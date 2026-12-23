@@ -11,7 +11,7 @@ GET /api/auth/workspace checks the live session and database role. The /workspac
 | /workspace/finance | workspace.finance.self.read, workspace.finance.demo-report.read | No further access authorized |
 | /workspace/marketing | workspace.marketing.self.read | Consent-scoped campaign drafts |
 | /workspace/ops | workspace.ops.self.read, workspace.ops.demo-fulfilment.check | No supplier or inventory access |
-| /workspace/support | workspace.support.self.read | Assigned case review with separate authorization |
+| /workspace/support | workspace.support.self.read, workspace.support.demo-cases.handle-own | Manager reassignment |
 
 Each self-read capability returns only the signed-in user's display name, email, role and own capability. Admin has no bypass. The verified admin dashboard also links to /workspace/admin/partner-applications. GET /api/auth/workspace/partner-applications lists submissions or accepts ?id=UUID. POST accepts id, revision and one of request_revisions, simulated_accepted or simulated_declined. Each read and write checks the current admin role. A decision records a local simulation only. It cannot grant permissions or change the application or applicant. No staff identity is shown to applicants, and no applicant account fields are returned to admins.
 
@@ -50,3 +50,5 @@ Status is current at read time, so later cancellation reclassifies a record in i
 ## Operations · demo fulfilment
 
 Only ops can open /workspace/ops/demo-fulfilment or use /api/auth/workspace/ops/demo-fulfilment. GET returns active, non-cancelled simulations ordered by trip date (IST), including past dates if still active. The projection contains a local opaque reference, package title, date, party size, pickup city and three flags. POST accepts exactly reference, item (itinerary, transport or accommodation) and checked (boolean). Retrying the same state has no extra effect. Cancellation removes the item from the queue and prevents further changes. Checklist completion has no effect on booking status. No supplier confirmation, communication, allocation or payment occurs.
+## Support case boundary
+Only support can open /workspace/support/demo-cases. GET /api/auth/workspace/support/demo-cases shows unassigned and self-assigned open references, category, creation time and ownership flag. A reference query returns the current holder's thread only. POST claim takes a reference. Release and reply require the current claim UUID. Reply also takes fictional single-line text up to 600 characters. Customer closure removes the claim. Neither admin nor any other role inherits this capability.

@@ -87,7 +87,7 @@ export default function Support() {
         <a href="/account">Account</a><a href="/support">All requests</a><a href="/bookings">Demo bookings</a>
       </nav>
       <h1 className="mt-7 text-3xl font-semibold">Support requests</h1>
-      <p className="my-4 font-semibold">Local demo support, no agent is contacted.</p>
+      <p className="my-4 font-semibold">Local demo support, no agent is contacted. Use fictional text only, without numbers, links, names or private details. Claimed cases can receive simulated responses.</p>
       <p role="status">{busy?'Saving…':notice || (!tickets && !error?'Loading requests…':'')}</p>
       {error && <p role="alert" className="my-4">{error} <button className="underline"
         onClick={()=>tickets ? location.reload() : setRetry(retry+1)}>Reload</button></p>}
@@ -96,9 +96,9 @@ export default function Support() {
         <p>{ticket.category} · {ticket.status} · Created {date(ticket.created_at)}</p>
         <p className="text-sm wrap-anywhere">Request ID: {ticket.id}</p>
         {ticket.booking_id && <a className="block text-brand underline" href={'/bookings?id='+ticket.booking_id}>View linked demo booking</a>}
-        <ol aria-label="Your messages" className="divide-y divide-ink/15">
+        <ol aria-label="Demo conversation" className="divide-y divide-ink/15">
           {ticket.messages?.map(item=><li key={item.id} className="py-4">
-            <p className="text-sm text-muted">You · {date(item.created_at)}</p>
+            <p className="text-sm text-muted">{item.simulated?'Simulated support response':'You'} · {date(item.created_at)}</p>
             <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{item.message}</p>
           </li>)}
         </ol>

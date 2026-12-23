@@ -41,3 +41,7 @@ export const fulfilmentCapability = 'workspace.ops.demo-fulfilment.check' as con
 export function canManageFulfilment(role:unknown, capability:typeof fulfilmentCapability) {
   return workspaceAccess(role,'ops') && capability===fulfilmentCapability
 }
+export const caseCapability = 'workspace.support.demo-cases.handle-own' as const
+export function canHandleCases(role:unknown, capability:unknown) {
+  return workspaceAccess(role,'support') && capability===caseCapability
+}

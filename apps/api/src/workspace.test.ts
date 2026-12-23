@@ -1,3 +1,5 @@
+import { canHandleCases, caseCapability } from './modules/workspace.js'
+import { parseCase } from './modules/cases.js'
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { once } from 'node:events'
@@ -59,10 +61,20 @@ test('demo proposals reject private details, bounds and control fields',()=>{
     assert.equal(parseIntent({...create,...patch}),undefined)
 })
 
+test('demo cases reject private text, stale format and injected control fields',()=>{
+  const valid = {reference:check.reference,claim:randomUUID(),action:'reply',message:'Demo pickup is in Kochi.'}
+  assert.deepEqual(parseCase(valid),valid)
+  for (const message of ['','mail@example.invalid','Call 123','bank','x'.repeat(601),'a\nb','https://example.invalid'])
+    assert.equal(parseCase({...valid,message}),undefined)
+  for (const patch of [{actor_id:randomUUID()},{status:'closed'},{claim:'x'},{action:'close'},{reference:'invalid'}])
+    assert.equal(parseCase({...valid,...patch}),undefined)
+})
+
 test('all six scopes are exclusive, including administration',()=>{
   const roles = ['admin','partner','finance','marketing','ops','support']
   assert.deepEqual(Object.keys(capabilities).sort(),roles.slice().sort())
   for (const role of roles) {
+    assert.equal(canHandleCases(role,caseCapability),role==='support')
     assert.equal(canManageFulfilment(role,fulfilmentCapability),role==='ops')
     assert.equal(canReadDemoReport(role,financeReportCapability),role==='finance')
     assert.equal(canPropose(role,proposalCapability),role==='partner')
@@ -100,10 +112,30 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
     itinerary:false,transport:false,accommodation:false}
   let cancelled = false
   const report = 'workspace/finance/demo-report'
+  const casesPath = 'workspace/support/demo-cases'
+  const summary = {reference:check.reference,category:'Other',created_at:'today',mine:false}
+  const claim = randomUUID()
+  let holder = ''
+  let closed = false
   let expired = false
   const client = {
     release(){},
     async query(sql:string,values:unknown[]=[]){
+      if (sql.includes('travel.case_actor')) {
+        assert.deepEqual(values,[row.id,session?.toString('hex')])
+        return {rows:[]}
+      }
+      if (sql.includes('demo_case_queue()')) return {rows:closed || holder && holder!==row.id ? [] :
+        [{...summary,mine:!!holder,email:row.email,subject:'Hidden',user_id:owner}]}
+      if (sql.includes('demo_case_thread(')) return {rows:!closed && holder===row.id ?
+        [{claim,subject:'Demo',email:row.email,messages:[{message:'Hello',simulated:false,created_at:'today',user_id:owner}]}]:[]}
+      if (sql.includes('change_demo_case(')) {
+        assert.equal(values[0],summary.reference)
+        if (!closed && !holder && values[1]==='claim') holder=row.id
+        const applied = !closed && holder===row.id && (values[1]==='claim' || values[2]===claim)
+        if (applied && values[1]==='release') holder=''
+        return {rows:[{applied}]}
+      }
       if (sql.startsWith("SELECT set_config('travel.ops_actor'")) {
         assert.deepEqual(values,[row.id,session?.toString('hex')])
         return {rows:[]}
@@ -244,7 +276,9 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await get(ops)).status,403)
   assert.equal((await request(report)).status,401)
   assert.equal((await get(report)).status,403)
+  assert.equal((await request(casesPath)).status,401)
   row.role='admin'
+  assert.equal((await get(casesPath)).status,403)
   assert.equal((await get(ops)).status,403)
   assert.equal((await request(ops,check,cookie)).status,403)
   assert.equal((await get(report)).status,403)
@@ -302,6 +336,33 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await request(report,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request('workspace',undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
 
+  assert.equal((await request(casesPath,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
+  row.role='support'
+  const agent = (await request(login,input)).headers.get('set-cookie')!.split(';')[0]
+  const handle = (body?:object)=>request(casesPath,body,agent)
+  const thread = ()=>request(casesPath+'?reference='+summary.reference,undefined,agent)
+  const take = {action:'claim',reference:summary.reference}
+  const reply = {...take,action:'reply',claim,message:'Demo answer'}
+  assert.deepEqual(await (await handle()).json(),[summary])
+  assert.equal((await thread()).status,404)
+  assert.equal((await request(casesPath,take,agent,'https://example.invalid')).status,403)
+  assert.equal((await handle({...take,actor:owner})).status,400)
+  assert.equal((await handle(take)).status,200)
+  assert.equal((await handle(take)).status,200)
+  assert.deepEqual(await (await thread()).json(),[{claim,subject:'Demo',messages:[{message:'Hello',simulated:false,created_at:'today'}]}])
+  assert.equal((await handle({...reply,claim:randomUUID()})).status,409)
+  assert.equal((await handle(reply)).status,200)
+  const first = row.id
+  row.id=randomUUID()
+  assert.deepEqual(await (await handle()).json(),[])
+  assert.equal((await thread()).status,404)
+  assert.equal((await handle(take)).status,409)
+  assert.equal((await handle(reply)).status,409)
+  row.id=first
+  assert.equal((await handle({...take,action:'release',claim})).status,200)
+  closed=true
+  assert.equal((await handle(take)).status,409)
+  assert.equal((await handle(reply)).status,409)
   row.role='finance'
   const finance = await request(login,input)
   assert.equal(finance.status,204)

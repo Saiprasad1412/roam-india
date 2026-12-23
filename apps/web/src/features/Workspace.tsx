@@ -33,7 +33,7 @@ export async function Workspace({scope,children}:{scope?:string,children?:React.
   if (!Object.hasOwn(names,user.role) || (scope && user.role!==scope) ||
       user.capability!=='workspace.'+user.role+'.self.read') notFound()
   if (!scope) redirect('/workspace/'+user.role)
-  if (children && (user.role==='admin' || user.role==='partner' || user.role==='finance' || user.role==='ops')) return children
+  if (children && (user.role==='admin' || user.role==='partner' || user.role==='finance' || user.role==='ops' || user.role==='support')) return children
   return <main className="mx-auto max-w-lg px-5 py-14">
     <p className="text-muted">{brand.name} · Local demo</p>
     <h1 className="my-5 text-3xl font-semibold">{names[user.role]} workspace</h1>
@@ -44,6 +44,7 @@ export async function Workspace({scope,children}:{scope?:string,children?:React.
       <dt>Role</dt><dd>{names[user.role]}</dd>
       <dt>Access</dt><dd>View your own account</dd>
     </dl>
+    {user.role==='support' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/support/demo-cases">Local demo cases</a>}
     {user.role==='ops' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/ops/demo-fulfilment">Demo fulfilment checklist</a>}
     {user.role==='finance' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/finance/demo-report">Simulated booking report</a>}
     {user.role==='partner' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/partner/packages">Demo package proposals</a>}

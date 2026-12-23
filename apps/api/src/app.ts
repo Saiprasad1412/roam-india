@@ -1,3 +1,4 @@
+import { cases } from './modules/cases.js'
 import { fulfilment } from './modules/fulfilment.js'
 import { financeReport } from './modules/finance.js'
 import { proposals } from './modules/proposals.js'
@@ -34,7 +35,7 @@ app.use('/packages',catalog)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='013_ops_fulfilment.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='014_support_cases.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -144,7 +145,8 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+  const handling = req.path === '/auth/workspace/support/demo-cases'
   const ops = req.path === '/auth/workspace/ops/demo-fulfilment'
   const finance = req.path === '/auth/workspace/finance/demo-report'
   const proposing = req.path === '/auth/workspace/partner/packages'
@@ -155,7 +157,7 @@ app.all(['/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-rep
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || sandbox || tickets || applying || reviews || proposing || ops) && req.method === 'GET')
+  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || sandbox || tickets || applying || reviews || proposing || ops || handling) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -167,6 +169,7 @@ app.all(['/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-rep
       WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()
       AND u.disabled_at IS NULL FOR UPDATE OF s,u`, [hash])).rows[0]
     if (!user) return {status:401}
+    if (handling) return cases(db,user,hash,read,req.query,req.body)
     if (ops) return fulfilment(db,user,hash,read,req.query,req.body)
     if (finance) return financeReport(db,user,hash,req.query)
     if (proposing) return proposals(db,user,hash,read,req.query,req.body)

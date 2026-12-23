@@ -56,3 +56,6 @@ Implemented /workspace/finance/demo-report and GET /api/auth/workspace/finance/d
 
 ## Operations · local demo
 Implemented /workspace/ops/demo-fulfilment and scoped GET/POST checklist API. See WORKSPACES.md. Pending migration 013, restricted rollback and browser verification. No real itinerary, supplier activity, inventory or reservation.
+
+## Support workspace · migration 014
+Implemented locally pending database and browser verification. Support can claim open demo cases, read the assigned thread, record local simulated responses and release. Customer status controls remain exclusive to the owner. No live helpdesk, reassignment by managers, outbound notifications or account actions.

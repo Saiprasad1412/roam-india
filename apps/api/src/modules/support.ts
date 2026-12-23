@@ -4,11 +4,10 @@ import type { Ticket } from '../../../../contracts/support.js'
 const uuid = (v:unknown):v is string => typeof v==='string' &&
   /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(v)
 
-function safeText(v:unknown,max:number):v is string {
+export function safeText(v:unknown,max:number):v is string {
   return typeof v==='string' && v.length<=max && !!v.trim() &&
     !/[\u0000-\u0009\u000b-\u001f\u007f]/.test(v) &&
-    !/(?:\d[ -]?){12}/.test(v) &&
-    !/\b(?:cvv|pin|otp|password|passport|aadhaar|account number)\s*[:=#]?\s*\S*\d/i.test(v)
+    !/[\p{N}@:/+_=<>]|\p{L}\.\p{L}|\b(bank|passport|aadhaar|aadhar|password|pin|otp|cvv|ifsc|iban|upi|pan)\b/iu.test(v)
 }
 
 export function parseSupport(body:unknown) {
@@ -58,8 +57,10 @@ export async function support(db:PoolClient,user:string,read:boolean,query:Recor
     ORDER BY updated_at DESC,id`,[user,id ?? null])
   if (id) {
     if (!rows.length) return {status:404}
-    rows[0].messages = (await db.query(`SELECT id::text AS id,message,created_at FROM support_messages
-      WHERE user_id=$1 AND ticket_id=$2 ORDER BY support_messages.id`,[user,id])).rows
+    rows[0].messages = (await db.query(`SELECT (CASE WHEN simulated THEN 'demo-' ELSE 'customer-' END)||seq::text AS id,message,created_at,simulated
+      FROM (SELECT id AS seq,message,created_at,false AS simulated FROM support_messages WHERE user_id=$1 AND ticket_id=$2
+        UNION ALL SELECT id,message,created_at,true FROM demo_case_responses WHERE ticket_id=$2) thread
+      ORDER BY created_at,simulated,seq`,[user,id])).rows
   }
   return {status:200,items:rows}
 }

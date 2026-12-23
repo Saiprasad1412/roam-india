@@ -148,3 +148,15 @@ Do not grant direct checklist access, helper execution, broad booking access, ow
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/ops_fulfilment.sql
 
 Use existing names. The fixture rolls back synthetic rows with unusable credentials and random hashes. Restore restricted runtime credentials for application tests.
+
+## 014 · local support cases
+Run npm run migrate -w @travel/api twice on disposable travel_local as the existing non-superuser owner of support_tickets. Readiness requires 014. Keep 007 grants. Substitute the actual restricted role in these additions.
+
+    GRANT SELECT (id,ticket_id,message,created_at) ON public.demo_case_responses TO travel_app;
+    GRANT EXECUTE ON FUNCTION public.demo_case_queue(), public.demo_case_thread(text), public.change_demo_case(text,text,uuid,text) TO travel_app;
+
+Customer SELECT is scoped by ticket ownership via RLS. No direct claim access, response writes, staff identity column grants, helper execution or BYPASSRLS. Run with the existing owner authorized for SET ROLE.
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/support_cases.sql
+
+The transaction rolls back synthetic identities, random session hashes, claims and messages. Restore the restricted runtime configuration for API tests.
