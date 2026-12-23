@@ -1,9 +1,9 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Header } from '@/components/Header'
 import { CompareTray, PackageCard } from '@/components/PackageCard'
-import { defaults, filters, listTours, type Criteria, type Tour } from './tours'
+import { defaults, filters, type CatalogPage, type Criteria, type Tour } from './tours'
 
 const control = 'mt-1 block w-full min-w-0 rounded-lg border border-ink/20 bg-white px-3 py-3 text-base font-normal'
 
@@ -12,9 +12,39 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
   const [selected, setSelected] = useState<Tour[]>([])
   const field = useRef<HTMLInputElement>(null)
   const count = useRef<HTMLHeadingElement>(null)
-  const matches = listTours(criteria)
+  const [page,setPage] = useState(1)
+  const [retry,setRetry] = useState(0)
+  const [result,setResult] = useState<CatalogPage>()
+  const [error,setError] = useState('')
+  const matches = result?.items ?? []
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const {signal} = controller
+    const params = new URLSearchParams({...criteria,page:String(page)})
+    const timer = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/packages?' + params,{signal,cache:'no-store'})
+        if (!response.ok) {
+          if (!signal.aborted) setError(response.status === 400 ? 'Check your filters and search length.' : 'Catalogue unavailable.')
+          return
+        }
+        const data: CatalogPage = await response.json()
+        if (!signal.aborted) setResult(data)
+      } catch { if (!signal.aborted) setError('Could not load packages.') }
+    },180)
+    return () => { clearTimeout(timer); controller.abort() }
+  },[criteria,page,retry])
+
+  function load(nextPage:number) {
+    setError('')
+    setResult(undefined)
+    setPage(nextPage)
+    setRetry(value => value+1)
+  }
 
   function update(next: Criteria) {
+    load(1)
     setCriteria(next)
     const params = new URLSearchParams()
     for (const [key, value] of Object.entries(next)) if (value) params.set(key, value)
@@ -41,7 +71,7 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
       <form role="search" onSubmit={event => { event.preventDefault(); count.current?.focus() }}
         className="mt-8 grid grid-cols-2 gap-4 border-y border-ink/15 py-5 text-sm font-semibold lg:grid-cols-[1.6fr_repeat(4,1fr)]">
         <label className="col-span-2 lg:col-span-1">Search packages
-          <input ref={field} type="search" className={control} placeholder="Place, pickup city or tour"
+          <input ref={field} type="search" maxLength={100} className={control} placeholder="Place, pickup city or tour"
             value={criteria.q} onChange={event => update({ ...criteria, q: event.target.value })}/>
         </label>
         {(Object.keys(filters) as (keyof typeof filters)[]).map(key =>
@@ -54,12 +84,13 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
       </form>
       <div className="my-5 flex items-center justify-between gap-3">
         <h2 ref={count} tabIndex={-1} role="status" className="font-semibold">
-          {matches.length} {matches.length === 1 ? 'package' : 'packages'}
+          {error || (result ? result.total + (result.total === 1 ? ' package' : ' packages') : 'Loading packages…')}
         </h2>
         <button className="py-3 text-sm font-semibold text-brand underline underline-offset-4"
           onClick={() => { update(defaults); field.current?.focus() }}>Clear filters</button>
       </div>
-      {matches.length ? <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {error && <button className="underline" onClick={() => load(page)}>Retry</button>}
+      {result && (matches.length ? <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
         {matches.map(tour => {
           const checked = selected.some(t => t.id === tour.id)
           return <PackageCard key={tour.id} tour={tour} checked={checked} full={selected.length === 2}
@@ -67,8 +98,13 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
         })}
       </div> : <div className="py-10 text-center">
         <h2 className="text-2xl font-semibold">No matching packages</h2>
-        <p className="mt-2 text-muted">Try a broader search or clear the filters to see all six demo tours.</p>
-      </div>}
+        <p className="mt-2 text-muted">Try a broader search or clear the filters to see all demo tours.</p>
+      </div>)}
+      {result && (page>1 || result.total>result.limit) && <nav aria-label="Package pages" className="mt-8 flex justify-center gap-5">
+        <button disabled={page===1} className="disabled:opacity-50" onClick={() => { load(page-1); count.current?.focus() }}>Previous</button>
+        Page {page}
+        <button disabled={page*result.limit>=result.total} className="disabled:opacity-50" onClick={() => { load(page+1); count.current?.focus() }}>Next</button>
+      </nav>}
     </main>
     <CompareTray selected={selected} remove={remove}/>
   </div>

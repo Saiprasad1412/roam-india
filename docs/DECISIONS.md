@@ -19,3 +19,6 @@ Sai authorized incremental functionality-first development, superseding the Phas
 
 ## Google identity
 Use official google-auth-library, authorization code with S256, five-minute single-use browser-bound state, nonce and customer-only sessions. Migration 002 permits exactly one authentication method per user. No linking by email or provider token storage. See GOOGLE_SIGN_IN.md.
+
+## Local catalogue
+003 uses whole integer INR per person, stable slugs identical to earlier comparison IDs, a fictional operator and demo-only rows. Runtime SELECT is limited to a security-barrier view requiring a published public package and public destination and operator. Owner seed and grants are separate. Home retains its local demo preview. Listing and detail use Express without mock fallback. Compare selections are in-memory snapshots during filtering, not persisted across navigation.

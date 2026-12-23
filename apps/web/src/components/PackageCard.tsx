@@ -20,9 +20,10 @@ export function PackageCard({ tour, checked, full, toggle }: {
     </div>
     <div className="flex flex-1 flex-col p-5">
       <p className="text-xs font-bold tracking-widest text-brand uppercase">{tour.region}</p>
-      <h2 className="mt-2 text-xl font-semibold tracking-tight">{tour.title}</h2>
+      <h2 className="mt-2 text-xl font-semibold tracking-tight"><a href={`/packages/${tour.slug}`} className="hover:underline">{tour.title}</a></h2>
       <p className="mt-1 text-sm text-muted">Pickup in {tour.pickup}</p>
       <p className="my-4"><strong className="text-2xl">{money(tour.price)}</strong> / person</p>
+      <a href={`/packages/${tour.slug}`} className="mb-3 text-sm font-semibold text-brand underline" aria-label={`View details for ${tour.title}`}>View details →</a>
       <details className="mt-auto border-t border-ink/10 text-sm">
         <summary className="cursor-pointer py-3 font-semibold text-brand">Demo inclusions &amp; exclusions</summary>
         <p>Includes {tour.includes}.</p>

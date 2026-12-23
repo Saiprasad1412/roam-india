@@ -5,10 +5,11 @@ const config: NextConfig = {
   logging: false,
   reactStrictMode: true,
   async rewrites() {
-    return ['register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
+    const auth = ['register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
       source: '/api/auth/' + action,
       destination: 'http://127.0.0.1:4000/auth/' + action,
     }))
+    return [...auth, {source:'/api/packages/:path*', destination:'http://127.0.0.1:4000/packages/:path*'}]
   },
 }
 export default config

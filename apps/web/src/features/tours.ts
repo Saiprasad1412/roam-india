@@ -27,7 +27,7 @@ export function findTours(query: string) {
   })
 }
 
-export type Tour = typeof tours[number]
+export type { Tour, CatalogPage } from '../../../../contracts/catalog'
 export const money = (amount: number) => '₹' + amount.toLocaleString('en-IN')
 
 export const filters = {
@@ -39,18 +39,3 @@ export const filters = {
 
 export const defaults = { q: '', region: '', days: '', budget: '', sort: '' }
 export type Criteria = typeof defaults
-
-export function listTours({ q, region, days, budget, sort }: Criteria) {
-  return findTours(q).filter(t =>
-    (!region || t.region === region) && (!days || t.days === Number(days)) &&
-    (!budget || t.price <= Number(budget))
-  ).sort((a, b) => {
-    switch (sort) {
-      case 'low': return a.price - b.price
-      case 'high': return b.price - a.price
-      case 'short': return a.days - b.days
-      case 'long': return b.days - a.days
-      default: return 0
-    }
-  })
-}

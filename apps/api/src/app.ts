@@ -1,3 +1,4 @@
+import { catalog } from './modules/catalog.js'
 import type { Request } from 'express'
 import type { PoolClient } from 'pg'
 import { flow, google, lifetime, resolveCustomer, web } from './modules/google.js'
@@ -19,10 +20,11 @@ const allowed = limiter()
 const ttl = 8 * 3600
 const tokenPattern = new RegExp('(?:^|; *)' + cookie + '=([a-f0-9]{64})(?:;|$)')
 
+app.use('/packages',catalog)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='002_google.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='003_catalog.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 

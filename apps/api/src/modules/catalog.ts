@@ -1,0 +1,63 @@
+import { Router } from 'express'
+import { pool } from '../db.js'
+import type { Tour, CatalogPage } from '../../../../contracts/catalog.js'
+
+const orders = new Map([
+  ['', 'position_no'], ['low','price'], ['high','price DESC'], ['short','days'], ['long','days DESC'],
+])
+const keys = ['q','region','days','budget','sort','page','limit']
+const integer = (value:string, max:number) => /^[1-9]\d{0,8}$/.test(value) && Number(value)<=max
+
+export function parseQuery(input:Record<string,unknown>) {
+  if (Object.entries(input).some(([key,value]) => !keys.includes(key) || typeof value !== 'string')) return
+  const {q='',region='',days='',budget='',sort='',page='1',limit='6'} = input as Record<string,string>
+  const order = orders.get(sort)
+  if (!order || q.length>100 || /[\u0000-\u001f]/.test(q) ||
+      !['','Kerala','Andhra Pradesh','Telangana'].includes(region) ||
+      (days && !integer(days,365)) || (budget && !integer(budget,999999999)) ||
+      !integer(page,10000) || !integer(limit,24)) return
+  return {words:q.trim().split(/\s+/).filter(Boolean), region, days:Number(days)||null,
+    budget:Number(budget)||null, order, page:Number(page), limit:Number(limit)}
+}
+
+const fields = 'id,slug,region,destination,place,title,days,price,currency,demo,operator_name,pickup,includes,exclusions,stay,meals,transport,guide'
+
+export function listing(input:Record<string,unknown>) {
+  const query = parseQuery(input)
+  if (!query) return
+  const {words,region,days,budget,order,page,limit} = query
+  // Only fixed SQL fragments from orders enter the statement.
+  const text = `WITH filtered AS (
+    SELECT * FROM public_catalog c WHERE ($1='' OR region=$1)
+      AND ($2::int IS NULL OR days=$2) AND ($3::int IS NULL OR price<=$3)
+      AND NOT EXISTS (
+        SELECT FROM unnest($4::text[]) AS w(term)
+        WHERE strpos(lower(concat_ws(' ',region,place,aliases,title,pickup)),lower(w.term))=0
+      )
+  ), slice AS (
+    SELECT ${fields},position_no FROM filtered ORDER BY ${order},slug LIMIT $5 OFFSET $6
+  )
+  SELECT (SELECT count(*)::int FROM filtered) AS total,
+    coalesce(jsonb_agg(to_jsonb(slice)-'position_no' ORDER BY ${order},slug),'[]'::jsonb) AS items
+    FROM slice`
+  return {text,values:[region,days,budget,words,limit,(page-1)*limit],page,limit}
+}
+
+export const catalog = Router()
+catalog.get('/',async (req,res) => {
+  const sql = listing(req.query)
+  if (!sql) { res.sendStatus(400); return }
+  if (!pool) { res.sendStatus(503); return }
+  const {text,values,page,limit} = sql
+  const {rows} = await pool.query<Pick<CatalogPage,'items'|'total'>>(text,values)
+  res.json({...rows[0],page,limit} satisfies CatalogPage)
+})
+
+catalog.get('/:slug',async (req,res) => {
+  const {slug} = req.params
+  if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) { res.sendStatus(404); return }
+  if (!pool) { res.sendStatus(503); return }
+  const {rows} = await pool.query<Tour>(`SELECT ${fields} FROM public_catalog WHERE slug=$1`,[slug])
+  if (!rows.length) { res.sendStatus(404); return }
+  res.json(rows[0])
+})

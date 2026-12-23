@@ -27,3 +27,14 @@ GRANT INSERT (actor_id,action) ON audit_events TO travel_app;
 Switch DATABASE_URL to travel_app credentials. Set WEB_ORIGIN=http://127.0.0.1:3000 and PORT=4000. Run npm run dev:api and npm run dev -w @travel/web -- --hostname 127.0.0.1 separately. Check http://127.0.0.1:4000/ready and visit http://127.0.0.1:3000. Use test credentials only. No application accounts are seeded.
 
 Existing installations must apply 002 and the incremental grant in docs/GOOGLE_SIGN_IN.md. Use its port 3100 instructions for Google.
+
+## 003 · local demo catalogue
+Use the migration owner in the existing disposable travel_local database. Run npm run migrate -w @travel/api twice. Then from the repository root in psql as the owner:
+
+    \set ON_ERROR_STOP on
+    \i database/seeds/catalog.sql
+    \i database/seeds/catalog.sql
+    \i database/tests/catalog_visibility.sql
+    GRANT SELECT ON public_catalog TO travel_app;
+
+Use the actual restricted role name. Grant no base catalogue table access or write privileges. The owner-run seed ignores existing slugs, including drafts, and never republishes changes. The owner-only visibility checks roll back. Restore the runtime connection before starting Express or running integration tests. Readiness requires migration 003. An unseeded catalogue returns no packages.

@@ -60,3 +60,14 @@ Parent reported PostgreSQL 17.12, repeat migration 001, restricted runtime and f
 - Next dev page requests /, /packages, /register, /login and /account returned HTTP 200; same-origin API registration 204, authenticated customer profile 200, persisted profile edit 204, logout 204, subsequent auth 401.
 - Migration 002 applied twice against real PostgreSQL 17.12; restricted runtime grant applied; TypeScript both workspaces passed; all 9 tests pass with RUN_DB_TESTS=1 (includes PostgreSQL password auth and mocked Google security cases).
 - Sai deferred OAuth client credentials. Real Google sign-in deliberately disabled until client setup. No external tokens or paid services.
+
+## Catalogue 003
+Both workspaces passed npm run typecheck. npm test -w @travel/api passed 10 tests including validation, bound SQL parameters, invalid HTTP queries, unsupported writes, malformed slug, unavailable database, password and mocked Google regression coverage. Two PostgreSQL tests skipped with database settings disabled. No migration, seed, real authentication, live catalogue SQL, build or browser check performed here.
+
+Parent integration: follow database/migrations/README.md for 003 on a disposable instance, including owner visibility assertions. With restricted runtime credentials and RUN_DB_TESTS=1 run npm test -w @travel/api. Verify six results, known and unknown slugs, injection-like search, ordering, filters, paging and grants. Auth integration leaves a disposable user. Clear the flag afterward.
+Browser: open Home, search Araku, follow the package link. Select one item, change filters, select another and compare. Check budget, duration, sort, empty and reset. Stop the API and retry after restart. Visit /packages/lake-cruise and an unknown slug. Check keyboard focus, mobile widths and photo crops. No booking or save control is available.
+
+### Parent catalogue verification
+- 003 migration run twice, seed run twice (first: 3 destinations, 1 fictional operator, 6 packages; repeat: zero duplicates). Restricted runtime SELECT granted only on public_catalog. Transaction rollback visibility assertions passed for draft/private package, private destination and private operator.
+- Full API suite RUN_DB_TESTS=1: all 12 passed, zero skipped. Web proxy six items; Araku returned INR 9,800 and 14,500; under INR 8,000 returned zero; known detail returns pickup Visakhapatnam, missing API detail 404. Home, listing, detail and login HTTP 200; Google disabled.
+- In clean browser, budget filter removed all results without losing selected package; clear budget and select second opened comparison with INR 4,700 difference and itemized inclusions; View details navigated to correct database-backed package. No live bookings/payments.
