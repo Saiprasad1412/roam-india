@@ -54,6 +54,9 @@ test('local HTTP boundaries',async t => {
       assert.match(header,/HttpOnly/i)
       assert.match(header,/SameSite=Lax/i)
       const cookie = header.split(';')[0]
+      assert.equal((await request('workspace/login',input)).status,403)
+      assert.equal((await request('workspace',undefined,cookie)).status,403)
+      assert.equal((await request('workspace?scope=admin',undefined,cookie)).status,403)
       assert.equal((await (await request('me',undefined,cookie)).json() as {role:string}).role,'customer')
       assert.equal((await request('profile',{name:'Updated'},cookie)).status,204)
       assert.equal((await (await request('me',undefined,cookie)).json() as {name:string}).name,'Updated')

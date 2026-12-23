@@ -1,0 +1,39 @@
+# Local workspaces
+
+Use /workspace/login for provisioned staff and partners. POST /api/auth/workspace/login accepts only email and password. No workspace registration, role picker or Google login exists. The customer login and registration endpoints remain customer-only. The same HttpOnly session cookie and CSRF rules apply. Signing in rotates the current browser session. POST /api/auth/logout revokes it.
+
+GET /api/auth/workspace checks the live session and database role. The /workspace landing route uses this result to select a dashboard. Every dashboard makes its own uncached server request with the requested scope. Only the session cookie goes to loopback Express. Guest sessions receive API 401, and wrong roles receive API 403. Unknown capabilities fail closed. Customer resources require customer role and are never queried by a workspace. No role inherits another role's permissions.
+
+| Page | Only capability | Future work, unavailable today |
+| --- | --- | --- |
+| /workspace/admin | workspace.admin.self.read | Approval queue and access reviews |
+| /workspace/partner | workspace.partner.self.read | Operator-scoped catalogue submissions |
+| /workspace/finance | workspace.finance.self.read | Sandbox ledger reconciliation |
+| /workspace/marketing | workspace.marketing.self.read | Consent-scoped campaign drafts |
+| /workspace/ops | workspace.ops.self.read | Simulated fulfilment tasks |
+| /workspace/support | workspace.support.self.read | Assigned case review with separate authorization |
+
+Each capability returns only the signed-in user's display name, email, role and own capability. The dashboards only display this account and provide sign-out. Admin has no bypass.
+
+## Local owner procedure
+
+No accounts are seeded or provisioned by migration 008. No extra runtime grants are needed. Keep role writes unavailable to the API. Never run the web service as database owner. Apply 008 before enabling workspaces. A change to role or disabled state revokes all sessions in the same database transaction, including sessions issued before the change. Operators performing these changes must have session revocation privileges.
+
+For the synthetic check, use an isolated local PostgreSQL database named travel_local. From the repository root with the owner connection configured for the migration command, run npm run migrate -w @travel/api twice. Then run:
+
+```powershell
+psql -X -h 127.0.0.1 -U travel_owner -d travel_local -v ON_ERROR_STOP=1 -f database/tests/workspace.sql
+```
+
+The fixture creates a new random partner identity with an unusable password, exercises role changes and disable/re-enable only on that new row, then rolls everything back. It does not create a usable staff login. Restore restricted runtime credentials for application and API tests. The isolated Node test uses generated values in memory only.
+
+### Future owner CLI provisioning, separate approval required
+
+Do not use the rollback fixture to create accounts. If Sai later authorizes a specific local test identity, the owner alone may provision a **new** address in the disposable database. Use an interactive local CLI with hidden input and the existing hashPassword helper from apps/api/src/modules/security.ts. Validate with credentials and validName, check the exact authorized role against isWorkspaceRole, and use a fresh random UUID and unique lowercase @example.invalid address. Use parameterized SQL inside one owner transaction:
+
+```sql
+INSERT INTO users(id,email,display_name,password_hash,role)
+VALUES ($1,$2,$3,$4,$5) RETURNING id;
+```
+
+Abort on collision. Never upsert, elevate a customer, accept a role from a public request or put a password in arguments, history, logs or seed files. No persistent provisioning command or admin credentials ship with this milestone. Actual admin creation always requires separate approval.

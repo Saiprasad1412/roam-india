@@ -118,3 +118,15 @@ Browser and production build not verified. Check Account and booking detail entr
 - 007 migration applied twice, restricted runtime grants applied, owner rollback test enforced booking and message ownership and cascade behavior.
 - Full real PostgreSQL API suite RUN_DB_TESTS=1: all 25 passed, zero skipped or failed, including ticket isolation, thread persistence and status lifecycle.
 - Actual local web proxy verified synthetic request creation, second message, closure and reopen. /support, /account and /bookings returned HTTP 200. No person notified or external message sent.
+
+## Workspace milestone 008
+Parent verified 25 PostgreSQL tests on a156e20. Workspace tests exercise all 36 role pairs, invalid roles, real Express login and logout with in-memory synthetic query results, password checks, CSRF, rejected role input, expired and disabled responses, customer versus staff separation and cross-scope denial. The mock does not prove database trigger behavior. No real privileged identities were created.
+
+Pending: follow WORKSPACES.md for the owner-only rollback test, then use the restricted runtime with RUN_DB_TESTS=1 on the disposable seeded database. The registration test checks a synthetic customer cannot use workspace login, discovery or admin scope. Clear the flag afterward. Check /workspace guest redirect, denied customer access, mobile layout and keyboard navigation. A real provisioned workspace browser login needs separately authorized credentials. No build or browser verification in this pass.
+
+Final offline run: both workspace typechecks passed. API tests passed 21 cases with six database suites skipped. Git whitespace check passed. Migrations 001 through 007 unchanged.
+
+### Parent workspace verification
+- Migration 008 applied twice; owner rollback fixture proved role changes and disabled-state changes revoke all prior sessions, while display name edit does not. No usable privileged account created.
+- TypeScript both workspaces passed. Full suite with local PostgreSQL enabled: all 27 passed, zero fails/skips; includes six-scope exclusive policy and isolated synthetic HTTP staff check, with customer APIs and database workflows regressed.
+- Actual website proxy verified newly registered fictional customer refused admin scope and staff login (403), workspace login page HTTP 200. Staff identity usage intentionally synthetic-only; full actual staff sign-in and department features remain pending separate provisioning/workflows.

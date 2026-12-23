@@ -1,3 +1,4 @@
+import { capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
 import { support } from './modules/support.js'
 import { bookings } from './modules/bookings.js'
 import { trips } from './modules/trips.js'
@@ -28,7 +29,7 @@ app.use('/packages',catalog)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='007_support.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='008_session_revocation.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -103,8 +104,9 @@ app.get('/auth/google/callback', async (req,res) => {
   }
 })
 
-app.post(['/auth/register','/auth/login'], async (req, res) => {
+app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, res) => {
   if (!allowed()) { res.set('Retry-After','60').sendStatus(429); return }
+  const workspaceLogin = req.path === '/auth/workspace/login'
   const registering = req.path === '/auth/register'
   const data = credentials(req.body, registering)
   if (!data) { res.sendStatus(400); return }
@@ -124,22 +126,26 @@ app.post(['/auth/register','/auth/login'], async (req, res) => {
         await db.query("INSERT INTO audit_events(action) VALUES ('login_denied')")
         return 401
       }
-      if (access(user.role) !== 200) return 403
+      if (workspaceLogin ? !isWorkspaceRole(user.role) : access(user.role) !== 200) {
+        await db.query("INSERT INTO audit_events(actor_id,action) VALUES ($1,'login_scope_denied')",[user.id])
+        return 403
+      }
       id = user.id
     }
-    await issue(db,req,id,token,registering ? 'register' : 'login')
+    await issue(db,req,id,token,registering ? 'register' : workspaceLogin ? 'workspace_login' : 'login')
     return 204
   })
   if (status === 204) res.cookie(cookie,token,{...options,maxAge:ttl*1000})
   res.sendStatus(status)
 })
 
-app.all(['/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+  const workspace = req.path === '/auth/workspace'
   const tickets = req.path === '/auth/support'
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = req.path === '/auth/me' || ((saved || planning || sandbox || tickets) && req.method === 'GET')
+  const read = workspace || req.path === '/auth/me' || ((saved || planning || sandbox || tickets) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -151,6 +157,14 @@ app.all(['/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/
       WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()
       AND u.disabled_at IS NULL FOR UPDATE OF s,u`, [hash])).rows[0]
     if (!user) return {status:401}
+    if (workspace) {
+      const role:unknown = user.role
+      const scope = req.query.scope === undefined ? role : req.query.scope
+      if (Object.keys(req.query).some(key=>key!=='scope') || !isWorkspaceRole(role) || !workspaceAccess(role,scope)) {
+        return {status:403}
+      }
+      return {status:200,user:{name:user.name,email:user.email,role,capability:capabilities[role]}}
+    }
     if (!logout && access(user.role) !== 200) return {status:403}
     if (tickets) return support(db,user.id,read,req.query,req.body)
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)

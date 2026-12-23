@@ -38,3 +38,6 @@ Implemented My trips → /checkout?draft=UUID → Create demo booking → /booki
 
 ## Customer support · local milestone
 Implemented /support, /support?id=UUID and optional /support?booking=UUID from demo history. Account links to support. GET /api/auth/support lists owned requests or returns a thread by id. POST supports create, follow, close and reopen. Local customer records only. Migration and browser verification pending. Staff workflows and external communications are outside this milestone.
+
+## Workspace foundation
+Local /workspace/login, /workspace and six scoped account views implemented. Only own account read and sign-out are available. See WORKSPACES.md for exact capabilities and deferred workflows. Pending database and browser verification. No real accounts provisioned.

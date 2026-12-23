@@ -83,3 +83,6 @@ On the disposable seeded database run npm run migrate -w @travel/api twice as th
     GRANT SELECT, INSERT (user_id,ticket_id,message) ON support_messages TO travel_app;
 
 Use the actual restricted runtime role. Keep earlier booking SELECT and audit INSERT. Do not grant table ownership, BYPASSRLS, DELETE, message UPDATE or creation of staff identities. The rollback fixture verifies the composite owner constraints and cascade as owner. Test RLS separately with the restricted role. With no transaction-local customer context both support tables should return zero rows. Switch to runtime credentials for Express and integration tests.
+
+## 008 · session revocation
+Apply as schema owner before workspace testing. No role grants, seeded accounts or changes to existing users. Run the transaction-only fixture database/tests/workspace.sql on a disposable local database. See docs/WORKSPACES.md for owner and restricted-runtime procedures.

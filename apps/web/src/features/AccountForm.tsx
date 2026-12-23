@@ -56,6 +56,10 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
         const response = await fetch('/api/auth/me',{cache:'no-store',signal:controller.signal})
         if (controller.signal.aborted) return
         if (response.status === 401) { location.replace('/login'); return }
+        if (response.status===403) {
+          const check = await fetch('/api/auth/workspace',{cache:'no-store',signal:controller.signal})
+          if (check.ok) { location.replace('/workspace'); return }
+        }
         if (!response.ok) { setNotice(messages[response.status] || unavailable); return }
         setUser(await response.json())
         setNotice('')

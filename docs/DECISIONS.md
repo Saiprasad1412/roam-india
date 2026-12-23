@@ -42,3 +42,6 @@ The browser retains a random request key in tab session storage per review while
 The locked customer session supplies ownership. Row security and composite foreign keys constrain messages and optional simulated booking links. The original message and follow-ups are customer-only, append-only and ordered by generated sequence. Closure and reopening are idempotent. Closed threads reject follow-ups. Transactions audit the actor and action without content. No staff responses, uploads, notifications or external delivery.
 
 Use fictional text only. Limits are 100 subject and 800 message characters. The API rejects unexpected fields, control characters and some common sensitive patterns. Pattern checks cannot detect every sensitive detail. Text is stored locally in plain form.
+
+## Workspace boundaries
+Separate provisioned password sign-in, one shared revocable browser session, live role checks and explicit self-read capabilities. No administrator bypass. The 008 trigger revokes sessions on role or disabled-state changes. Role capability matrix and synthetic-only verification are in WORKSPACES.md. No provisioning or customer data actions in the UI.
