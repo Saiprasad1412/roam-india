@@ -33,7 +33,7 @@ export async function Workspace({scope,children}:{scope?:string,children?:React.
   if (!Object.hasOwn(names,user.role) || (scope && user.role!==scope) ||
       user.capability!=='workspace.'+user.role+'.self.read') notFound()
   if (!scope) redirect('/workspace/'+user.role)
-  if (children && user.role==='admin') return children
+  if (children && (user.role==='admin' || user.role==='partner')) return children
   return <main className="mx-auto max-w-lg px-5 py-14">
     <p className="text-muted">{brand.name} · Local demo</p>
     <h1 className="my-5 text-3xl font-semibold">{names[user.role]} workspace</h1>
@@ -44,6 +44,7 @@ export async function Workspace({scope,children}:{scope?:string,children?:React.
       <dt>Role</dt><dd>{names[user.role]}</dd>
       <dt>Access</dt><dd>View your own account</dd>
     </dl>
+    {user.role==='partner' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/partner/packages">Demo package proposals</a>}
     {user.role==='admin' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/admin/partner-applications">Review demo partner applications</a>}
     <WorkspaceActions/>
   </main>

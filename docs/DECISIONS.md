@@ -53,3 +53,8 @@ The locked customer session supplies ownership alongside RLS. Draft edits and st
 
 ## 010 · simulated partner review
 Only the explicit admin review capability can see the submitted fictional profile projection. The shared server checks its locked live session and CSRF for writes. Database functions verify transaction-local session and actor context. They never expose account fields. Application text is customer-entered and must stay fictional. No direct review writes are granted. One immutable decision per submitted revision is recorded with the actor and time, alongside a content-free audit event. The function locks the submission and rejects stale and duplicate decisions. The customer policy exposes only their matching currently submitted revision. Withdrawal removes that view and resubmission starts without a decision. Historical foreign keys restrict hard deletion of referenced records. No actual acceptance, verification, outreach, contract or role change occurs.
+
+## 011 · partner package drafts
+Proposal records are private and demo-only. There is no publication path or inventory link. The API locks the session and partner identity, checks the exact capability, and sets transaction-local actor and session hash for RLS. Both ownership and current partner role are verified. Content edits require a matching draft revision. Only draft → submitted → withdrawn → draft transitions are supported. Immediate submit and withdrawal retries are no-ops without repeated audit events. Audit logs contain actor and action only.
+
+Text fields accept bounded descriptive text without digits, contact syntax or common sensitive labels. Validation cannot establish whether a name is fictional. Use synthetic examples only. Prices are whole INR per person, not quotes.

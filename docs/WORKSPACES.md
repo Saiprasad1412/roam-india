@@ -7,7 +7,7 @@ GET /api/auth/workspace checks the live session and database role. The /workspac
 | Page | Capabilities | Future work, unavailable today |
 | --- | --- | --- |
 | /workspace/admin | workspace.admin.self.read, workspace.admin.partner-applications.review | Access reviews |
-| /workspace/partner | workspace.partner.self.read | Operator-scoped catalogue submissions |
+| /workspace/partner | workspace.partner.self.read, workspace.partner.packages.manage-own | Separate proposal review |
 | /workspace/finance | workspace.finance.self.read | Sandbox ledger reconciliation |
 | /workspace/marketing | workspace.marketing.self.read | Consent-scoped campaign drafts |
 | /workspace/ops | workspace.ops.self.read | Simulated fulfilment tasks |
@@ -37,3 +37,6 @@ VALUES ($1,$2,$3,$4,$5) RETURNING id;
 ```
 
 Abort on collision. Never upsert, elevate a customer, accept a role from a public request or put a password in arguments, history, logs or seed files. No persistent provisioning command or admin credentials ship with this milestone. Actual admin creation always requires separate approval.
+
+## Partner package proposals
+Only the verified partner workspace links to /workspace/partner/packages. GET /api/auth/workspace/partner/packages lists the current partner’s fictional proposals or reads one by ?id=UUID. POST accepts create with demo=true and fields, edit with the same plus id and revision, or submit, withdraw and reopen with id and revision. No owner, status or publication input is accepted. Neither admin nor simulated application acceptance confers access. This private workflow never changes public_catalog. No external contact, inventory or activation.

@@ -23,3 +23,9 @@ export const partnerReviewCapability = 'workspace.admin.partner-applications.rev
 export function canReview(role:unknown, capability:unknown) {
   return workspaceAccess(role,'admin') && capability===partnerReviewCapability
 }
+
+export const proposalCapability = 'workspace.partner.packages.manage-own' as const
+
+export function canPropose(role:unknown, capability:typeof proposalCapability) {
+  return workspaceAccess(role,'partner') && capability===proposalCapability
+}

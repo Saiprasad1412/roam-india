@@ -4,12 +4,28 @@ import { once } from 'node:events'
 import test from 'node:test'
 import pg from 'pg'
 import { access, digest, hashPassword } from './modules/security.js'
-import { canReview, partnerReviewCapability, capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
+import { parseIntent } from './modules/proposals.js'
+import { canPropose, proposalCapability, canReview, partnerReviewCapability, capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
+
+const fields = {title:'Imaginary hills',destination:'Araku',region:'Andhra Pradesh',days:3,price_inr:9000,
+  pickup:'Vizag',inclusions:'Trail walk',exclusions:'Taxes',stay:'Lodge',meals:'Breakfast',transport:'Jeep',guide:'Local guide'}
+const create = {action:'create',demo:true,fields}
+
+test('demo proposals reject private details, bounds and control fields',()=>{
+  assert.ok(parseIntent(create))
+  for (const patch of [{title:'a'},{guide:'mail@example.invalid'},{pickup:'1234567890'},{days:31},{days:0},
+    {price_inr:0},{price_inr:9.1},{price_inr:1000001},{inclusions:'a'.repeat(251)},{guide:'Passport'},{bank:'test'}]) {
+    assert.equal(parseIntent({...create,fields:{...fields,...patch}}),undefined)
+  }
+  for (const patch of [{demo:false},{owner_id:randomUUID()},{status:'published'},{action:'publish'},{role:'partner'}])
+    assert.equal(parseIntent({...create,...patch}),undefined)
+})
 
 test('all six scopes are exclusive, including administration',()=>{
   const roles = ['admin','partner','finance','marketing','ops','support']
   assert.deepEqual(Object.keys(capabilities).sort(),roles.slice().sort())
   for (const role of roles) {
+    assert.equal(canPropose(role,proposalCapability),role==='partner')
     assert.equal(canReview(role,partnerReviewCapability),role==='admin')
     assert.equal(canReview(role,'unknown'),false)
     assert.equal(access(role),403)
@@ -34,10 +50,45 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   const profile = {id:randomUUID(),revision:2,organization:'Demo tours',region:'Kerala',
     services:['Guide'],profile:'Fictional walking tours',decision:null as string|null}
   const action = {id:profile.id,revision:2,decision:'simulated_accepted'}
+  const packages = 'workspace/partner/packages'
+  const proposalId = randomUUID()
+  const owner = row.id
+  const events:string[] = []
+  let proposal: {id:string,status:string,revision:number,title:string}|undefined
   let expired = false
   const client = {
     release(){},
     async query(sql:string,values:unknown[]=[]){
+      if (sql.startsWith("SELECT set_config('travel.proposal_actor'")) {
+        assert.deepEqual(values,[row.id,session?.toString('hex')])
+        return {rows:[]}
+      }
+      if (sql.startsWith('INSERT INTO partner_proposals')) {
+        assert.equal(values[0],owner)
+        proposal = {id:proposalId,status:'draft',revision:1,title:String(values[1])}
+        return {rows:[proposal]}
+      }
+      if (sql.includes('FROM partner_proposals')) {
+        assert.match(sql,/WHERE owner_id=\$1/)
+        assert.equal(values[0],row.id)
+        return {rows:proposal && values[0]===owner && (!values[1] || values[1]===proposalId)?[proposal]:[]}
+      }
+      if (sql.startsWith('UPDATE partner_proposals') && proposal) {
+        if (sql.includes('SET status=')) {
+          assert.deepEqual(values.slice(1),[owner,proposalId,proposal.revision,proposal.status])
+          proposal.status=String(values[0])
+        } else {
+          assert.equal(values[0],owner)
+          assert.deepEqual(values.slice(-2),[proposalId,proposal.revision])
+          proposal.title=String(values[1])
+        }
+        proposal.revision++
+        return {rowCount:1,rows:[]}
+      }
+      if (sql.startsWith('INSERT INTO audit_events') && String(values[1]).startsWith('proposal_')) {
+        assert.equal(values[0],owner)
+        events.push(String(values[1]))
+      }
       if (sql.startsWith("SELECT set_config('travel.review_actor'")) {
         assert.deepEqual(values,[row.id,session?.toString('hex')])
         return {rows:[]}
@@ -101,7 +152,32 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await request('profile',{name:'Other'},cookie)).status,403)
   assert.equal((await get(path)).status,403)
   assert.equal((await request(path,action,cookie)).status,403)
+  assert.equal((await request(packages)).status,401)
+  assert.equal((await request(packages,create,cookie,'https://example.invalid')).status,403)
+  const post = (body:object)=>request(packages,body,cookie)
+  const target = packages+'?id='+proposalId
+  assert.equal((await post(create)).status,200)
+  assert.equal((await get(target)).status,200)
+  const edit = {action:'edit',demo:true,fields:{...fields,title:'Demo hills'},id:proposalId,revision:1}
+  const submit = {action:'submit',id:proposalId,revision:2}
+  row.id=randomUUID()
+  assert.deepEqual(await (await get(packages)).json(),[])
+  assert.equal((await get(target)).status,404)
+  assert.equal((await post(edit)).status,404)
+  assert.equal((await post(submit)).status,404)
+  row.id=owner
+  assert.equal((await post(edit)).status,200)
+  assert.equal((await post(edit)).status,409)
+  assert.equal((await post(submit)).status,200)
+  assert.equal((await post(submit)).status,200)
+  assert.equal((await post({...edit,revision:3})).status,409)
+  assert.equal((await post({...submit,action:'withdraw',revision:3})).status,200)
+  assert.equal((await post({...submit,action:'reopen',revision:4})).status,200)
+  assert.equal((await post(submit)).status,409)
+  assert.deepEqual(events,['proposal_create','proposal_edit','proposal_submit','proposal_withdraw','proposal_reopen'])
   row.role='admin'
+  assert.equal((await get(packages)).status,403)
+  assert.equal((await post(create)).status,403)
   assert.equal((await get('partner-application')).status,403)
   assert.equal((await get('workspace?scope=partner')).status,403)
   assert.deepEqual(await (await get(path)).json(),[profile])
@@ -131,6 +207,7 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await request(login,input)).status,403)
   const customer = await request('login',input)
   assert.equal(customer.status,204)
+  assert.equal((await request(packages,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request(path,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request('workspace',undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
 })

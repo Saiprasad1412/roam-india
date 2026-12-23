@@ -150,3 +150,12 @@ Pending: follow 010 owner rollout and rollback instructions. Check draft and wit
 ### Parent admin review verification
 - 010 migration applied twice; only decision projection and two narrow function execution grants. Owner rollback fixture and existing provisioner SET LOCAL ROLE travel_app assertions passed: current revision only, no foreign customer projection or actor column access, no write privilege, stale/duplicate/role/expiry restrictions.
 - All 31 API tests passed with local PostgreSQL enabled, no skips or failures; admin HTTP decision pathway tested with synthetic identities only. Actual customer read/write attempts at admin review endpoint returned 403; guest page redirected to workspace login. No real privileged account created, operator activated, outreach or payment.
+
+## 011 · demo package proposals
+Parent reported migration 010, restricted rollback verification and 31 database-enabled regression tests on 9b29e62. This pass: both workspace typechecks passed, 25 offline tests passed and seven PostgreSQL suites skipped. Synthetic HTTP coverage includes two partner identities, guest and role denial, CSRF, field limits and control injection, ownership, stale edits, repeated submit, withdrawal, reopening and audit actions. Mocked queries do not verify SQL or RLS.
+
+Pending: follow 011 rollout and restricted rollback instructions. Verify submitted content is locked, wrong session and second partner denied, original public catalogue unchanged. Run npm test -w @travel/api with RUN_DB_TESTS=1 on disposable seeded data with restricted credentials, then clear the flag. No production build, real database or browser checks here. Use synthetic data only for future keyboard, mobile, load/error and list/detail review. Do not provision an actual partner account for testing.
+
+### Parent proposal verification
+- 011 migration applied twice; restricted grants applied; rollout fixture passed as existing provisioner with SET LOCAL ROLE travel_app. Two synthetic partner identities were isolated with valid session context, transition and read checks, no catalogue changes; all rolled back.
+- Full suite with real PostgreSQL enabled: 32 tests passed, zero failed/skipped. Actual website proxy rejects regular customer access with 403; guest protected page redirects to login; public catalogue still exactly six demo packages. No usable partner account or publication.

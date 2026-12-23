@@ -47,3 +47,6 @@ Account links to /become-partner. GET /api/auth/partner-application returns the 
 
 ## Admin partner review · local demo
 Added the admin-only queue, detail and simulated decisions at /workspace/admin/partner-applications. Applicant status on /become-partner reflects only the matching submitted revision. See WORKSPACES.md for capability scope. Database and browser verification pending. Partner activation and operational permissions remain outside scope.
+
+## Partner-owned demo proposals
+Implemented /workspace/partner/packages and the partner-only list, detail, create, edit, submit, withdraw and reopen API. See WORKSPACES.md. Pending 011 database rollout and preview. No proposal review, catalogue publishing, activation or external action.

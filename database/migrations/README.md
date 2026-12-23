@@ -110,3 +110,17 @@ Use the existing non-superuser schema owner of partner_applications in disposabl
 Use the actual restricted runtime role name. Do not grant direct review writes, actor or timestamp reads, helper execution, role changes or BYPASSRLS. The two narrow owner functions have fixed search paths. They require transaction-local actor and session context and check a live admin session. Runtime credentials remain a trusted server boundary.
 
 The fixture creates unusable synthetic rows only within a rollback transaction. To additionally check the exact customer projection under RLS, if the executing provisioner already has SET ROLE authority, run psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/partner_reviews.sql with the appropriate existing names. Do not grant extra memberships for testing. Restore restricted runtime credentials for integration tests. No real staff sign-in is needed.
+
+## 011 · private partner demo proposals
+Run npm run migrate -w @travel/api twice on seeded disposable travel_local as migration owner. Readiness requires 011. Apply these grants as owner to the existing restricted runtime role:
+
+    GRANT SELECT,
+      INSERT (owner_id,title,destination,region,days,price_inr,pickup,inclusions,exclusions,stay,meals,transport,guide),
+      UPDATE (title,destination,region,days,price_inr,pickup,inclusions,exclusions,stay,meals,transport,guide,status)
+      ON partner_proposals TO travel_app;
+
+Keep existing users and sessions SELECT, audit INSERT and public_catalog SELECT. No DELETE, ownership updates, catalogue writes, BYPASSRLS or extra role privileges. The trigger controls revision and timestamp. From the repository root with an existing provisioner authorized to SET ROLE:
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/partner_proposals.sql
+
+Substitute actual existing role names. Omit the runtime_role parameter for owner-only checks if necessary. Owner-only execution skips RLS isolation checks. Do not grant role membership to run fixtures. Synthetic partner rows, unusable password markers and random session hashes are rolled back. Restore the restricted connection before starting the app or running tests.
