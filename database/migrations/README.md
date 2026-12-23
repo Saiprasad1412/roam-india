@@ -1,2 +1,27 @@
-# PostgreSQL migrations
-Phase One: plan domain schema and migrations; do not connect to live databases or migrate any existing data. Planned domains: identity and permissions, operators, packages, quotes, bookings, refunds, payments and audit logs.
+# Local PostgreSQL only
+
+Use a fresh loopback PostgreSQL instance with SCRAM and data, temp and logs inside D:\TravelMarketplace\.tmp. No service is installed. Use workspace Node/npm with TEMP, TMP, npm_config_cache and caches under this checkout, NEXT_TELEMETRY_DISABLED=1.
+
+In psql as local provisioner:
+
+```sql
+CREATE ROLE travel_owner LOGIN;
+CREATE ROLE travel_app LOGIN;
+\password travel_owner
+\password travel_app
+CREATE DATABASE travel_local OWNER travel_owner;
+\connect travel_local
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+```
+
+Copy apps/api/.env.example to apps/api/.env. Set DATABASE_URL to postgresql://travel_owner:<encoded-password>@127.0.0.1:5432/travel_local using a percent-encoded password. Never commit credentials. Run npm run migrate -w @travel/api twice from root. Numbered migrations run transactionally under an advisory lock and record checksums. Add new files for changes. As owner in travel_local grant:
+
+```sql
+GRANT USAGE ON SCHEMA public TO travel_app;
+GRANT SELECT ON schema_versions, users, sessions TO travel_app;
+GRANT INSERT (id,email,display_name,password_hash), UPDATE (display_name) ON users TO travel_app;
+GRANT INSERT (token_hash,user_id,expires_at), UPDATE (revoked_at) ON sessions TO travel_app;
+GRANT INSERT (actor_id,action) ON audit_events TO travel_app;
+```
+
+Switch DATABASE_URL to travel_app credentials. Set WEB_ORIGIN=http://127.0.0.1:3000 and PORT=4000. Run npm run dev:api and npm run dev -w @travel/web -- --hostname 127.0.0.1 separately. Check http://127.0.0.1:4000/ready and visit http://127.0.0.1:3000. Use test credentials only. No application accounts are seeded.

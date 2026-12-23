@@ -6,10 +6,10 @@ The existing private tour-package-marketplace GitHub repository is preserved as 
 
 Use Next.js App Router + TypeScript + Tailwind CSS, Node.js, Express and PostgreSQL. Do not change stack without discussion. Start modularly, not prematurely distributed. Keep UI components, feature modules, service boundaries, migrations, and shared contracts separated.
 
-Phase One: architecture, responsive UI and working local navigation; explicit mock/demo labels. No production auth, live reservations, real charges, real EMI, paid APIs, or live databases. Do not enter Phase Two until Sai explicitly approves.
+Sai approved Phase Two on 24 December 2026 IST. Functionality first, incrementally, with local PostgreSQL and local customer authentication. Label simulations. No real bookings, payment providers, charges, email, SMS or paid AI. No commits or pushes without authorization.
 
-Design one page at a time, starting with Home. Keep top navigation limited to customer-needs; make destination search the primary action. Use a modern visual system, generous whitespace, clear hierarchy, responsive layouts and accessible controls. No fake review counts, invented assurances, or misleading transaction claims. First review the Home Page with Sai before redesigning other pages.
+Preserve reviewed Home and Packages. Visual refinement postponed. Keep top navigation limited to customer-needs; make destination search the primary action. Use a modern visual system, generous whitespace, clear hierarchy, responsive layouts and accessible controls. No fake review counts, invented assurances, or misleading transaction claims. Record verification gaps.
 
 Update docs/DECISIONS.md, docs/ROADMAP.md and docs/TESTING.md as work progresses. Verify typecheck, build, browser behavior, keyboard navigation and responsive layout before reporting success. Keep reversible commits local unless the destination for push is agreed.
 
-Future AI features: separate provider-independent AI module for chat, recommendations and itinerary planning; document boundaries now, never connect paid APIs or real transactions during Phase One.
+Future AI features: separate provider-independent AI module for chat, recommendations and itinerary planning; document boundaries now, never connect paid APIs or real transactions in local milestones.

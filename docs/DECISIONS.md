@@ -13,3 +13,6 @@
 
 ## Tour packages · Phase One
 The header opens /packages. Home retains inline results and links to the same query. Listing filters and sort update the URL. Two selections persist across filters in page memory only. Demo totals cover one person before taxes and travel to pickup. Disclosures and a native comparison dialog keep the flow on one page.
+
+## 24 December 2026 IST · Phase Two
+Sai authorized incremental functionality-first development, superseding the Phase One gate. Local PostgreSQL and customer identity first. Keep Next App Router, TypeScript, Tailwind, Node/Express and PostgreSQL. No external transactions or messaging. See ROADMAP.md for status and database/migrations/README.md for setup.

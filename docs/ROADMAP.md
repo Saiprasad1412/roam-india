@@ -1,17 +1,22 @@
-# Phase One roadmap
+# Phase Two · functionality first
 
-1. Foundation: monorepo, TypeScript, Next.js + Tailwind, Node.js service boundaries, PostgreSQL migration directory.
-2. Home page (first customer-facing page): design a clean navigation, hero and search, curated tours, comparison value, trust and footer. Review with Sai before other pages.
-3. Tour listing and comparison; package detail; customize; checkout sample flow. Each designed and reviewed independently.
-4. Customer account pages and dashboards; one role at a time, with the same visual system.
-5. Partner and internal workspace designs; documented permissions, security, audit logs, fraud, backup and recovery plans.
-6. Phase One review, accessibility and responsive testing. No real payments, bookings, auth or production database until Sai explicitly approves Phase Two.
+Sai authorized Phase Two on 24 December 2026 IST. Visual refinement is deferred.
 
-Home milestone 2 draft implemented with local illustrations and demo comparisons. Build, browser checks and Sai review remain pending. Other pages paused.
+| Priority | Routes or workflow | Status |
+| --- | --- | --- |
+| Baseline | / and /packages | Existing demo search and comparison, account link updated, regression pending |
+| 1 | /register, /login, /account | Local implementation pending verification. Display name editing and sign out on account |
+| 1 | Express GET /health and /ready | Liveness and migration check implemented, unverified |
+| 1 | /api/auth prefix with POST register, login, profile, logout and GET me | Next proxy and Express handlers implemented, unverified |
+| 2 | Catalogue and details | Planned database-backed search and comparison |
+| 3 | Wishlist and simulated itinerary | Planned customer ownership checks |
+| 4 | Sandbox checkout, bookings and history | Planned quote snapshots, idempotency, simulated inventory and receipts |
+| 5 | Partner and admin dashboards | Planned scoped inventory, approvals, permission management and audit review |
+| 6 | Operations and support dashboards | Planned fulfilment, customer cases, cancellation policies and audited transitions |
+| 7 | Finance and marketing dashboards | Planned simulated refund ledger, reconciliation and consent-based campaign planning without sends |
+| Later | Modular AI | Provider-independent planning, recommendations and support. No integration |
 
-Home draft build and representative browser checks passed. Await Sai's visual review before other pages.
+Each milestone needs permission and ownership tests, migration rehearsal, audit review, browser accessibility and regression checks. Before deployment address TLS, recovery, verification, abuse controls, retention, monitoring and backup restoration. No external reservations, charges, payment providers, messaging or paid AI.
 
-- Home photo refinement awaits visual review and verification. Later pages remain paused.
-
-## Tour packages · Phase One
-Sai reviewed Home and requested the next milestone. The /packages listing and comparison draft is ready for review. Package detail and all later pages remain paused.
+### Next authentication milestone
+Sai requested Google OAuth (Continue with Google) in addition to password authentication. Implement a separate Google identity mapping by stable provider subject, state/nonce and code-verification protection, no unsafe email-only account linking. Require correctly scoped OAuth client credentials for real sign-in. Keep secrets out of Git. No live OAuth sign-in verified yet.

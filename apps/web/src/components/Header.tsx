@@ -4,7 +4,6 @@ import { brand } from '../lib/brand'
 export function Header() {
   const [open, setOpen] = useState(false)
   const toggle = useRef<HTMLButtonElement>(null)
-  const account = useRef<HTMLDialogElement>(null)
   return <header className="relative z-10 mx-auto flex max-w-7xl flex-wrap items-center justify-between px-5 py-5 lg:px-10"
     onKeyDown={event => {
       if (open && event.key === 'Escape') {
@@ -25,14 +24,7 @@ export function Header() {
       <a href="/#destinations">Destinations</a>
       <a href="/packages">Tour packages</a>
       <a href="/#guide">How it works</a>
-      <button className="rounded-full border border-brand/40 text-brand" onClick={() => account.current?.showModal()}>Account · Preview</button>
+      <a className="rounded-full border border-brand/40 text-brand" href="/account">Account</a>
     </nav>
-    <dialog onClose={() => {
-      if (toggle.current?.offsetWidth) toggle.current.focus()
-    }} ref={account} aria-labelledby="account-title" className="m-auto max-w-xs rounded-2xl p-7 backdrop:bg-black/50">
-      <h2 id="account-title" className="font-semibold text-2xl">Account preview</h2>
-      <p className="my-4">Explore demo tours as a guest. Sign-in and saved trips are unavailable.</p>
-      <form method="dialog"><button className="rounded-lg bg-brand px-5 py-3 text-white">Close</button></form>
-    </dialog>
   </header>
 }

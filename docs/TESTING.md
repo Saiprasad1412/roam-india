@@ -37,3 +37,18 @@ Pending for this milestone: typecheck, build and browser verification. Start at 
 - Web and API TypeScript checks passed. Actual dev route /packages loaded via Home navigation; Home Araku search carried its query into the listing, two results appeared and clean in-app console returned no warnings/errors.
 - Selecting both Araku tours opened comparison with ₹4,700 per-person difference, duration, pickup, stay, meals, transport and guide. Escape closed the native dialog and returned focus. Budget ₹8,000 with Araku showed empty state; clear filters returned six while retaining selections; remove controls cleared the tray.
 - At 390, 768, 1280 and 1920 CSS px, page and comparison dialog had no horizontal overflow. Desktop view restored. No production build repeated per Sai's preference. Sai approved the direction but requested more UI refinement.
+
+## Phase Two local accounts
+Isolated JavaScript checks of validation, role and limiter functions passed after removing TypeScript annotations. Checked email normalization, invalid email, blank name, short password, role injection, anonymous/customer/admin decisions and 12 accepted attempts out of 13. Git whitespace check passed.
+
+Node/npm resolved outside the permitted drive. No workspace Node executable, PostgreSQL commands or known workspace server executable found. No server provisioned or contacted. Typecheck, Node tests, migrations, dev browser, integration and production build unverified.
+
+- Run npm run typecheck and npm test -w @travel/api with a workspace toolchain. Tests cover password salts and verification, policy, unauthorized requests and CSRF.
+- Follow database/migrations/README.md with a disposable database. Set RUN_DB_TESTS=1 for npm test -w @travel/api to exercise registration, profile, logout replay, incorrect password and login. This leaves a random test customer and audit history. Remove the flag afterward.
+- Verify readiness with and without PostgreSQL. Follow Home and Packages account links. Register, edit name, reload, sign out, try Back and sign in again. Inspect cookie flags, no-store and no tokens in JSON or logs. As owner in a disposable database expire a session and change a customer role to partner separately to check 401 and 403. Inspect events and reject profile role injection. Check Home search, comparison, keyboard access and mobile layout.
+
+### Parent verification (24 Dec 2026 IST)
+- Official PostgreSQL 17.12 archive SHA-256 verified; installed portable binaries and initialized an isolated D: cluster with SCRAM, loopback only on port 55432.
+- Numbered migration executed twice, restricted application role granted, TypeScript checks on both workspaces passed after test type fix.
+- Node suite with RUN_DB_TESTS=1: 4 passed, 0 failed, 0 skipped; registration, stored profile update, session revocation, wrong password and subsequent login checked against PostgreSQL.
+- Website-to-API/browser verification still pending after session reconnect. No live bookings/payments.
