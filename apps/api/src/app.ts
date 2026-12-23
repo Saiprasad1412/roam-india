@@ -1,3 +1,6 @@
+import type { Request } from 'express'
+import type { PoolClient } from 'pg'
+import { flow, google, lifetime, resolveCustomer, web } from './modules/google.js'
 import express, { type ErrorRequestHandler } from 'express'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { pool, transaction } from './db.js'
@@ -19,7 +22,7 @@ const tokenPattern = new RegExp('(?:^|; *)' + cookie + '=([a-f0-9]{64})(?:;|$)')
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='001_identity.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='002_google.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -32,6 +35,67 @@ app.use('/auth', (req, res, next) => {
   }
   next()
 }, express.json({limit:'4kb', inflate:false}))
+
+async function issue(db: PoolClient, req: Request, id:string, token:string, action:string) {
+  const old = tokenPattern.exec(req.headers.cookie || '')?.[1]
+  if (old) await db.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [digest(old)])
+  await db.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES ($1,$2,now()+$3 * interval '1 second')",
+    [digest(token),id,ttl])
+  await db.query('INSERT INTO audit_events(actor_id,action) VALUES ($1,$2)', [id,action])
+}
+
+const provider = google(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, origin)
+const attempts = provider && flow(provider)
+const googleLimit = limiter()
+const bindingCookie = 'travel_google_state'
+
+app.get('/auth/google/status', (_,res) => { res.json({enabled:!!attempts && !!pool}) })
+
+app.post('/auth/google/start', (_,res) => {
+  if (!attempts || !pool) { res.sendStatus(503); return }
+  if (!googleLimit()) { res.sendStatus(429); return }
+  const attempt = attempts.start()
+  if (!attempt) { res.sendStatus(429); return }
+  res.cookie(bindingCookie,attempt.binding,{...options,maxAge:lifetime})
+  res.json({url:attempt.url})
+})
+
+app.get('/auth/google/callback', async (req,res) => {
+  res.set('Referrer-Policy','no-referrer')
+  if (!attempts || !pool) { res.sendStatus(503); return }
+  const failed = web + '/login?google=failed'
+  const binding = /(?:^|; *)travel_google_state=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1]
+  try {
+    const identity = await attempts.finish(req.query,binding)
+    if (!identity) { res.redirect(303,failed); return }
+    res.clearCookie(bindingCookie,options)
+    const token = randomBytes(32).toString('hex')
+    const id = await transaction(async db => {
+      const customer = await resolveCustomer(identity,{
+        async bySubject(subject) {
+          return (await db.query('SELECT id,role,disabled_at FROM users WHERE google_subject=$1 FOR SHARE',[subject])).rows[0]
+        },
+        async create({subject,email,name}) {
+          const inserted = await db.query(
+            'INSERT INTO users(id,google_subject,email,display_name) VALUES ($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id',
+            [randomUUID(),subject,email,name])
+          return inserted.rows[0]?.id
+        },
+      })
+      if (customer) await issue(db,req,customer,token,'google_login')
+      return customer
+    })
+    if (!id) {
+      res.redirect(303,id === null ? failed : web + '/login?google=collision')
+      return
+    }
+    res.cookie(cookie,token,{...options,maxAge:ttl*1000})
+    res.redirect(303,web + '/account')
+  } catch {
+    // Provider errors can include codes and credentials. Never log or forward them.
+    res.redirect(303,failed)
+  }
+})
 
 app.post(['/auth/register','/auth/login'], async (req, res) => {
   if (!allowed()) { res.set('Retry-After','60').sendStatus(429); return }
@@ -57,11 +121,7 @@ app.post(['/auth/register','/auth/login'], async (req, res) => {
       if (access(user.role) !== 200) return 403
       id = user.id
     }
-    const old = tokenPattern.exec(req.headers.cookie || '')?.[1]
-    if (old) await db.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [digest(old)])
-    await db.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES ($1,$2,now()+$3 * interval '1 second')",
-      [digest(token),id,ttl])
-    await db.query('INSERT INTO audit_events(actor_id,action) VALUES ($1,$2)', [id,registering ? 'register' : 'login'])
+    await issue(db,req,id,token,registering ? 'register' : 'login')
     return 204
   })
   if (status === 204) res.cookie(cookie,token,{...options,maxAge:ttl*1000})

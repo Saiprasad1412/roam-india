@@ -20,3 +20,6 @@ Each milestone needs permission and ownership tests, migration rehearsal, audit 
 
 ### Next authentication milestone
 Sai requested Google OAuth (Continue with Google) in addition to password authentication. Implement a separate Google identity mapping by stable provider subject, state/nonce and code-verification protection, no unsafe email-only account linking. Require correctly scoped OAuth client credentials for real sign-in. Keep secrets out of Git. No live OAuth sign-in verified yet.
+
+## Optional Google identity
+Implemented GET /api/auth/google/status, POST /api/auth/google/start and GET /api/auth/google/callback plus login and registration buttons. Pending migration 002 verification, client setup and authorized browser testing. Explicit account linking deferred.

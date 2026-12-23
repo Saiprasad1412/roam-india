@@ -19,9 +19,11 @@ Copy apps/api/.env.example to apps/api/.env. Set DATABASE_URL to postgresql://tr
 ```sql
 GRANT USAGE ON SCHEMA public TO travel_app;
 GRANT SELECT ON schema_versions, users, sessions TO travel_app;
-GRANT INSERT (id,email,display_name,password_hash), UPDATE (display_name) ON users TO travel_app;
+GRANT INSERT (id,email,display_name,password_hash,google_subject), UPDATE (display_name) ON users TO travel_app;
 GRANT INSERT (token_hash,user_id,expires_at), UPDATE (revoked_at) ON sessions TO travel_app;
 GRANT INSERT (actor_id,action) ON audit_events TO travel_app;
 ```
 
 Switch DATABASE_URL to travel_app credentials. Set WEB_ORIGIN=http://127.0.0.1:3000 and PORT=4000. Run npm run dev:api and npm run dev -w @travel/web -- --hostname 127.0.0.1 separately. Check http://127.0.0.1:4000/ready and visit http://127.0.0.1:3000. Use test credentials only. No application accounts are seeded.
+
+Existing installations must apply 002 and the incremental grant in docs/GOOGLE_SIGN_IN.md. Use its port 3100 instructions for Google.

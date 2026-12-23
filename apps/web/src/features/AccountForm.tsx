@@ -20,6 +20,34 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
   const [busy,setBusy] = useState(false)
   const [notice,setNotice] = useState(account ? 'Checking session…' : '')
 
+  const [googleEnabled,setGoogleEnabled] = useState<boolean>()
+
+  useEffect(() => {
+    if (account) return
+    const result = new URLSearchParams(location.search).get('google')
+    if (result) setNotice(result === 'collision'
+      ? 'This email already has an account. Use your original sign-in method. Linking is unavailable.'
+      : 'Google sign-in failed or expired. Please try again.')
+    fetch('/api/auth/google/status',{cache:'no-store'})
+      .then(response => response.json())
+      .then(data => setGoogleEnabled(data.enabled === true && location.origin === 'http://127.0.0.1:3100'))
+      .catch(() => setGoogleEnabled(false))
+  },[account])
+
+  async function startGoogle() {
+    setBusy(true)
+    try {
+      const response = await fetch('/api/auth/google/start',{
+        method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},body:'{}',
+      })
+      if (!response.ok) { setNotice(messages[response.status] || unavailable); return }
+      const target = new URL((await response.json()).url)
+      if (target.origin !== 'https://accounts.google.com') throw new Error()
+      location.assign(target.href)
+    } catch { setNotice(unavailable) }
+    finally { setBusy(false) }
+  }
+
   useEffect(() => {
     if (!account) return
     const controller = new AbortController()
@@ -78,6 +106,13 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
           {account ? 'Save profile' : register ? 'Create account' : 'Sign in'}
         </button>
       </form>}
+      {!account && <>
+        <button type="button" disabled={!googleEnabled || busy} onClick={startGoogle}
+          className="mt-4 w-full cursor-pointer rounded-lg border border-brand p-3 font-medium disabled:cursor-default disabled:opacity-60">
+          Continue with Google
+        </button>
+        {googleEnabled === false && <p className="mt-2 text-sm text-muted">Google sign-in is not configured or unavailable on this site.</p>}
+      </>}
       <p role="status" className="my-4">{notice}</p>
       {account ? <button className="cursor-pointer underline" disabled={busy} onClick={() => submit('logout',{})}>Sign out</button>
         : <a className="underline" href={register ? '/login' : '/register'}>{register ? 'Sign in instead' : 'Create an account'}</a>}

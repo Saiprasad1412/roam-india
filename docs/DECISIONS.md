@@ -16,3 +16,6 @@ The header opens /packages. Home retains inline results and links to the same qu
 
 ## 24 December 2026 IST · Phase Two
 Sai authorized incremental functionality-first development, superseding the Phase One gate. Local PostgreSQL and customer identity first. Keep Next App Router, TypeScript, Tailwind, Node/Express and PostgreSQL. No external transactions or messaging. See ROADMAP.md for status and database/migrations/README.md for setup.
+
+## Google identity
+Use official google-auth-library, authorization code with S256, five-minute single-use browser-bound state, nonce and customer-only sessions. Migration 002 permits exactly one authentication method per user. No linking by email or provider token storage. See GOOGLE_SIGN_IN.md.

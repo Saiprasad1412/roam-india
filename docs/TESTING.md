@@ -52,3 +52,11 @@ Node/npm resolved outside the permitted drive. No workspace Node executable, Pos
 - Numbered migration executed twice, restricted application role granted, TypeScript checks on both workspaces passed after test type fix.
 - Node suite with RUN_DB_TESTS=1: 4 passed, 0 failed, 0 skipped; registration, stored profile update, session revocation, wrong password and subsequent login checked against PostgreSQL.
 - Website-to-API/browser verification still pending after session reconnect. No live bookings/payments.
+
+## Google sign-in
+Parent reported PostgreSQL 17.12, repeat migration 001, restricted runtime and four passing tests on 5bfbbf6. For this change both workspaces passed typecheck. API tests with credentials and database disabled passed eight cases and skipped one PostgreSQL integration case. Coverage includes disabled HTTP routes, password checks, claims, PKCE, state binding, replay, expiration, cancellation, role and simulated unique collision. No real Google signature exchange, database migration 002, grant, browser, keyboard, responsive or production build verification. See GOOGLE_SIGN_IN.md for pending checks.
+
+### Parent verification
+- Next dev page requests /, /packages, /register, /login and /account returned HTTP 200; same-origin API registration 204, authenticated customer profile 200, persisted profile edit 204, logout 204, subsequent auth 401.
+- Migration 002 applied twice against real PostgreSQL 17.12; restricted runtime grant applied; TypeScript both workspaces passed; all 9 tests pass with RUN_DB_TESTS=1 (includes PostgreSQL password auth and mocked Google security cases).
+- Sai deferred OAuth client credentials. Real Google sign-in deliberately disabled until client setup. No external tokens or paid services.
