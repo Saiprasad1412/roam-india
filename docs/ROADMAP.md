@@ -1,0 +1,8 @@
+# Phase One roadmap
+
+1. Foundation: monorepo, TypeScript, Next.js + Tailwind, Node.js service boundaries, PostgreSQL migration directory.
+2. Home page (first customer-facing page): design a clean navigation, hero and search, curated tours, comparison value, trust and footer. Review with Sai before other pages.
+3. Tour listing and comparison; package detail; customize; checkout sample flow. Each designed and reviewed independently.
+4. Customer account pages and dashboards; one role at a time, with the same visual system.
+5. Partner and internal workspace designs; documented permissions, security, audit logs, fraud, backup and recovery plans.
+6. Phase One review, accessibility and responsive testing. No real payments, bookings, auth or production database until Sai explicitly approves Phase Two.
