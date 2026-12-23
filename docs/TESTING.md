@@ -15,3 +15,11 @@
 - TypeScript check and production build both passed (web / API). Home static route 4.78 kB, first-load JS 108 kB as reported by Next.js.
 - Local browser at http://127.0.0.1:3100/ rendered the homepage. Desktop screenshot inspected; Kerala query submitted by Enter displayed the two expected demos and result-heading focus. Browser viewport checks at 390, 768, 1280 and 1920 CSS pixels showed no horizontal overflow; mobile menu opened and Escape closed it at 390. Browser restored to default viewport. Full accessibility audit, all interactions and device-specific testing remain pending.
 - Sai requested quick development previews for incremental design edits; use dev server with hot reload, typecheck periodically and production build at meaningful review milestones.
+
+- Home photo pass — inspected the three local source images. Browser rendering, interaction checks, typecheck and production build were not run for this pass. During dev review use the viewport and keyboard checklist above. Also check the houseboat, ridge and Charminar crops, block a photo locally to check fallback, and verify focus after closing the account preview.
+
+## Home polish 2 — 2026-12-24 IST
+- Typecheck passed for web and API after polish. Development preview now runs on http://127.0.0.1:3100/ with hot reload; production build intentionally not repeated per Sai's feedback.
+- Verified the photo hero and three destination cards render from local optimized WebP. Replaced photos after visual feedback; credits and licenses appear in footer and docs/IMAGE_CREDITS.md. Hero and Kerala card use distinct images.
+- At 390, 768, 1280 and 1920 CSS pixels no horizontal overflow; hero photo loaded at each size. Araku card selected Andhra Pradesh and displayed both expected demo tours with heading focus. Desktop preview restored. First dev warning was caused by Grammarly injecting body attributes; no application runtime failure observed.
+- User review remains pending. No other page or Phase Two begun.

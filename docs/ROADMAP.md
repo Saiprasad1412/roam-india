@@ -10,3 +10,5 @@
 Home milestone 2 draft implemented with local illustrations and demo comparisons. Build, browser checks and Sai review remain pending. Other pages paused.
 
 Home draft build and representative browser checks passed. Await Sai's visual review before other pages.
+
+- Home photo refinement awaits visual review and verification. Later pages remain paused.

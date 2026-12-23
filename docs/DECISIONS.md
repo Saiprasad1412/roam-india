@@ -4,3 +4,7 @@
 - 2026-12-24: Future AI chatbot, AI-assisted trip planning, recommendations, and comparison tools will be designed as a separate modular service boundary. Phase One remains UI and planning only; no paid AI APIs.
 
 - 2026-12-24: Home uses provisional Roam India branding, original inline SVG scenery and local destination-only search. A blank query shows all examples. Account preview is informational.
+
+- Home photo pass uses local WebPs with the original illustration on load failure. Search sits separately from the houseboat image to preserve contrast. Edit provisional copy in apps/web/src/lib/brand.ts and palette in apps/web/src/app/globals.css. See IMAGE_CREDITS.md.
+
+- 2026-12-24: Sai deferred final naming and requested more polish and stronger Araku photography. Provisional branding is centralized, with updated real photographs and image license records. Prefer dev-server previews rather than production builds after each small edit.
