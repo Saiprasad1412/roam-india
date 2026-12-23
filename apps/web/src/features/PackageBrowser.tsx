@@ -68,6 +68,8 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
       <p className="mt-3 max-w-2xl text-muted">
         <strong className="text-brand">Demo packages.</strong> Sample prices in INR per person exclude taxes and travel to pickup. Availability is unconfirmed.
       </p>
+      {criteria.destination && <button className="mt-4 text-brand underline wrap-anywhere"
+        onClick={()=>update({...criteria,destination:''})}>Remove destination filter · {criteria.destination}</button>}
       <form role="search" onSubmit={event => { event.preventDefault(); count.current?.focus() }}
         className="mt-8 grid grid-cols-2 gap-4 border-y border-ink/15 py-5 text-sm font-semibold lg:grid-cols-[1.6fr_repeat(4,1fr)]">
         <label className="col-span-2 lg:col-span-1">Search packages

@@ -195,3 +195,13 @@ Pending disposable PostgreSQL verification per database/migrations/README.md and
 ### Parent marketing verification
 - 015 migration applied twice; limited runtime grants and existing provisioner rollback fixture SET LOCAL ROLE travel_app pass, including two marketing fixtures, owned draft transitions, no public catalogue mutation.
 - Full regression suite with actual local PostgreSQL enabled: all 37 tests pass, no failures/skips. Website proxy denies customer read/write 403 and guest page redirects to local workspace login. No campaign publication, schedule, outreach, targeting, tracking, spending or actual staff account.
+
+## Home and destinations
+Web and API typechecks passed. API suite passed 30 tests with 7 database tests skipped. Local HTTP tests exercised invalid slugs, pagination, query controls, unsupported writes and unavailable database behavior.
+
+Pending on disposable seeded PostgreSQL, run database/tests/catalog_visibility.sql as owner with ON_ERROR_STOP, then the existing restricted runtime suite with RUN_DB_TESTS=1. Check destination counts, minimum prices, pagination, unknown slug and exact filters against the public package list. In the browser verify Home search for Araku, blank and unmatched input, card to destination to filtered packages, clearing filters, mobile menu, keyboard, missing destination HTTP 404, and API outage with retry. No database, production build or browser checks ran here.
+
+### Parent discovery verification
+- Existing owner visibility fixture extended; rollback passed destination aggregation after hiding a package, destination and operator. Local runtime regression all 37 tests passed, zero skips/fails. Both TypeScript checks passed.
+- Web proxy returned Araku minimum INR 9,800 and two demos; exact destination filter returns two, missing destination 404; home, destination list, Araku and packages route HTTP 200.
+- Browser Home search Araku handed off to two real database-backed results. Home card displayed correct counts and min price, linked to detail and exact destination filter, removal restored all six. Footer updated to accurate local support and simulated-booking wording. No live bookings/payments.

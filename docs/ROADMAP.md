@@ -62,3 +62,6 @@ Implemented locally pending database and browser verification. Support can claim
 
 ## Marketing workspace · 015
 Private demo campaign creation, editing, local readiness, archive and reopen implemented pending database and browser verification. No shared review queue, audience data, publication, scheduling, sends, tracking, promotions, spending or external services.
+
+## Home and destinations
+Implemented catalogue-backed Home previews, destination index and detail links, and exact package filtering. Removed duplicate static tours. Database and browser verification pending.

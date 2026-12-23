@@ -5,18 +5,19 @@ import type { Tour, CatalogPage } from '../../../../contracts/catalog.js'
 const orders = new Map([
   ['', 'position_no'], ['low','price'], ['high','price DESC'], ['short','days'], ['long','days DESC'],
 ])
-const keys = ['q','region','days','budget','sort','page','limit']
+const validSlug = (s:string)=>s.length<=80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)
+const keys = ['destination','q','region','days','budget','sort','page','limit']
 const integer = (value:string, max:number) => /^[1-9]\d{0,8}$/.test(value) && Number(value)<=max
 
 export function parseQuery(input:Record<string,unknown>) {
   if (Object.entries(input).some(([key,value]) => !keys.includes(key) || typeof value !== 'string')) return
-  const {q='',region='',days='',budget='',sort='',page='1',limit='6'} = input as Record<string,string>
+  const {destination='',q='',region='',days='',budget='',sort='',page='1',limit='6'} = input as Record<string,string>
   const order = orders.get(sort)
-  if (!order || q.length>100 || /[\u0000-\u001f]/.test(q) ||
+  if ((destination && !validSlug(destination)) || !order || q.length>100 || /[\u0000-\u001f]/.test(q) ||
       !['','Kerala','Andhra Pradesh','Telangana'].includes(region) ||
       (days && !integer(days,365)) || (budget && !integer(budget,999999999)) ||
       !integer(page,10000) || !integer(limit,24)) return
-  return {words:q.trim().split(/\s+/).filter(Boolean), region, days:Number(days)||null,
+  return {destination,words:q.trim().split(/\s+/).filter(Boolean), region, days:Number(days)||null,
     budget:Number(budget)||null, order, page:Number(page), limit:Number(limit)}
 }
 
@@ -28,7 +29,7 @@ export function listing(input:Record<string,unknown>) {
   const {words,region,days,budget,order,page,limit} = query
   // Only fixed SQL fragments from orders enter the statement.
   const text = `WITH filtered AS (
-    SELECT * FROM public_catalog c WHERE ($1='' OR region=$1)
+    SELECT * FROM public_catalog c WHERE ($1='' OR region=$1) AND ($7='' OR destination=$7)
       AND ($2::int IS NULL OR days=$2) AND ($3::int IS NULL OR price<=$3)
       AND NOT EXISTS (
         SELECT FROM unnest($4::text[]) AS w(term)
@@ -40,7 +41,7 @@ export function listing(input:Record<string,unknown>) {
   SELECT (SELECT count(*)::int FROM filtered) AS total,
     coalesce(jsonb_agg(to_jsonb(slice)-'position_no' ORDER BY ${order},slug),'[]'::jsonb) AS items
     FROM slice`
-  return {text,values:[region,days,budget,words,limit,(page-1)*limit],page,limit}
+  return {text,values:[region,days,budget,words,limit,(page-1)*limit,query.destination],page,limit}
 }
 
 export const catalog = Router()
@@ -58,6 +59,33 @@ catalog.get('/:slug',async (req,res) => {
   if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) { res.sendStatus(404); return }
   if (!pool) { res.sendStatus(503); return }
   const {rows} = await pool.query<Tour>(`SELECT ${fields} FROM public_catalog WHERE slug=$1`,[slug])
+  if (!rows.length) { res.sendStatus(404); return }
+  res.json(rows[0])
+})
+
+
+export const destinations = Router()
+const summary = `SELECT destination AS slug,region,place,count(*)::int AS packages,
+  min(price) AS minimum, 'INR' AS currency, true AS demo FROM public_catalog`
+const grouping = ' GROUP BY destination,region,place'
+
+destinations.get('/',async (req,res)=>{
+  const {page='1',limit='12'} = req.query
+  if (Object.keys(req.query).some(k=>k!=='page' && k!=='limit') ||
+      typeof page!=='string' || typeof limit!=='string' || !integer(page,10000) || !integer(limit,24)) {
+    res.sendStatus(400); return
+  }
+  if (!pool) { res.sendStatus(503); return }
+  const {rows} = await pool.query(summary+grouping+' ORDER BY min(position_no),destination LIMIT $1 OFFSET $2',
+    [Number(limit)+1,(Number(page)-1)*Number(limit)])
+  res.json({items:rows.slice(0,Number(limit)),more:rows.length>Number(limit)})
+})
+
+destinations.get('/:slug',async (req,res)=>{
+  if (!validSlug(req.params.slug)) { res.sendStatus(404); return }
+  if (Object.keys(req.query).length) { res.sendStatus(400); return }
+  if (!pool) { res.sendStatus(503); return }
+  const {rows} = await pool.query(summary+' WHERE destination=$1'+grouping,[req.params.slug])
   if (!rows.length) { res.sendStatus(404); return }
   res.json(rows[0])
 })

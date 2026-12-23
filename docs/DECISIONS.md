@@ -70,3 +70,6 @@ Support claims serialize with customer status changes on the ticket row. Release
 
 ## Private marketing drafts
 Marketing uses a fixed demo category, objective and channel vocabulary. Optional calendar dates are planning notes only. Ready stays private. Archive replaces destructive deletion and reopening restores editability. The live marketing session and owner constrain RLS. A revision guards edits, and only applied actions produce actor/action audit entries. Use fictional text only. Pattern checks cannot detect every personal detail or promotional phrase.
+
+## Public destination browsing
+Home submits a native GET to /packages?q= so search and comparison share the catalogue. GET /api/destinations and /api/destinations/[slug] aggregate only public_catalog. Each visible destination has at least one published demo package. Prices are whole INR per person. Exact destination filtering uses the stable slug independently of region and free text. Destination photography is keyed by verified slug. Unmapped destinations omit the photo. No migration or grant changes.

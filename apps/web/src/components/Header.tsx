@@ -1,3 +1,5 @@
+'use client'
+
 import { useRef, useState } from 'react'
 import { brand } from '../lib/brand'
 
@@ -21,7 +23,7 @@ export function Header() {
       onClick={() => setOpen(!open)}>{open ? 'Close' : 'Menu'}</button>
     <nav id="navigation" aria-label="Main" onClick={() => setOpen(false)}
       className={`${open ? 'flex' : 'hidden'} w-full flex-col text-sm font-semibold lg:flex lg:w-auto lg:flex-row lg:items-center lg:gap-7 [&>*]:p-3 [&>*]:text-left`}>
-      <a href="/#destinations">Destinations</a>
+      <a href="/destinations">Destinations</a>
       <a href="/packages">Tour packages</a>
       <a href="/#guide">How it works</a>
       <a className="rounded-full border border-brand/40 text-brand" href="/account">Account</a>

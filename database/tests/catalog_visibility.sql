@@ -9,6 +9,10 @@ BEGIN
   IF EXISTS (SELECT FROM public_catalog WHERE slug='lake-cruise') THEN
     RAISE EXCEPTION 'Draft exposed';
   END IF;
+  IF NOT EXISTS (SELECT destination FROM public_catalog WHERE destination='alappuzha'
+    GROUP BY destination HAVING count(*)=1 AND min(price)=11500) THEN
+    RAISE EXCEPTION 'Draft affected destination summary';
+  END IF;
   UPDATE catalog_packages SET status='published',is_public=false WHERE slug='lake-cruise';
   IF EXISTS (SELECT FROM public_catalog WHERE slug='lake-cruise') THEN
     RAISE EXCEPTION 'Private package exposed';
@@ -20,6 +24,9 @@ BEGIN
   UPDATE catalog_operators SET is_public=false WHERE slug='demo';
   IF EXISTS (SELECT FROM public_catalog WHERE slug='old-city') THEN
     RAISE EXCEPTION 'Private operator exposed';
+  END IF;
+  IF EXISTS (SELECT destination FROM public_catalog GROUP BY destination) THEN
+    RAISE EXCEPTION 'Expected empty demo destination index';
   END IF;
 END $$;
 ROLLBACK;

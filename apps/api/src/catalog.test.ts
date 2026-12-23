@@ -15,7 +15,7 @@ test('catalogue validates before query construction', () => {
   const sql = listing({q:"x' OR 1=1 --",sort:'high',page:'2',limit:'3',days:'3',budget:'9800'})
   assert.ok(sql)
   assert.ok(!sql.text.includes("x'"))
-  assert.deepEqual(sql.values,['',3,9800,["x'",'OR','1=1','--'],3,3])
+  assert.deepEqual(sql.values,['',3,9800,["x'",'OR','1=1','--'],3,3,''])
   assert.match(sql.text,/ORDER BY price DESC,slug/)
   assert.match(sql.text,/FROM public_catalog/)
 })
@@ -32,6 +32,13 @@ test('read-only catalogue HTTP boundary',async t => {
   }
   assert.equal((await fetch(base+'/bad%20slug')).status,404)
   assert.equal((await fetch(base,{method:'POST'})).status,404)
+  const places = base.replace('/packages','/destinations')
+  for (const suffix of ['?limit=25','?page=0','?page=1&page=2','?private=true','/araku?draft=true'])
+    assert.equal((await fetch(places+suffix)).status,400)
+  assert.equal((await fetch(places+'/bad%20slug')).status,404)
+  assert.equal((await fetch(base+'?destination=bad%20slug')).status,400)
+  assert.equal((await fetch(places,{method:'POST'})).status,404)
+  if (!pool) assert.equal((await fetch(places)).status,503)
   if (!pool) assert.equal((await fetch(base)).status,503)
 
   await t.test('seeded PostgreSQL public view and restricted runtime',{skip:process.env.RUN_DB_TESTS!=='1'},async () => {
@@ -47,6 +54,20 @@ test('read-only catalogue HTTP boundary',async t => {
     }
     const all = await read('')
     assert.equal(all.total,6)
+    const index = await (await fetch(places)).json()
+    assert.equal(index.items.length,3)
+    for (const item of index.items) {
+      const matching = all.items.filter(t=>t.destination===item.slug)
+      assert.equal(item.packages,matching.length)
+      assert.equal(item.minimum,Math.min(...matching.map(t=>t.price)))
+      assert.deepEqual(await (await fetch(places+'/'+item.slug)).json(),item)
+      assert.deepEqual((await read('?destination='+item.slug)).items,matching)
+    }
+    assert.equal((await fetch(places+'/unknown-destination')).status,404)
+    assert.deepEqual(await (await fetch(places+'?page=2')).json(),{items:[],more:false})
+    assert.deepEqual(await (await fetch(places+'?limit=1')).json(),{items:index.items.slice(0,1),more:true})
+    assert.equal((await read('?destination=araku&budget=9800')).total,1)
+    assert.equal((await read('?destination=araku&q=Kerala')).total,0)
     assert.ok(all.items.every(tour => tour.demo && tour.currency==='INR'))
     assert.deepEqual((await read('?sort=low&limit=2&page=2')).items.map(t=>t.price),[8900,9800])
     assert.deepEqual((await read('?q=Araku&region=Andhra%20Pradesh&days=3&budget=9800')).items.map(t=>t.slug),['coffee-walk'])

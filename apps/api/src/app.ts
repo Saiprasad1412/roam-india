@@ -10,7 +10,7 @@ import { support } from './modules/support.js'
 import { bookings } from './modules/bookings.js'
 import { trips } from './modules/trips.js'
 import { wishlist } from './modules/wishlist.js'
-import { catalog } from './modules/catalog.js'
+import { catalog, destinations } from './modules/catalog.js'
 import type { Request } from 'express'
 import type { PoolClient } from 'pg'
 import { flow, google, lifetime, resolveCustomer, web } from './modules/google.js'
@@ -33,6 +33,7 @@ const ttl = 8 * 3600
 const tokenPattern = new RegExp('(?:^|; *)' + cookie + '=([a-f0-9]{64})(?:;|$)')
 
 app.use('/packages',catalog)
+app.use('/destinations',destinations)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }

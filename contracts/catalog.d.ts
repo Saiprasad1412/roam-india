@@ -20,3 +20,14 @@ export interface Tour {
 }
 export interface CatalogPage { items:Tour[], total:number, page:number, limit:number }
 export type SavedPackage = Pick<Tour,'slug'|'title'|'region'|'price'|'days'|'pickup'> & {saved_at:string}
+
+
+export interface Destination {
+  slug:string
+  place:string
+  region:string
+  packages:number
+  minimum:number
+  currency:'INR'
+  demo:true
+}

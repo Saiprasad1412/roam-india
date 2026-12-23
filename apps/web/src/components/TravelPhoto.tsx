@@ -1,3 +1,7 @@
+'use client'
+
+import type { Destination } from '../../../../contracts/catalog'
+import { money } from '../features/tours'
 import { useState } from 'react'
 import { Landscape } from './Landscape'
 
@@ -18,20 +22,29 @@ export function TravelPhoto({ region, hero = false }: { region: Region, hero?: b
     className={`absolute inset-0 size-full object-cover ${crop}`}/>
 }
 
-export function DestinationCard({ region, place, select }: {
-  region: Region
-  place: string
-  select: (region: Region) => void
-}) {
-  return <button className="group text-left" onClick={() => select(region)}>
-    <span className="relative block aspect-[1.45] overflow-hidden rounded-xl">
+
+const photos = new Map<string,Region>([['alappuzha','Kerala'],['araku','Andhra Pradesh'],['hyderabad','Telangana']])
+
+export function DestinationCard({item}:{item:Destination}) {
+  const region = photos.get(item.slug)
+  return <a className="group block" href={'/destinations/'+item.slug}>
+    {region && <span className="relative block aspect-[1.45] overflow-hidden rounded-xl">
       <TravelPhoto region={region}/>
-    </span>
+    </span>}
     <span className="mt-4 flex items-center justify-between gap-2 text-xl font-semibold tracking-tight lg:text-2xl">
-      {region}
+      {item.region}
       <span aria-hidden="true" className="text-brand motion-safe:transition-transform group-hover:translate-x-1">→</span>
     </span>
-    <span className="mt-1 block text-sm text-muted">{place} · {scenes[region][2]}</span>
-    <span className="mt-3 block text-sm font-semibold text-brand group-hover:underline">View demo tours</span>
-  </button>
+    <span className="mt-1 block text-sm text-muted">{item.place}{region && ' · '+scenes[region][2]}</span>
+    <span className="mt-3 block text-sm font-semibold text-brand group-hover:underline">
+      {item.packages} demo {item.packages===1?'tour':'tours'} · From {money(item.minimum)} per person
+    </span>
+  </a>
+}
+
+export function DestinationPhoto({slug}:{slug:string}) {
+  const region = photos.get(slug)
+  return region ? <div className="relative my-6 aspect-[2] overflow-hidden rounded-xl">
+    <TravelPhoto region={region}/>
+  </div> : null
 }
