@@ -1,3 +1,4 @@
+import { SaveButton } from '@/features/Wishlist'
 import { useRef } from 'react'
 import { money, type Tour } from '@/features/tours'
 import { TravelPhoto } from './TravelPhoto'
@@ -24,6 +25,7 @@ export function PackageCard({ tour, checked, full, toggle }: {
       <p className="mt-1 text-sm text-muted">Pickup in {tour.pickup}</p>
       <p className="my-4"><strong className="text-2xl">{money(tour.price)}</strong> / person</p>
       <a href={`/packages/${tour.slug}`} className="mb-3 text-sm font-semibold text-brand underline" aria-label={`View details for ${tour.title}`}>View details →</a>
+      <SaveButton tour={tour}/>
       <details className="mt-auto border-t border-ink/10 text-sm">
         <summary className="cursor-pointer py-3 font-semibold text-brand">Demo inclusions &amp; exclusions</summary>
         <p>Includes {tour.includes}.</p>

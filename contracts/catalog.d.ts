@@ -19,3 +19,4 @@ export interface Tour {
   guide:string
 }
 export interface CatalogPage { items:Tour[], total:number, page:number, limit:number }
+export type SavedPackage = Pick<Tour,'slug'|'title'|'region'|'price'|'days'|'pickup'> & {saved_at:string}

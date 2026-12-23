@@ -38,3 +38,12 @@ Use the migration owner in the existing disposable travel_local database. Run np
     GRANT SELECT ON public_catalog TO travel_app;
 
 Use the actual restricted role name. Grant no base catalogue table access or write privileges. The owner-run seed ignores existing slugs, including drafts, and never republishes changes. The owner-only visibility checks roll back. Restore the runtime connection before starting Express or running integration tests. Readiness requires migration 003. An unseeded catalogue returns no packages.
+
+## 004 · customer wishlist
+On the disposable seeded travel_local database use the migration owner to run npm run migrate -w @travel/api twice. Readiness now requires 004. From the project root in psql as owner:
+
+    \set ON_ERROR_STOP on
+    \i database/tests/wishlist_visibility.sql
+    GRANT SELECT, INSERT (user_id, package_slug), DELETE ON customer_wishlist TO travel_app;
+
+Use the existing restricted runtime role name. Keep its previous public_catalog SELECT and audit INSERT permissions. Do not grant wishlist UPDATE, base catalogue access, ownership or BYPASSRLS. Use a non-superuser for runtime. The visibility script rolls back. Restore the restricted connection before starting the API or tests. With no customer context a runtime SELECT should see zero wishlist rows. The API sets travel.customer_id transaction-locally from the session after authorization. The policy supplements application checks and is not a boundary against direct access to runtime credentials.

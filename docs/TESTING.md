@@ -71,3 +71,15 @@ Browser: open Home, search Araku, follow the package link. Select one item, chan
 - 003 migration run twice, seed run twice (first: 3 destinations, 1 fictional operator, 6 packages; repeat: zero duplicates). Restricted runtime SELECT granted only on public_catalog. Transaction rollback visibility assertions passed for draft/private package, private destination and private operator.
 - Full API suite RUN_DB_TESTS=1: all 12 passed, zero skipped. Web proxy six items; Araku returned INR 9,800 and 14,500; under INR 8,000 returned zero; known detail returns pickup Visakhapatnam, missing API detail 404. Home, listing, detail and login HTTP 200; Google disabled.
 - In clean browser, budget filter removed all results without losing selected package; clear budget and select second opened comparison with INR 4,700 difference and itemized inclusions; View details navigated to correct database-backed package. No live bookings/payments.
+
+## Wishlist 004
+Parent verified the preceding 80b3ef7 catalogue with 12 database-enabled tests, owner rollback visibility and browser comparison/details. This milestone passed npm run typecheck for both workspaces and npm test -w @travel/api with 12 passes and three database skips. Offline coverage includes malformed intent, owner-field rejection, noncustomer policy, unauthenticated reads/writes, wrong Origin and missing custom header. Existing auth, mocked Google and catalogue tests ran with credentials disabled.
+
+Pending on a disposable database: follow database/migrations/README.md for 004 including the owner rollback script for hidden and deleted packages. Run npm test -w @travel/api with RUN_DB_TESTS=1 under the restricted role. The wishlist test creates two synthetic customers and exercises isolation, duplicate saves and removes, missing slug, ownership override rejection, logout, stale cookie and relogin. Test accounts and audit history remain. Clear the flag after testing. Separately change a signed-in test customer to partner as owner, verify GET and POST return 403, then restore. Check audit events occur once per actual change.
+
+Browser checks pending: from /packages sign in from a guest save link, confirm return without automatic save, save on details, revisit the card, filter and compare. Open /account, edit profile, follow My wishlist, open a saved detail and remove the last item. Verify empty state, sign-out, second user, retry after outage, keyboard focus, mobile layout and rejection of external returnTo values. Production build not run.
+
+### Parent wishlist verification
+- Migration 004 applied twice; restricted runtime SELECT, INSERT columns and DELETE granted; owner rollback visibility assertions passed.
+- Full real PostgreSQL suite RUN_DB_TESTS=1: 15 passed, no failures/skips, including two-customer isolation, duplicate operations and persistent wishlist after re-login.
+- Actual web proxy verified save coffee-walk, sign out, sign in, retained saved item, removal to empty list; wishlist, account, package list and detail pages returned HTTP 200. No live booking or payment.

@@ -26,3 +26,6 @@ Implemented GET /api/auth/google/status, POST /api/auth/google/start and GET /ap
 
 ## Priority 2 update · local catalogue
 Implemented /packages and /packages/[slug] against GET /packages and GET /packages/:slug on Express. Next proxies /api/packages and child paths. Listing supports q (100 characters), region, days, inclusive budget in rupees, sort (low, high, short, long), page (1–10000), limit (1–24, default 6). Stable slug tie breaks. Database rollout and browser review pending. Home demo search remains local. Wishlist and itinerary remain future work.
+
+## Priority 3 · wishlist and account
+Implemented /wishlist, /account dashboard navigation and package list/detail save controls. GET /api/auth/wishlist lists visible saved trips newest first. POST to the same path takes a package slug and boolean saved and returns the refreshed list. Pending migration 004, restricted-role integration and browser review. Itinerary, bookings and checkout remain separate future work.

@@ -22,3 +22,8 @@ Use official google-auth-library, authorization code with S256, five-minute sing
 
 ## Local catalogue
 003 uses whole integer INR per person, stable slugs identical to earlier comparison IDs, a fictional operator and demo-only rows. Runtime SELECT is limited to a security-barrier view requiring a published public package and public destination and operator. Owner seed and grants are separate. Home retains its local demo preview. Listing and detail use Express without mock fallback. Compare selections are in-memory snapshots during filtering, not persisted across navigation.
+
+## Persistent customer wishlist
+004 stores one row per customer and catalogue slug. The server uses the locked active session and current customer role. Explicit user predicates and transaction-local row security isolate customers. Adds and listing use public_catalog. Unpublished items stay stored but invisible and return on republication. Deleted packages and users cascade. Removal only touches the signed-in customer and does not reveal package existence. Duplicate requests preserve saved_at. Only actual changes append wishlist_added or wishlist_removed audit actions.
+
+Save controls share a server-confirmed snapshot. Guests return to a narrowly allowed local package or wishlist URL after password sign-in and must choose Save explicitly. Sign-in never implies saving. The dashboard links to the existing profile editor, wishlist and package browser.

@@ -1,5 +1,6 @@
 'use client'
 
+import { SaveButton } from './Wishlist'
 import { Header } from '@/components/Header'
 import { TravelPhoto } from '@/components/TravelPhoto'
 import { money, type Tour } from './tours'
@@ -18,6 +19,7 @@ export function PackageDetails({tour}:{tour:Tour}) {
           <h1 className="my-3 text-4xl font-semibold tracking-tight">{tour.title}</h1>
           <p>{tour.days} days · Pickup in {tour.pickup}</p>
           <p className="my-5"><strong className="text-2xl">{money(tour.price)}</strong> INR per person</p>
+          <SaveButton tour={tour}/>
           <p>Includes {tour.includes}.</p>
           <dl className="my-5 divide-y divide-ink/15">
             {[['Stay',tour.stay],['Meals',tour.meals],['Local transport',tour.transport],

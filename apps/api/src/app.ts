@@ -1,3 +1,4 @@
+import { wishlist } from './modules/wishlist.js'
 import { catalog } from './modules/catalog.js'
 import type { Request } from 'express'
 import type { PoolClient } from 'pg'
@@ -24,7 +25,7 @@ app.use('/packages',catalog)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='003_catalog.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='004_wishlist.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -130,8 +131,9 @@ app.post(['/auth/register','/auth/login'], async (req, res) => {
   res.sendStatus(status)
 })
 
-app.all(['/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
-  const read = req.path === '/auth/me'
+app.all(['/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+  const saved = req.path === '/auth/wishlist'
+  const read = req.path === '/auth/me' || (saved && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -144,6 +146,7 @@ app.all(['/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
       AND u.disabled_at IS NULL FOR UPDATE OF s,u`, [hash])).rows[0]
     if (!user) return {status:401}
     if (!logout && access(user.role) !== 200) return {status:403}
+    if (saved) return wishlist(db,user.id,read,req.body)
     if (read) return {status:200, user}
     if (logout) {
       await db.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [hash])
@@ -155,7 +158,8 @@ app.all(['/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
     return {status:204}
   })
   if (logout || result.status === 401) res.clearCookie(cookie,options)
-  if ('user' in result) res.json(result.user)
+  if ('items' in result) res.json(result.items)
+  else if ('user' in result) res.json(result.user)
   else res.sendStatus(result.status)
 })
 

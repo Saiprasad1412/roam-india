@@ -77,7 +77,11 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
       if (account && response.status === 401) { location.replace('/login'); return }
       if (!response.ok) { setNotice(messages[response.status] || unavailable); return }
       if (action === 'profile') setNotice('Profile saved.')
-      else location.replace(action === 'logout' ? '/login' : '/account')
+      else {
+        const target = new URLSearchParams(location.search).get('returnTo') || ''
+        const safe = /^\/(wishlist|packages(\/[a-z0-9-]{1,80})?)$/.test(target)
+        location.replace(action === 'logout' ? '/login' : safe ? target : '/account')
+      }
     } catch { setNotice(unavailable) }
     finally { setBusy(false) }
   }
@@ -86,8 +90,16 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
     <Header/>
     <main className="mx-auto max-w-md px-5 py-10">
       <p className="text-sm text-muted">Local customer account · Use test credentials only</p>
-      <h1 className="my-5 text-3xl font-semibold">{account ? 'Your profile' : register ? 'Create account' : 'Sign in'}</h1>
-      {user && <p className="mb-4 wrap-anywhere">{user.email}</p>}
+      <h1 className="my-5 text-3xl font-semibold">{account ? 'Your account' : register ? 'Create account' : 'Sign in'}</h1>
+      {user && <>
+        <nav aria-label="Account" className="mb-8 flex flex-wrap gap-5 border-y border-ink/15 py-5 font-semibold text-brand underline">
+          <a href="#profile">Profile</a>
+          <a href="/wishlist">My wishlist</a>
+          <a href="/packages">Browse packages</a>
+        </nav>
+        <h2 id="profile" tabIndex={-1} className="mb-2 text-xl font-semibold">Your profile</h2>
+        <p className="mb-4 wrap-anywhere">{user.email}</p>
+      </>}
       {(!account || user) && <form method="post" className="grid gap-5 font-medium" onSubmit={event => {
         event.preventDefault()
         void submit(account ? 'profile' : mode, Object.fromEntries(new FormData(event.currentTarget)))
