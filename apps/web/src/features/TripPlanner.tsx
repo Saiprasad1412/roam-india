@@ -29,7 +29,9 @@ function TripSummary({trip,busy,remove}:{trip:Trip,busy:boolean,remove:()=>void}
       <p className="font-semibold">Demo estimate: {money(trip.price)} × {trip.travelers} = {money(trip.estimate)} INR</p>
       <p className="text-sm text-muted">Current package price only. Excludes taxes, travel to pickup, extras and preference changes.</p>
     </> : <p>No estimate available without a public package.</p>}
-    <div className="mt-4 flex gap-6">
+    <div className="mt-4 flex flex-wrap gap-6">
+      {trip.slug && trip.date > new Date(Date.now()+330*60000).toISOString().slice(0,10) &&
+        <a className="font-semibold text-brand underline" href={'/checkout?draft='+trip.id}>Review demo checkout</a>}
       <a className="font-semibold text-brand underline" href={'/customize?id='+trip.id}>Edit draft</a>
       <button className="cursor-pointer underline" disabled={busy} onClick={()=>{
         if (window.confirm('Permanently delete this trip draft? This cannot be undone.')) remove()
@@ -105,6 +107,7 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
     <main className="mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
         <a href="/account">Account</a>
+        <a href="/bookings">Demo bookings</a>
         {editing ? <a href="/trips">My trips</a> : <a href="/customize">Customize trip</a>}
         <a href="/packages">Browse packages</a>
       </nav>

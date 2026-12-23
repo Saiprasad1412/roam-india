@@ -59,3 +59,16 @@ On the disposable seeded travel_local database, run npm run migrate -w @travel/a
       ON trip_plans TO travel_app;
 
 Use the actual restricted runtime role. Keep previous public_catalog SELECT, authentication and audit grants. Do not grant UPDATE on ownership or id, access to raw catalogue tables, table ownership, superuser or BYPASSRLS. The visibility test rolls back. Switch to runtime credentials before starting Express or running integration tests. The API sets travel.customer_id locally within the session transaction. Without this context the runtime role should see no plans.
+
+## 006 · simulated booking history
+Use the existing migration owner on the seeded disposable PostgreSQL 17 database. Run npm run migrate -w @travel/api twice. Readiness requires 006. In owner psql from the repository root:
+
+    \set ON_ERROR_STOP on
+    \i database/tests/demo_checkout.sql
+    GRANT SELECT ON demo_checkout TO travel_app;
+    GRANT SELECT,
+      INSERT (user_id,request_key,draft,revision,slug,title,pickup,start_date,travelers,price),
+      UPDATE (cancelled_at)
+      ON demo_bookings TO travel_app;
+
+Substitute the actual restricted runtime role. Retain its previous grants including trip_plans and public_catalog SELECT. The security-invoker view relies on trip RLS. Do not grant base catalogue access, history deletion, general update, ownership or BYPASSRLS. Outside customer context runtime should see no history or previews. The owner test rolls back its data changes. Switch back to runtime credentials for tests and Express.

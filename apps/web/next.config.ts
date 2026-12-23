@@ -5,7 +5,7 @@ const config: NextConfig = {
   logging: false,
   reactStrictMode: true,
   async rewrites() {
-    const auth = ['trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
+    const auth = ['bookings','trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
       source: '/api/auth/' + action,
       destination: 'http://127.0.0.1:4000/auth/' + action,
     }))

@@ -79,7 +79,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
       if (action === 'profile') setNotice('Profile saved.')
       else {
         const target = new URLSearchParams(location.search).get('returnTo') || ''
-        const safe = /^\/(trips|customize(\?(package|id)=[a-z0-9-]{1,80})?|wishlist|packages(\/[a-z0-9-]{1,80})?)$/.test(target)
+        const safe = /^\/(bookings(\?id=[a-f0-9-]{36})?|checkout\?draft=[a-f0-9-]{36}|trips|customize(\?(package|id)=[a-z0-9-]{1,80})?|wishlist|packages(\/[a-z0-9-]{1,80})?)$/.test(target)
         location.replace(action === 'logout' ? '/login' : safe ? target : '/account')
       }
     } catch { setNotice(unavailable) }
@@ -94,6 +94,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
       {user && <>
         <nav aria-label="Account" className="mb-8 flex flex-wrap gap-5 border-y border-ink/15 py-5 font-semibold text-brand underline">
           <a href="#profile">Profile</a>
+          <a href="/bookings">Demo bookings</a>
           <a href="/trips">My trips</a>
           <a href="/customize">Customize trip</a>
           <a href="/wishlist">My wishlist</a>

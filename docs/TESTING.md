@@ -94,3 +94,15 @@ Browser and production build not verified. Start from a package detail as guest,
 ### Parent trip planning verification
 - 005 migration applied twice, restricted runtime grants applied, owner-only rollback visibility assertions passed. Full real PostgreSQL suite RUN_DB_TESTS=1: all 19 tests pass, none skipped; ownership, server estimates, update/delete, validation and sign-in persistence verified.
 - Website proxy verified synthetic Araku trip: two travelers INR 19,600, changed to three INR 29,400, persisted across logout/login, then disposable draft removed. Customize, My Trips, account and detail page HTTP 200. Draft estimate only; no live bookings/payments.
+
+## 006 · demo checkout
+Parent verified the prior ba24d8a planning milestone with 19 PostgreSQL-enabled tests, repeat migration 005 and proxy estimates. For 006 both workspace typechecks passed. npm test -w @travel/api passed 17 offline tests, skipping five database suites. Coverage includes strict request shapes, rejected price/status/ownership inputs, unauthorized and CSRF checks and existing offline regressions.
+
+Pending parent checks: follow database/migrations/README.md for 006 including owner rollback tests of price revision, stale date and unpublished package. Run npm test -w @travel/api under restricted credentials with RUN_DB_TESTS=1 on disposable seeded data. Clear flag afterward. Synthetic users, audit events and simulated history remain. The booking suite covers ₹17,000 preview, stale review rejection, ₹25,500 snapshot, simultaneous retries, conflicts, A/B isolation, draft detachment/deletion, replay and repeated cancellation. Inspect one audit event per actual transition.
+
+Preview from My trips as guest and customer. Review a future public package draft, change it in another tab and verify stale rejection. Reload, create, check the detail and history after login, dismiss then confirm cancellation. Check simulation labels, keyboard, mobile layout, network failure recovery, safe return paths and role downgrade. No PostgreSQL execution, browser or production build verification in this pass.
+
+### Parent sandbox booking verification
+- 006 migration ran twice, restricted runtime grants applied, owner rollback checks for price revision, stale date and private catalog passed.
+- Full real PostgreSQL API suite RUN_DB_TESTS=1: all 22 passed, zero failed/skipped, including simulated checkout lifecycle, idempotent create/cancel, customer isolation and price snapshot.
+- Actual website proxy verified synthetic draft review INR 19,600, simulated record created, same request retried with identical record ID, simulated cancellation persisted. /checkout, /bookings, /trips and /account HTTP 200. No live booking, payment, real inventory or provider calls.

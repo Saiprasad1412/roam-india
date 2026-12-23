@@ -1,3 +1,4 @@
+import { bookings } from './modules/bookings.js'
 import { trips } from './modules/trips.js'
 import { wishlist } from './modules/wishlist.js'
 import { catalog } from './modules/catalog.js'
@@ -26,7 +27,7 @@ app.use('/packages',catalog)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='005_trip_plans.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='006_demo_bookings.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -132,10 +133,11 @@ app.post(['/auth/register','/auth/login'], async (req, res) => {
   res.sendStatus(status)
 })
 
-app.all(['/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+  const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = req.path === '/auth/me' || ((saved || planning) && req.method === 'GET')
+  const read = req.path === '/auth/me' || ((saved || planning || sandbox) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -148,6 +150,7 @@ app.all(['/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout
       AND u.disabled_at IS NULL FOR UPDATE OF s,u`, [hash])).rows[0]
     if (!user) return {status:401}
     if (!logout && access(user.role) !== 200) return {status:403}
+    if (sandbox) return bookings(db,user.id,read,req.query,req.body)
     if (planning) return trips(db,user.id,read,req.query,req.body)
     if (saved) return wishlist(db,user.id,read,req.body)
     if (read) return {status:200, user}

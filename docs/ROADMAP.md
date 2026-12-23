@@ -32,3 +32,6 @@ Implemented /wishlist, /account dashboard navigation and package list/detail sav
 
 ## Priority 3 · customer trip drafts
 Implemented /customize for new custom plans or public packages via ?package=slug, /customize?id=UUID for editing and /trips for viewing and confirmed deletion. Account and package detail links are in place. GET /api/auth/trips lists owned drafts or reads ?id=UUID. POST accepts create with plan, or update with plan and delete at ?id=UUID. Planning only. Pending migration, database and browser validation. Sandbox booking and checkout remain deferred.
+
+## Priority 4 · sandbox only
+Implemented My trips → /checkout?draft=UUID → Create demo booking → /bookings?id=UUID. Account and My trips link to /bookings history. GET /api/auth/bookings returns history, ?id=UUID returns one record and ?draft=UUID returns an eligible preview. POST accepts create with key, draft and revision or cancel with id. Local simulated records only. Migration, restricted runtime integration and browser verification pending. No live transaction or provider work.
