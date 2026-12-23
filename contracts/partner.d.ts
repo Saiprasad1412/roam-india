@@ -11,4 +11,7 @@ export interface PartnerApplication extends ApplicationFields {
   status:ApplicationStatus
   revision:number
   updated_at:string
+  decision:ReviewDecision|null
 }
+export type ReviewDecision = 'request_revisions'|'simulated_accepted'|'simulated_declined'
+export type ReviewProfile = ApplicationFields & Pick<PartnerApplication,'id'|'revision'|'decision'>

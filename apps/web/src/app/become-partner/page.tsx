@@ -71,6 +71,11 @@ export default function Page() {
       {application && !editing && <section className="mt-6 space-y-4 wrap-anywhere">
         <h2 className="text-2xl font-semibold">{application.organization}</h2>
         <p className="font-semibold text-brand">{labels[application.status]}</p>
+        {application.status==='submitted' && application.decision && <p role="status">
+          Local simulation: {application.decision==='request_revisions'
+            ? 'Revisions requested. Withdraw and reopen to make changes.'
+            : application.decision==='simulated_accepted' ? 'Simulated accepted. No approval or access granted.' : 'Simulated declined. No business decision was made.'}
+        </p>}
         <p>Operating region: {application.region}</p>
         <p>Services: {application.services.join(', ')}</p>
         <p>{application.profile}</p>

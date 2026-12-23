@@ -44,3 +44,6 @@ Local /workspace/login, /workspace and six scoped account views implemented. Onl
 
 ## Customer partner application · local demo
 Account links to /become-partner. GET /api/auth/partner-application returns the current customer’s application or an empty list. POST accepts create, edit, submit, withdraw and reopen. Draft → submitted for simulated review → withdrawn → draft. No reviewer is contacted. Administrative review, verification and activation are outside this milestone. Pending migration and browser checks.
+
+## Admin partner review · local demo
+Added the admin-only queue, detail and simulated decisions at /workspace/admin/partner-applications. Applicant status on /become-partner reflects only the matching submitted revision. See WORKSPACES.md for capability scope. Database and browser verification pending. Partner activation and operational permissions remain outside scope.

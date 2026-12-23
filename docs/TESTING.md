@@ -141,3 +141,12 @@ Browser: open the application from Account and via a guest deep link. Check logi
 ### Parent partner onboarding verification
 - 009 migration applied twice; restricted runtime grants and owner rollback transition/role tests passed. Both workspace TypeScript checks passed; all 31 tests passed with local PostgreSQL enabled, zero skipped or failed.
 - Actual website proxy verified fictional application saved as draft, submitted, withdrawn, reopened, and staff workspace stayed forbidden (403). /become-partner HTTP 200. No real partner activated, no privilege elevation or external message.
+
+## Partner review 010
+Parent reported 31 database-enabled tests on fc8569f. Both workspaces passed typecheck. The offline API suite passed 24 tests and skipped seven database suites. Synthetic HTTP coverage includes guest and non-admin denial, admin scope, CSRF, invalid decision and forged fields, queue and detail response allowlists, stale and duplicate rejection. Mocked outcomes do not verify SQL.
+
+Pending: follow 010 owner rollout and rollback instructions. Check draft and withdrawal exclusion, stale and duplicate rejection, history immutability, audit counts, revocation and unchanged customer role. Optional runtime-role rollback checks current versus previous decisions and other-customer denial. Run npm test -w @travel/api under restricted disposable database credentials with RUN_DB_TESTS=1 and clear afterward. This covers customer denial and null current decision without an admin login. No live database, browser, keyboard, mobile or production build verification here. Use only synthetic fixtures for the review flow.
+
+### Parent admin review verification
+- 010 migration applied twice; only decision projection and two narrow function execution grants. Owner rollback fixture and existing provisioner SET LOCAL ROLE travel_app assertions passed: current revision only, no foreign customer projection or actor column access, no write privilege, stale/duplicate/role/expiry restrictions.
+- All 31 API tests passed with local PostgreSQL enabled, no skips or failures; admin HTTP decision pathway tested with synthetic identities only. Actual customer read/write attempts at admin review endpoint returned 403; guest page redirected to workspace login. No real privileged account created, operator activated, outreach or payment.

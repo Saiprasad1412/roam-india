@@ -81,6 +81,9 @@ test('partner-application HTTP boundary',async t => {
       assert.equal((await request(a,{...submit,action:'withdraw'})).status,409)
       const [submitted] = await read(await request(a,submit))
       assert.equal(submitted.status,'submitted')
+      assert.equal(submitted.decision,null)
+      assert.equal((await request(a,undefined,'workspace/partner-applications')).status,403)
+      assert.equal((await request(a,{id,revision:submitted.revision,decision:'simulated_accepted'},'workspace/partner-applications')).status,403)
       assert.deepEqual(await read(await request(a,submit)),[submitted])
       assert.equal((await request(a,{...edit,revision:submitted.revision})).status,409)
       const withdraw = {action:'withdraw',id,revision:submitted.revision}

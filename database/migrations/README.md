@@ -98,3 +98,15 @@ On disposable travel_local, run npm run migrate -w @travel/api twice as migratio
       ON partner_applications TO travel_app;
 
 Use the existing restricted runtime role name. Keep authentication and audit permissions. No DELETE, ownership, BYPASSRLS, user role updates or applicant ownership changes. The trigger controls revisions and timestamps. The owner fixture rolls back and does not test RLS. Restore restricted credentials for integration tests and Express. With no transaction-local customer ID the runtime role should see zero applications.
+
+## 010 · simulated partner reviews
+Use the existing non-superuser schema owner of partner_applications in disposable travel_local. Run npm run migrate -w @travel/api twice. Readiness requires 010. In owner psql from the repository root:
+
+    \set ON_ERROR_STOP on
+    GRANT SELECT (application_id,reviewed_revision,decision) ON partner_reviews TO travel_app;
+    GRANT EXECUTE ON FUNCTION submitted_profiles(uuid),record_demo_review(uuid,integer,text) TO travel_app;
+    \i database/tests/partner_reviews.sql
+
+Use the actual restricted runtime role name. Do not grant direct review writes, actor or timestamp reads, helper execution, role changes or BYPASSRLS. The two narrow owner functions have fixed search paths. They require transaction-local actor and session context and check a live admin session. Runtime credentials remain a trusted server boundary.
+
+The fixture creates unusable synthetic rows only within a rollback transaction. To additionally check the exact customer projection under RLS, if the executing provisioner already has SET ROLE authority, run psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/partner_reviews.sql with the appropriate existing names. Do not grant extra memberships for testing. Restore restricted runtime credentials for integration tests. No real staff sign-in is needed.

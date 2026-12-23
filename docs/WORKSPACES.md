@@ -2,18 +2,18 @@
 
 Use /workspace/login for provisioned staff and partners. POST /api/auth/workspace/login accepts only email and password. No workspace registration, role picker or Google login exists. The customer login and registration endpoints remain customer-only. The same HttpOnly session cookie and CSRF rules apply. Signing in rotates the current browser session. POST /api/auth/logout revokes it.
 
-GET /api/auth/workspace checks the live session and database role. The /workspace landing route uses this result to select a dashboard. Every dashboard makes its own uncached server request with the requested scope. Only the session cookie goes to loopback Express. Guest sessions receive API 401, and wrong roles receive API 403. Unknown capabilities fail closed. Customer resources require customer role and are never queried by a workspace. No role inherits another role's permissions.
+GET /api/auth/workspace checks the live session and database role. The /workspace landing route uses this result to select a dashboard. Every dashboard makes its own uncached server request with the requested scope. Only the session cookie goes to loopback Express. Guest sessions receive API 401, and wrong roles receive API 403. Unknown capabilities fail closed. Customer endpoints require customer role. The admin review capability has a separate, limited projection of submitted fictional profiles. No role inherits another role's permissions.
 
-| Page | Only capability | Future work, unavailable today |
+| Page | Capabilities | Future work, unavailable today |
 | --- | --- | --- |
-| /workspace/admin | workspace.admin.self.read | Approval queue and access reviews |
+| /workspace/admin | workspace.admin.self.read, workspace.admin.partner-applications.review | Access reviews |
 | /workspace/partner | workspace.partner.self.read | Operator-scoped catalogue submissions |
 | /workspace/finance | workspace.finance.self.read | Sandbox ledger reconciliation |
 | /workspace/marketing | workspace.marketing.self.read | Consent-scoped campaign drafts |
 | /workspace/ops | workspace.ops.self.read | Simulated fulfilment tasks |
 | /workspace/support | workspace.support.self.read | Assigned case review with separate authorization |
 
-Each capability returns only the signed-in user's display name, email, role and own capability. The dashboards only display this account and provide sign-out. Admin has no bypass.
+Each self-read capability returns only the signed-in user's display name, email, role and own capability. Admin has no bypass. The verified admin dashboard also links to /workspace/admin/partner-applications. GET /api/auth/workspace/partner-applications lists submissions or accepts ?id=UUID. POST accepts id, revision and one of request_revisions, simulated_accepted or simulated_declined. Each read and write checks the current admin role. A decision records a local simulation only. It cannot grant permissions or change the application or applicant. No staff identity is shown to applicants, and no applicant account fields are returned to admins.
 
 ## Local owner procedure
 

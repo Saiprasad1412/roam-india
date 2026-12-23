@@ -9,7 +9,7 @@ const names:Record<WorkspaceRole,string> = {
   marketing:'Marketing', ops:'Operations', support:'Support',
 }
 
-export async function Workspace({scope}:{scope?:string}) {
+export async function Workspace({scope,children}:{scope?:string,children?:React.ReactNode}) {
   if (scope && !Object.hasOwn(names,scope)) notFound()
   const jar = await cookies()
   const cookie = ['__Host-travel_sid','travel_local_sid'].flatMap(name=>{
@@ -33,6 +33,7 @@ export async function Workspace({scope}:{scope?:string}) {
   if (!Object.hasOwn(names,user.role) || (scope && user.role!==scope) ||
       user.capability!=='workspace.'+user.role+'.self.read') notFound()
   if (!scope) redirect('/workspace/'+user.role)
+  if (children && user.role==='admin') return children
   return <main className="mx-auto max-w-lg px-5 py-14">
     <p className="text-muted">{brand.name} · Local demo</p>
     <h1 className="my-5 text-3xl font-semibold">{names[user.role]} workspace</h1>
@@ -43,6 +44,7 @@ export async function Workspace({scope}:{scope?:string}) {
       <dt>Role</dt><dd>{names[user.role]}</dd>
       <dt>Access</dt><dd>View your own account</dd>
     </dl>
+    {user.role==='admin' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/admin/partner-applications">Review demo partner applications</a>}
     <WorkspaceActions/>
   </main>
 }

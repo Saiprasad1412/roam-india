@@ -17,3 +17,9 @@ export function workspaceAccess(role:unknown, scope:unknown) {
   if (!isWorkspaceRole(role) || !isWorkspaceRole(scope)) return false
   return capabilities[role]===capabilities[scope]
 }
+
+export const partnerReviewCapability = 'workspace.admin.partner-applications.review' as const
+
+export function canReview(role:unknown, capability:unknown) {
+  return workspaceAccess(role,'admin') && capability===partnerReviewCapability
+}

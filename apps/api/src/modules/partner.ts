@@ -41,7 +41,9 @@ export async function partnerApplication(db:PoolClient,user:string,read:boolean,
   if (Object.keys(query).length) return {status:400}
   await db.query("SELECT set_config('travel.customer_id',$1,true)",[user])
   const load = async () => (await db.query<PartnerApplication>(
-    'SELECT '+columns+' FROM partner_applications WHERE user_id=$1',[user])).rows
+    'SELECT '+columns+`, (SELECT r.decision FROM partner_reviews r
+       WHERE r.application_id=a.id AND r.reviewed_revision=a.revision AND a.status='submitted') AS decision
+     FROM partner_applications a WHERE a.user_id=$1`,[user])).rows
   if (read) return {status:200,items:await load()}
   const input = parseApplication(body)
   if (!input) return {status:400}
