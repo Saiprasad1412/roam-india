@@ -186,3 +186,12 @@ Pending owner verification per database/migrations/README.md including the restr
 ### Parent support workspace verification
 - 014 migration applied twice; narrow customer response SELECT and three function execution grants. Existing provisioner rollback fixture with SET LOCAL ROLE travel_app passed two-agent assignment isolation, claim/release, stale and closed claim rejection, owner-only customer message projection and audit checks. No usable staff account created.
 - Full regression suite with local PostgreSQL enabled: all 36 tests pass, zero failed/skipped; actual website customer staff queue and claim attempts 403, guest protected route redirects to login, customer support page HTTP 200. Local simulated responses only; no external person contacted.
+
+## Demo campaigns · 015
+Both workspace typechecks passed. API tests passed 30 with 7 database tests skipped. Mocked HTTP tests exercised guest, role and CSRF denial, two synthetic owner identities, stale edits, repeated transitions and audit actions. Parser checks include forbidden fields, send and publish actions, dates and copy bounds.
+
+Pending disposable PostgreSQL verification per database/migrations/README.md and full regression under restricted credentials. Check /workspace/marketing/demo-campaigns through the web proxy including keyboard, narrow screen, empty and error states, date persistence, stale tabs and archive/reopen. Verify no external delivery requests. No production build, live browser or PostgreSQL run here.
+
+### Parent marketing verification
+- 015 migration applied twice; limited runtime grants and existing provisioner rollback fixture SET LOCAL ROLE travel_app pass, including two marketing fixtures, owned draft transitions, no public catalogue mutation.
+- Full regression suite with actual local PostgreSQL enabled: all 37 tests pass, no failures/skips. Website proxy denies customer read/write 403 and guest page redirects to local workspace login. No campaign publication, schedule, outreach, targeting, tracking, spending or actual staff account.

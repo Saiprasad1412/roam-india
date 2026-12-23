@@ -1,3 +1,5 @@
+import { parseIntent as parseCampaign } from './modules/campaigns.js'
+import { canManageCampaigns, campaignCapability } from './modules/workspace.js'
 import { canHandleCases, caseCapability } from './modules/workspace.js'
 import { parseCase } from './modules/cases.js'
 import assert from 'node:assert/strict'
@@ -70,6 +72,17 @@ test('demo cases reject private text, stale format and injected control fields',
     assert.equal(parseCase({...valid,...patch}),undefined)
 })
 
+const plan = {title:'Demo hills',category:'Nature',objective:'Discovery',channel:'Email',copy_text:'Explore the valley.',planned:null}
+const createPlan = {action:'create',demo:true,fields:plan}
+test('campaign drafts reject delivery, private fields and invalid dates',()=>{
+  assert.ok(parseCampaign(createPlan))
+  for (const patch of [{channel:'SMS'},{title:'a@b.invalid'},{planned:'2027-02-29'},{copy_text:'Discount'},
+    {category:'Audience'},{objective:'Sales'},{copy_text:'x'.repeat(401)},{budget:1},{recipients:[]}])
+    assert.equal(parseCampaign({...createPlan,fields:{...plan,...patch}}),undefined)
+  for (const patch of [{action:'send'},{action:'publish'},{demo:false},{owner_id:randomUUID()},{status:'ready'}])
+    assert.equal(parseCampaign({...createPlan,...patch}),undefined)
+})
+
 test('all six scopes are exclusive, including administration',()=>{
   const roles = ['admin','partner','finance','marketing','ops','support']
   assert.deepEqual(Object.keys(capabilities).sort(),roles.slice().sort())
@@ -77,6 +90,7 @@ test('all six scopes are exclusive, including administration',()=>{
     assert.equal(canHandleCases(role,caseCapability),role==='support')
     assert.equal(canManageFulfilment(role,fulfilmentCapability),role==='ops')
     assert.equal(canReadDemoReport(role,financeReportCapability),role==='finance')
+    assert.equal(canManageCampaigns(role,campaignCapability),role==='marketing')
     assert.equal(canPropose(role,proposalCapability),role==='partner')
     assert.equal(canReview(role,partnerReviewCapability),role==='admin')
     assert.equal(canReview(role,'unknown'),false)
@@ -103,6 +117,9 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
     services:['Guide'],profile:'Fictional walking tours',decision:null as string|null}
   const action = {id:profile.id,revision:2,decision:'simulated_accepted'}
   const packages = 'workspace/partner/packages'
+  const campaignId = randomUUID()
+  const campaignEvents:string[] = []
+  let campaign: {id:string,status:string,revision:number,title:string}|undefined
   const proposalId = randomUUID()
   const owner = row.id
   const events:string[] = []
@@ -155,6 +172,36 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
       if (sql.includes('FROM finance_demo_report')) {
         assert.deepEqual(values,['2024-02-29','2024-02-29'])
         return {rows:[{...totals,user_id:row.id,email:row.email}]}
+      }
+      if (sql.startsWith("SELECT set_config('travel.campaign_actor'")) {
+        assert.deepEqual(values,[row.id,session?.toString('hex')])
+        return {rows:[]}
+      }
+      if (sql.startsWith('INSERT INTO demo_campaigns')) {
+        assert.equal(values[0],owner)
+        campaign = {id:campaignId,status:'draft',revision:1,title:String(values[1])}
+        return {rows:[campaign]}
+      }
+      if (sql.includes('FROM demo_campaigns')) {
+        assert.match(sql,/WHERE owner_id=\$1/)
+        assert.equal(values[0],row.id)
+        return {rows:campaign && values[0]===owner && (!values[1] || values[1]===campaignId)?[campaign]:[]}
+      }
+      if (sql.startsWith('UPDATE demo_campaigns') && campaign) {
+        if (sql.includes('SET status=')) {
+          assert.deepEqual(values.slice(1),[owner,campaignId,campaign.revision,campaign.status])
+          campaign.status=String(values[0])
+        } else {
+          assert.equal(values[0],owner)
+          assert.deepEqual(values.slice(-2),[campaignId,campaign.revision])
+          campaign.title=String(values[1])
+        }
+        campaign.revision++
+        return {rowCount:1,rows:[]}
+      }
+      if (sql.startsWith('INSERT INTO audit_events') && String(values[1]).startsWith('campaign_')) {
+        assert.equal(values[0],owner)
+        campaignEvents.push(String(values[1]))
       }
       if (sql.startsWith("SELECT set_config('travel.proposal_actor'")) {
         assert.deepEqual(values,[row.id,session?.toString('hex')])
@@ -277,7 +324,28 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await request(report)).status,401)
   assert.equal((await get(report)).status,403)
   assert.equal((await request(casesPath)).status,401)
+  const plans = 'workspace/marketing/demo-campaigns'
+  const savePlan = (body:object)=>request(plans,body,cookie)
+  assert.equal((await request(plans)).status,401)
+  assert.equal((await get(plans)).status,403)
+  row.role='marketing'
+  assert.equal((await request(plans,createPlan,cookie,'https://example.invalid')).status,403)
+  assert.equal((await savePlan(createPlan)).status,200)
+  const editPlan = {...createPlan,action:'edit',id:campaignId,revision:1}
+  row.id=randomUUID()
+  assert.deepEqual(await (await get(plans)).json(),[])
+  assert.equal((await savePlan(editPlan)).status,404)
+  row.id=owner
+  assert.equal((await savePlan(editPlan)).status,200)
+  assert.equal((await savePlan(editPlan)).status,409)
+  for (const [index,action] of ['ready','archive','reopen'].entries()) {
+    const change = {action,id:campaignId,revision:index+2}
+    assert.equal((await savePlan(change)).status,200)
+    assert.equal((await savePlan(change)).status,200)
+  }
+  assert.deepEqual(campaignEvents,['campaign_create','campaign_edit','campaign_ready','campaign_archive','campaign_reopen'])
   row.role='admin'
+  assert.equal((await get(plans)).status,403)
   assert.equal((await get(casesPath)).status,403)
   assert.equal((await get(ops)).status,403)
   assert.equal((await request(ops,check,cookie)).status,403)
@@ -337,6 +405,7 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await request('workspace',undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
 
   assert.equal((await request(casesPath,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
+  assert.equal((await request(plans,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   row.role='support'
   const agent = (await request(login,input)).headers.get('set-cookie')!.split(';')[0]
   const handle = (body?:object)=>request(casesPath,body,agent)

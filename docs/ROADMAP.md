@@ -59,3 +59,6 @@ Implemented /workspace/ops/demo-fulfilment and scoped GET/POST checklist API. Se
 
 ## Support workspace · migration 014
 Implemented locally pending database and browser verification. Support can claim open demo cases, read the assigned thread, record local simulated responses and release. Customer status controls remain exclusive to the owner. No live helpdesk, reassignment by managers, outbound notifications or account actions.
+
+## Marketing workspace · 015
+Private demo campaign creation, editing, local readiness, archive and reopen implemented pending database and browser verification. No shared review queue, audience data, publication, scheduling, sends, tracking, promotions, spending or external services.

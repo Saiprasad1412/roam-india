@@ -45,3 +45,9 @@ export const caseCapability = 'workspace.support.demo-cases.handle-own' as const
 export function canHandleCases(role:unknown, capability:unknown) {
   return workspaceAccess(role,'support') && capability===caseCapability
 }
+
+
+export const campaignCapability = 'workspace.marketing.demo-campaigns.manage-own' as const
+export function canManageCampaigns(role:unknown, capability:unknown) {
+  return workspaceAccess(role,'marketing') && capability===campaignCapability
+}

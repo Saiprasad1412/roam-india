@@ -5,7 +5,7 @@ const config: NextConfig = {
   logging: false,
   reactStrictMode: true,
   async rewrites() {
-    const auth = ['workspace/support/demo-cases','workspace/ops/demo-fulfilment','workspace/finance/demo-report','workspace/partner/packages','workspace/partner-applications','partner-application','workspace','workspace/login','support','bookings','trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
+    const auth = ['workspace/marketing/demo-campaigns','workspace/support/demo-cases','workspace/ops/demo-fulfilment','workspace/finance/demo-report','workspace/partner/packages','workspace/partner-applications','partner-application','workspace','workspace/login','support','bookings','trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
       source: '/api/auth/' + action,
       destination: 'http://127.0.0.1:4000/auth/' + action,
     }))

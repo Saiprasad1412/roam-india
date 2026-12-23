@@ -160,3 +160,16 @@ Customer SELECT is scoped by ticket ownership via RLS. No direct claim access, r
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/support_cases.sql
 
 The transaction rolls back synthetic identities, random session hashes, claims and messages. Restore the restricted runtime configuration for API tests.
+
+## 015 · demo campaigns
+On disposable travel_local run npm run migrate -w @travel/api twice as the existing owner. Readiness requires 015. Keep existing session and audit permissions. Substitute the restricted runtime role for travel_app.
+
+    GRANT SELECT, INSERT (owner_id,title,category,objective,channel,copy_text,planned),
+      UPDATE (title,category,objective,channel,copy_text,planned,status)
+      ON public.demo_campaigns TO travel_app;
+
+No DELETE, owner updates, trigger function grants, ownership or BYPASSRLS. With existing owner SET ROLE authorization run the rollback fixture from project root.
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/demo_campaigns.sql
+
+This tests synthetic unusable identities, session mismatch, isolation, revisions, locked copy and unchanged public_catalog. Restore the restricted runtime configuration for API regression.

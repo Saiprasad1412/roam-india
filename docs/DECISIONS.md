@@ -67,3 +67,6 @@ The ops-only queue uses a separate checklist table and an indexed 24-character r
 
 ## Local demo case handling
 Support claims serialize with customer status changes on the ticket row. Release and customer close invalidate the claim UUID. Reopening starts unassigned. Each agent sees only their own responses while holding a claim. The owning customer sees all simulated replies interleaved with their messages, including after closure. No booking fields, user profiles, contact channels or external deliveries are part of this workflow. Audit actions contain no message text. Only fictional text is permitted. Pattern checks and masking of suspect older text cannot reliably detect all personal information in prose.
+
+## Private marketing drafts
+Marketing uses a fixed demo category, objective and channel vocabulary. Optional calendar dates are planning notes only. Ready stays private. Archive replaces destructive deletion and reopening restores editability. The live marketing session and owner constrain RLS. A revision guards edits, and only applied actions produce actor/action audit entries. Use fictional text only. Pattern checks cannot detect every personal detail or promotional phrase.
