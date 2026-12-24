@@ -1,4 +1,5 @@
 'use client'
+import { DepartureHolds } from './DepartureHolds'
 
 import { SaveButton } from './Wishlist'
 import { Header } from '@/components/Header'
@@ -32,6 +33,7 @@ export function PackageDetails({tour}:{tour:Tour}) {
           <a href={`/customize?package=${tour.slug}`} className="mt-5 inline-block rounded-lg bg-brand px-5 py-3 font-semibold text-white">Customize this trip</a>
         </section>
       </div>
+      <DepartureHolds slug={tour.slug}/>
     </main>
   </>
 }

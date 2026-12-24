@@ -71,3 +71,6 @@ Destinations links to /services with /hotels, /restaurants, /transport and /guid
 
 ## Test payments
 Disabled Razorpay test order and verification foundation implemented. Owner fixture, independent concurrent PostgreSQL sessions, test merchant integration, browser and delivery verification pending. Live processing and fulfilment remain blocked.
+
+## Demo departure inventory
+Package details and /holds expose fictional capacity and customer history. Existing bookings and Razorpay test records remain independent. Future integration requires binding one active owned hold to the matching immutable quote and test order, atomically converting exactly once after verified capture under the departure lock. Route late or mismatched captures to reconciliation and refund review without restoring expired seats or promising fulfilment. Supplier commitments and live processing remain gated.

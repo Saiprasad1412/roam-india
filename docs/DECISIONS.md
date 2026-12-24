@@ -79,3 +79,6 @@ Migration 016 uses the existing public destination and operator flags plus activ
 
 ## Test-only provider boundary
 Sai authorized a test-only exception to the earlier mock-only boundary. Isolate intent state from simulated bookings and finance. One intent per immutable booking, no automatic reissue after uncertain creation. See TEST_PAYMENTS.md.
+
+## Demo holds
+Ownership and request UUID uniquely identify an attempt. Replaying an identical request returns the same hold without renewal. The function validates the customer session, serializes per customer and then locks the selected departure. A separate statement counts unreleased, unexpired seats after locking under READ COMMITTED. Other isolation levels fail closed. Release only reduces consumption. Counts and expiry have no runtime edit path. The ten-minute window ends earlier at midnight IST on departure day. Availability is a snapshot, checked again on create. No cleanup or external calls occur inside the transaction.

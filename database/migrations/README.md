@@ -196,3 +196,14 @@ No direct table grants. From the project root with existing owner SET ROLE autho
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
 
 Restore restricted runtime configuration for regression. Keep gateway variables unset. See docs/TEST_PAYMENTS.md.
+
+## 018 · demo departures and holds
+On disposable travel_local with earlier seeds installed run npm run migrate -w @travel/api twice as owner. Readiness requires 018. From the project root use psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app with existing SET ROLE authority. Substitute existing names in both commands and grants.
+
+    GRANT SELECT ON public.public_departures TO travel_app;
+    GRANT EXECUTE ON FUNCTION public.customer_holds(uuid,bytea,text,uuid,integer,uuid) TO travel_app;
+    \i database/seeds/departures.sql
+    \i database/seeds/departures.sql
+    \i database/tests/demo_holds.sql
+
+Keep both tables owner-only. The seed skips packages with any upcoming departure and never edits rows. Otherwise it adds three 12-seat dates at 14, 28 and 42 days from today in India. The rollback fixture needs an unused lake-cruise date of 2099-06-12. Restore restricted runtime credentials and READ COMMITTED for API tests.

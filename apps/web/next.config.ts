@@ -5,11 +5,11 @@ const config: NextConfig = {
   logging: false,
   reactStrictMode: true,
   async rewrites() {
-    const auth = ['payment-config','test-payment','workspace/marketing/demo-campaigns','workspace/support/demo-cases','workspace/ops/demo-fulfilment','workspace/finance/demo-report','workspace/partner/packages','workspace/partner-applications','partner-application','workspace','workspace/login','support','bookings','trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
+    const auth = ['holds','payment-config','test-payment','workspace/marketing/demo-campaigns','workspace/support/demo-cases','workspace/ops/demo-fulfilment','workspace/finance/demo-report','workspace/partner/packages','workspace/partner-applications','partner-application','workspace','workspace/login','support','bookings','trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
       source: '/api/auth/' + action,
       destination: 'http://127.0.0.1:4000/auth/' + action,
     }))
-    return [...auth, {source:'/api/services/:path*', destination:'http://127.0.0.1:4000/services/:path*'}, {source:'/api/destinations/:path*', destination:'http://127.0.0.1:4000/destinations/:path*'}, {source:'/api/packages/:path*', destination:'http://127.0.0.1:4000/packages/:path*'}]
+    return [...auth, {source:'/api/departures/:slug',destination:'http://127.0.0.1:4000/departures/:slug'}, {source:'/api/services/:path*', destination:'http://127.0.0.1:4000/services/:path*'}, {source:'/api/destinations/:path*', destination:'http://127.0.0.1:4000/destinations/:path*'}, {source:'/api/packages/:path*', destination:'http://127.0.0.1:4000/packages/:path*'}]
   },
 }
 export default config
