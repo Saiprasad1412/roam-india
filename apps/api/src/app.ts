@@ -1,3 +1,4 @@
+import { services } from './modules/services.js'
 import { campaigns } from './modules/campaigns.js'
 import { cases } from './modules/cases.js'
 import { fulfilment } from './modules/fulfilment.js'
@@ -34,10 +35,11 @@ const tokenPattern = new RegExp('(?:^|; *)' + cookie + '=([a-f0-9]{64})(?:;|$)')
 
 app.use('/packages',catalog)
 app.use('/destinations',destinations)
+app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='015_demo_campaigns.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='016_services.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 

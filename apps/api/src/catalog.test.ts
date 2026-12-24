@@ -32,6 +32,47 @@ test('read-only catalogue HTTP boundary',async t => {
   }
   assert.equal((await fetch(base+'/bad%20slug')).status,404)
   assert.equal((await fetch(base,{method:'POST'})).status,404)
+  const services = base.replace('/packages','/services')
+  await t.test('service filters require a single unit and bounded public inputs',async()=>{
+    for (const invalid of ['?type=unknown','?budget=300','?type=hotels&budget=-1','?page=0','?limit=25',
+      '?destination=Bad','?q=x&q=y','?active=true','?q='+'a'.repeat(101),'/araku-hotels?private=true'])
+      assert.equal((await fetch(services+invalid)).status,400)
+    assert.equal((await fetch(services+'/bad%20slug')).status,404)
+    assert.equal((await fetch(services,{method:'POST'})).status,404)
+    if (!pool) assert.equal((await fetch(services)).status,503)
+  })
+  await t.test('seeded fictional services and restricted grants',{skip:process.env.RUN_DB_TESTS!=='1'},async()=>{
+    assert.ok(pool)
+    async function read(suffix:string) {
+      const response = await fetch(services+suffix)
+      assert.equal(response.status,200)
+      return response.json()
+    }
+    const inventory = await read('?limit=24')
+    assert.equal(inventory.items.length,12)
+    assert.equal(inventory.destinations.length,3)
+    assert.equal((await read('')).more,true)
+    const second = await read('?page=2')
+    assert.equal(second.more,false)
+    assert.deepEqual(second.items,inventory.items.slice(6))
+    for (const [type,unit,price] of [['hotels','room per night',2500],['restaurants','meal per person',450],
+      ['transport','transfer per vehicle',900],['guides','guide per session',1300]] as const) {
+      const result = await read('?type='+type+'&destination=araku&q=Mist')
+      assert.equal(result.items.length,1)
+      const [item] = result.items
+      assert.equal(item.unit,unit)
+      assert.equal(item.price,price)
+      assert.equal(item.demo,true)
+      assert.equal(item.currency,'INR')
+      for (const key of ['active','is_public','operator_slug']) assert.ok(!(key in item))
+      assert.deepEqual(await read('/araku-'+type),item)
+      assert.equal((await read('?type='+type+'&budget='+price)).items.length,2)
+    }
+    assert.equal((await read('?q='+encodeURIComponent("' OR true --"))).items.length,0)
+    assert.equal((await fetch(services+'/missing')).status,404)
+    const rights = await pool.query("SELECT has_table_privilege('catalog_services','SELECT,INSERT,UPDATE,DELETE') AS raw, has_table_privilege('public_services','INSERT,UPDATE,DELETE') AS writes")
+    assert.deepEqual(rights.rows[0],{raw:false,writes:false})
+  })
   const places = base.replace('/packages','/destinations')
   for (const suffix of ['?limit=25','?page=0','?page=1&page=2','?private=true','/araku?draft=true'])
     assert.equal((await fetch(places+suffix)).status,400)

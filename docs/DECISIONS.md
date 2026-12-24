@@ -73,3 +73,6 @@ Marketing uses a fixed demo category, objective and channel vocabulary. Optional
 
 ## Public destination browsing
 Home submits a native GET to /packages?q= so search and comparison share the catalogue. GET /api/destinations and /api/destinations/[slug] aggregate only public_catalog. Each visible destination has at least one published demo package. Prices are whole INR per person. Exact destination filtering uses the stable slug independently of region and free text. Destination photography is keyed by verified slug. Unmapped destinations omit the photo. No migration or grant changes.
+
+## Service inventory
+Migration 016 uses the existing public destination and operator flags plus active, public and demo checks. Only the public_services view is readable by the runtime. Whole INR prices have a category-specific unit. Budget requires one category and mixed results use category and slug order. Listings use fictional labels without provider photographs, contact, live rates or booking actions.

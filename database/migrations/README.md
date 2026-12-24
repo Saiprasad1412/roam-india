@@ -173,3 +173,15 @@ No DELETE, owner updates, trigger function grants, ownership or BYPASSRLS. With 
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/demo_campaigns.sql
 
 This tests synthetic unusable identities, session mismatch, isolation, revisions, locked copy and unchanged public_catalog. Restore the restricted runtime configuration for API regression.
+
+## 016 · fictional services
+On disposable travel_local use the existing owner configuration and run npm run migrate -w @travel/api twice. Readiness now requires 016. From the project root open psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 with existing credentials. Substitute actual role names. The original catalogue seed provides the three destinations and fictional operator.
+
+    \i database/seeds/catalog.sql
+    \i database/seeds/services.sql
+    \i database/seeds/services.sql
+    GRANT SELECT ON public.public_services TO travel_app;
+    SELECT kind,count(*) FROM public.public_services GROUP BY kind;
+    \i database/tests/service_visibility.sql
+
+Expect three records per kind. Repeated service inserts skip existing slugs. Keep catalog_services owner-only. Grant no view writes or ownership. The visibility fixture rolls back all changes. Restore restricted runtime configuration before integration testing.

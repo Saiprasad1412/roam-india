@@ -65,3 +65,6 @@ Private demo campaign creation, editing, local readiness, archive and reopen imp
 
 ## Home and destinations
 Implemented catalogue-backed Home previews, destination index and detail links, and exact package filtering. Removed duplicate static tours. Database and browser verification pending.
+
+## Service discovery
+Destinations links to /services with /hotels, /restaurants, /transport and /guides. Each uses the shared browser and /services/[slug] detail. Read-only demo inventory only. Owner rollback and restricted local PostgreSQL regression passed (39 tests). Interactive accessibility review remains pending.
