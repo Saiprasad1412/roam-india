@@ -1,4 +1,5 @@
 'use client'
+import { TestReviews } from './TestReviews'
 
 import { useEffect, useState } from 'react'
 
@@ -92,8 +93,8 @@ export function TestPayment({booking,cancelled}:{booking:string,cancelled:boolea
     <a className="underline" href="/holds">My demo holds</a>
     <button className="ml-4 underline" disabled={busy} onClick={()=>refresh(n=>n+1)}>Refresh status</button>
     {!data && <p role="status">{error || 'Checking holds…'}</p>}
-    {data?.payment==='review' && <p>Test capture needs review. No seats allocated or automatic refund.</p>}
-    {data?.bound?.allocated ? <p>TEST allocation recorded. Cancellation and release are blocked pending review.</p>
+    {(data?.payment==='review' || data?.payment==='captured') && <TestReviews booking={booking} exception={data.payment==='review'}/>}
+    {data?.bound?.allocated ? <p>TEST allocation recorded. Only a simulated finance cancellation can release these seats.</p>
       : data?.bound ? <p>{data.bound.active?'Linked until '+time(data.bound.expires):'Linked hold no longer eligible.'}</p>
       : data && !cancelled && (data.payment ? <p>Earlier test record without a linked hold. No allocation.</p>
         : data.choices.length ? data.choices.map(option=><button key={option.id} disabled={busy}

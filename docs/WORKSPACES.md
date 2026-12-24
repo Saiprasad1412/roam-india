@@ -8,7 +8,7 @@ GET /api/auth/workspace checks the live session and database role. The /workspac
 | --- | --- | --- |
 | /workspace/admin | workspace.admin.self.read, workspace.admin.partner-applications.review | Access reviews |
 | /workspace/partner | workspace.partner.self.read, workspace.partner.packages.manage-own | Separate proposal review |
-| /workspace/finance | workspace.finance.self.read, workspace.finance.demo-report.read | No further access authorized |
+| /workspace/finance | workspace.finance.self.read, workspace.finance.demo-report.read, workspace.finance.test-reviews.resolve | No further access authorized |
 | /workspace/marketing | workspace.marketing.self.read, workspace.marketing.demo-campaigns.manage-own | Shared review |
 | /workspace/ops | workspace.ops.self.read, workspace.ops.demo-fulfilment.check | No supplier or inventory access |
 | /workspace/support | workspace.support.self.read, workspace.support.demo-cases.handle-own | Manager reassignment |
@@ -56,3 +56,6 @@ Only support can open /workspace/support/demo-cases. GET /api/auth/workspace/sup
 
 ## Marketing drafts
 Only marketing can access /workspace/marketing/demo-campaigns. GET /api/auth/workspace/marketing/demo-campaigns reads owned plans with optional id. POST supports create and edit with demo=true, ready from draft, archive from draft or ready, and reopen from archived. Existing records require id and revision. Ready for local review remains private and triggers no delivery.
+
+## Finance exception queue
+Only finance can access /workspace/finance/test-reviews. The queue shows opaque intent references, test amounts and review state without customer information. Decisions only simulate local cancellation. No provider refund capability exists.

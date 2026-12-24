@@ -109,4 +109,69 @@ BEGIN
     JOIN test_intents i ON i.booking=x.booking WHERE i.order_id LIKE 'order_Fixture%'
     AND h.test_allocated_at IS NOT NULL)<>1 THEN RAISE EXCEPTION 'Allocation count'; END IF;
 END $$;
+-- 020: run after the 019 assertions in this same rollback transaction.
+DO $$
+DECLARE
+  f uuid:=gen_random_uuid();
+  h bytea:=sha256(uuid_send(gen_random_uuid()));
+BEGIN
+  INSERT INTO users(id,email,display_name,password_hash,role)
+    VALUES(f,f::text||'@example.invalid','Fixture','unusable','finance');
+  INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(h,f,now()+interval '1 hour');
+  PERFORM set_config('travel.f',f::text,true);
+  PERFORM set_config('travel.fh',encode(h,'hex'),true);
+  PERFORM set_config('travel.i1',(SELECT id::text FROM test_intents WHERE order_id='order_Fixture1'),true);
+  PERFORM set_config('travel.i2',(SELECT id::text FROM test_intents WHERE order_id='order_Fixture2'),true);
+END $$;
+SET LOCAL ROLE :"runtime_role";
+DO $$
+DECLARE
+  a uuid:=current_setting('travel.test_customer')::uuid;
+  h bytea:=decode(current_setting('travel.test_other'),'hex');
+  f uuid:=current_setting('travel.f')::uuid;
+  fh bytea:=decode(current_setting('travel.fh'),'hex');
+  b uuid:=current_setting('travel.b1')::uuid;
+  i uuid:=current_setting('travel.i1')::uuid;
+  j uuid:=current_setting('travel.i2')::uuid;
+  r jsonb;
+BEGIN
+  IF has_table_privilege('test_review_events','SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'Direct ledger access'; END IF;
+  IF test_review(a,h,true,NULL,'queue')->>'status'<>'403' THEN RAISE EXCEPTION 'Role'; END IF;
+  IF test_review(f,h,true,NULL,'queue')->>'status'<>'403' THEN RAISE EXCEPTION 'Session'; END IF;
+  IF test_review(current_setting('travel.test_actor')::uuid,decode(current_setting('travel.test_hash'),'hex'),
+      false,b,'request')->>'status'<>'404' THEN RAISE EXCEPTION 'Other customer'; END IF;
+  IF test_review(f,fh,true,i,'cancel')->>'status'<>'409' THEN RAISE EXCEPTION 'No request'; END IF;
+  r:=test_review(a,h,false,b,'request');
+  IF r#>>'{items,0,allocated}' IS DISTINCT FROM 'true' OR test_review(a,h,false,b,'request')<>r
+    THEN RAISE EXCEPTION 'Request replay'; END IF;
+  r:=test_review(f,fh,true,NULL,'queue');
+  IF NOT EXISTS(SELECT FROM jsonb_array_elements(r->'items') q WHERE q->>'reference'=i::text)
+    OR r::text LIKE '%'||a::text||'%' THEN RAISE EXCEPTION 'Queue projection'; END IF;
+  FOR n IN 1..2 LOOP
+    IF test_review(f,fh,true,j,'acknowledge')->>'status'<>'200' THEN RAISE EXCEPTION 'Exception'; END IF;
+    IF test_review(f,fh,true,i,'cancel')->>'status'<>'200' THEN RAISE EXCEPTION 'Resolution'; END IF;
+  END LOOP;
+  IF test_review(f,fh,true,i,'decline')->>'status'<>'409' THEN RAISE EXCEPTION 'Decision changed'; END IF;
+  IF NOT EXISTS(SELECT FROM public_departures WHERE id=current_setting('travel.d1')::uuid AND remaining=2)
+    THEN RAISE EXCEPTION 'Capacity not restored'; END IF;
+  r:=test_review(a,h,false,b,'status');
+  IF r#>>'{items,0,decision}' IS DISTINCT FROM 'cancel' OR r#>>'{items,0,cancelled}' IS DISTINCT FROM 'true'
+    THEN RAISE EXCEPTION 'Customer projection'; END IF;
+  PERFORM test_review(a,h,false,current_setting('travel.b2')::uuid,'request');
+  IF test_review(f,fh,true,j,'decline')->>'status'<>'200' THEN RAISE EXCEPTION 'Decline'; END IF;
+END $$;
+RESET ROLE;
+DO $$
+BEGIN
+  IF (SELECT count(*) FROM test_review_events WHERE intent IN
+    (current_setting('travel.i1')::uuid,current_setting('travel.i2')::uuid))<>5
+    THEN RAISE EXCEPTION 'Ledger mismatch'; END IF;
+  IF NOT EXISTS(SELECT FROM test_intents WHERE id=current_setting('travel.i1')::uuid AND state='captured'
+    AND payment='pay_Fixture1') THEN RAISE EXCEPTION 'Payment changed'; END IF;
+  BEGIN
+    DELETE FROM test_review_events WHERE intent=current_setting('travel.i1')::uuid;
+    RAISE EXCEPTION 'Mutable ledger' USING ERRCODE='23514';
+  EXCEPTION WHEN raise_exception THEN NULL;
+  END;
+END $$;
 ROLLBACK;

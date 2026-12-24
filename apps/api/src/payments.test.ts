@@ -1,3 +1,4 @@
+import { testReview } from './modules/testReview.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createHmac,randomUUID } from 'node:crypto'
@@ -109,4 +110,21 @@ test('no matching hold prevents checkout and expired callback can still reach re
   })
   assert.deepEqual(await result.finish!(),{state:'review'})
   assert.equal(calls,1)
+})
+
+
+test('test review scopes and input are server controlled',async()=>{
+  const db={query:async (_:string,args:unknown[])=>({rows:[{result:args}]})} as unknown as PoolClient
+  const hash=Buffer.alloc(32)
+  const run=(role:string,staff:boolean,body:object)=>testReview(db,{role,id:'actor'},hash,staff,false,{},body)
+  const request={booking,action:'request'}
+  const decision={reference:booking,action:'cancel'}
+  for (const role of ['admin','ops','support','partner','customer','marketing'])
+    assert.equal((await run(role,true,decision)).status,403)
+  assert.equal((await run('finance',false,request)).status,403)
+  assert.equal((await run('customer',false,{...request,actor:'other'})).status,400)
+  assert.equal((await run('customer',false,{...request,action:'cancel'})).status,400)
+  assert.equal((await run('finance',true,{...decision,action:'refund'})).status,400)
+  assert.deepEqual(await run('finance',true,decision),['actor',hash,true,booking,'cancel'])
+  assert.deepEqual(await run('customer',false,request),['actor',hash,false,booking,'request'])
 })

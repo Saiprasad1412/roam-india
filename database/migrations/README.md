@@ -219,3 +219,14 @@ Keep earlier function and public_departures SELECT grants. Do not grant access t
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/demo_holds.sql
 
 Use clean seeded data with lake-cruise free on March 2–7 2099. Fixtures roll back and require no merchant configuration. Restore restricted runtime and READ COMMITTED for regression.
+
+## 020 · local cancellation review
+The current database/tests/test_payments.sql supersedes the 019 fixture and requires 020. On disposable travel_local with prior seeds and grants, run npm run migrate -w @travel/api twice as existing schema owner. Readiness requires 020. Add only this runtime grant with the existing role name.
+
+    GRANT EXECUTE ON FUNCTION public.test_review(uuid,bytea,boolean,uuid,text) TO travel_app;
+
+Do not grant ledger or summary view access. Run from the root with the existing owner authorized to SET ROLE.
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
+
+The fixture rolls back synthetic identities and test rows. Keep provider variables unset. Restore restricted runtime for regression.

@@ -77,3 +77,6 @@ Package details and /holds expose fictional capacity and customer history. Exist
 
 ## Hold-bound test checkout
 019 implements matching, gated test orders and atomic TEST allocation or exception review. Local PostgreSQL rollback and 47 integration tests passed; authenticated web proxy verified. Independent capture races and interactive browser checks remain pending. Review resolution, allocation cancellation, refunds and supplier integration remain unavailable.
+
+## Test cancellation and finance review
+Customer requests and finance exception handling implemented locally pending PostgreSQL and authenticated UI verification. No external refunds, settlements or supplier changes.

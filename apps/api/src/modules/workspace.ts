@@ -51,3 +51,9 @@ export const campaignCapability = 'workspace.marketing.demo-campaigns.manage-own
 export function canManageCampaigns(role:unknown, capability:unknown) {
   return workspaceAccess(role,'marketing') && capability===campaignCapability
 }
+
+
+export const testReviewCapability = 'workspace.finance.test-reviews.resolve' as const
+export function canReviewTests(role:unknown, capability:unknown) {
+  return workspaceAccess(role,'finance') && capability===testReviewCapability
+}

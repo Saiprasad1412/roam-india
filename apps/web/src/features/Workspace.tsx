@@ -47,6 +47,7 @@ export async function Workspace({scope,children}:{scope?:string,children?:React.
     {user.role==='marketing' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/marketing/demo-campaigns">Demo campaign drafts</a>}
     {user.role==='support' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/support/demo-cases">Local demo cases</a>}
     {user.role==='ops' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/ops/demo-fulfilment">Demo fulfilment checklist</a>}
+    {user.role==='finance' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/finance/test-reviews">Test cancellation and refund review</a>}
     {user.role==='finance' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/finance/demo-report">Simulated booking report</a>}
     {user.role==='partner' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/partner/packages">Demo package proposals</a>}
     {user.role==='admin' && <a className="mb-6 block font-semibold text-brand underline" href="/workspace/admin/partner-applications">Review demo partner applications</a>}

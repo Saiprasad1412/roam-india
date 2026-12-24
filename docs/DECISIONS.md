@@ -85,3 +85,6 @@ Ownership and request UUID uniquely identify an attempt. Replaying an identical 
 
 ## Test allocation boundary
 Use immutable one-to-one links and the original booking snapshot for pricing. Customer operations take session and user locks first. Conversion locks booking, intent, departure, hold and then the public catalogue source rows. Capacity creation serializes on that same departure. Release only locks the hold after authentication and never waits on a booking. Allocation changes the existing seat claim in place. Cancellation serializes on the booking and fails closed after allocation. No network request occurs inside these transactions.
+
+## 020 review policy
+Serialize test review changes on the booking with the same departure-before-hold ordering as allocation. Keep exception acknowledgment independent of customer cancellation. Permit one final simulated decision per intent. No refund state is inferred from cancellation or acknowledgment.
