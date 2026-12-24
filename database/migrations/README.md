@@ -252,3 +252,14 @@ Do not grant direct UPDATE of password_hash, identity columns or broad user upda
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/customer_password.sql
 
 The fixture uses unusable synthetic hashes, no provider credentials and rolls back. Restore restricted runtime configuration before integration tests.
+
+## 023 · private simulated reviews
+Use disposable travel_local with earlier migrations and grants. As the existing non-superuser schema owner run npm run migrate -w @travel/api twice. Readiness requires 023. Substitute the restricted runtime name.
+
+    GRANT EXECUTE ON FUNCTION public.private_review(uuid,bytea,boolean,text,uuid,integer,integer,text,integer) TO travel_app;
+
+No direct grants on private_reviews, private_review_decisions or review_eligible. Do not grant helper execution or ownership. Run with existing owner SET ROLE authority and a clean disposable database with no pending submissions.
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/private_reviews.sql
+
+The fixture rolls back unusable synthetic identities, the booking and all decisions. Restore restricted credentials for regression.

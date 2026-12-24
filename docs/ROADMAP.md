@@ -92,3 +92,6 @@ Account links to /notifications. Customer-only GET /api/auth/notifications accep
 
 ## Customer security
 /account/security supports password changes for password customers, current session details, sign out here and sign out other sessions. Google-only customers have session controls only. Password reset remains design-only with delivery disabled. Restricted local PostgreSQL and synthetic authenticated web proxy verified (51/51 tests). Interactive visual/accessibility and production readiness remain pending.
+
+## Private review exercise
+Customer /reviews and support /workspace/support/reviews implemented locally. Pending PostgreSQL and authenticated browser verification. Never promote synthetic reviews into testimonials. Real reviews require independently verified completed supplier fulfilment, production moderation, privacy and retention controls, fraud and dispute policies and separate publication approval.

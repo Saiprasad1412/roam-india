@@ -57,3 +57,9 @@ export const testReviewCapability = 'workspace.finance.test-reviews.resolve' as 
 export function canReviewTests(role:unknown, capability:unknown) {
   return workspaceAccess(role,'finance') && capability===testReviewCapability
 }
+
+
+export const moderationCapability = 'workspace.support.reviews.moderate' as const
+export function canModerate(role:unknown, capability:unknown) {
+  return workspaceAccess(role,'support') && capability===moderationCapability
+}

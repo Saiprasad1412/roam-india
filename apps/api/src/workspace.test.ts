@@ -1,3 +1,4 @@
+import { reviewArgs } from './modules/privateReviews.js'
 import { parseIntent as parseCampaign } from './modules/campaigns.js'
 import { canManageCampaigns, campaignCapability } from './modules/workspace.js'
 import { canHandleCases, caseCapability } from './modules/workspace.js'
@@ -129,6 +130,7 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
     itinerary:false,transport:false,accommodation:false}
   let cancelled = false
   const report = 'workspace/finance/demo-report'
+  const moderationPath='workspace/support/reviews'
   const casesPath = 'workspace/support/demo-cases'
   const summary = {reference:check.reference,category:'Other',created_at:'today',mine:false}
   const claim = randomUUID()
@@ -138,6 +140,10 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   const client = {
     release(){},
     async query(sql:string,values:unknown[]=[]){
+      if (sql.includes('SELECT private_review(')) {
+        assert.deepEqual(values,[row.id,session,row.role==='support','list',null,null,null,null,1])
+        return {rows:[{result:{status:200,items:[]}}]}
+      }
       if (sql.includes('travel.case_actor')) {
         assert.deepEqual(values,[row.id,session?.toString('hex')])
         return {rows:[]}
@@ -347,6 +353,8 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   }
   assert.deepEqual(campaignEvents,['campaign_create','campaign_edit','campaign_ready','campaign_archive','campaign_reopen'])
   row.role='admin'
+  assert.equal((await get(moderationPath)).status,403)
+  assert.equal((await request('reviews')).status,401)
   assert.equal((await get(plans)).status,403)
   assert.equal((await get(casesPath)).status,403)
   assert.equal((await get(ops)).status,403)
@@ -411,8 +419,14 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   const customerCookie = customer.headers.get('set-cookie')!.split(';')[0]
   assert.equal((await request('workspace/finance/test-reviews',undefined,customerCookie)).status,403)
   assert.equal((await request('workspace/finance/test-reviews',{action:'cancel',reference:randomUUID()},customerCookie)).status,403)
+  assert.equal((await request('reviews',undefined,customerCookie)).status,200)
+  assert.equal((await request(moderationPath,undefined,customerCookie)).status,403)
+  assert.equal((await request('reviews',{action:'reviewed',reference:randomUUID(),revision:1},customerCookie)).status,400)
   row.role='support'
   const agent = (await request(login,input)).headers.get('set-cookie')!.split(';')[0]
+  assert.equal((await request(moderationPath,undefined,agent)).status,200)
+  assert.equal((await request('reviews',undefined,agent)).status,403)
+  assert.equal((await request(moderationPath,{},agent,'https://example.invalid')).status,403)
   const handle = (body?:object)=>request(casesPath,body,agent)
   const thread = ()=>request(casesPath+'?reference='+summary.reference,undefined,agent)
   const take = {action:'claim',reference:summary.reference}
@@ -456,4 +470,19 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.deepEqual(data,{...totals,from:'2024-02-29',to:'2024-02-29',today:data.today})
   expired=true
   assert.equal((await readReport('')).status,401)
+})
+
+test('private reviews accept bounded fictional drafts and explicit decisions only',()=>{
+  const save={reference:randomUUID(),revision:0,action:'save',rating:4,text:'A fictional itinerary.'}
+  assert.ok(reviewArgs(false,false,{},save))
+  for(const patch of [{text:'too short'},{text:'x'.repeat(501)},{text:'mail@example.invalid'},
+    {text:'Contact 12345'},{rating:6},{rating:2.5},{owner:randomUUID()},{verified:true},
+    {status:'submitted'},{action:'publish'},{revision:-1},{demo:false}])
+    assert.equal(reviewArgs(false,false,{},{...save,...patch}),undefined)
+  const decision={action:'reviewed',reference:randomUUID(),revision:2}
+  assert.ok(reviewArgs(true,false,{},decision))
+  assert.equal(reviewArgs(false,false,{},decision),undefined)
+  assert.equal(reviewArgs(true,false,{},save),undefined)
+  assert.equal(reviewArgs(true,false,{},{...decision,actor:randomUUID()}),undefined)
+  assert.equal(reviewArgs(true,true,{page:'0'},null),undefined)
 })

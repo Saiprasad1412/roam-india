@@ -1,3 +1,4 @@
+import { privateReviews } from './modules/privateReviews.js'
 import { accountSecurity } from './modules/accountSecurity.js'
 import { inbox } from './modules/inbox.js'
 import { testReview } from './modules/testReview.js'
@@ -67,7 +68,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='022_customer_password.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='023_private_reviews.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -204,8 +205,10 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
+  const moderation = req.path==='/auth/workspace/support/reviews'
+  const feedback = req.path==='/auth/reviews'
   const handling = req.path === '/auth/workspace/support/demo-cases'
   const ops = req.path === '/auth/workspace/ops/demo-fulfilment'
   const exceptions = req.path==='/auth/workspace/finance/test-reviews'
@@ -223,7 +226,7 @@ app.all(['/auth/security','/auth/notifications','/auth/test-review','/auth/works
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || handling || marketing) && req.method === 'GET')
+  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -236,6 +239,7 @@ app.all(['/auth/security','/auth/notifications','/auth/test-review','/auth/works
       AND u.disabled_at IS NULL FOR UPDATE OF u,s`, [hash])).rows[0]
     if (!user || !(user.expires_at instanceof Date && user.expires_at.getTime()>Date.now())) return {status:401}
     if (marketing) return campaigns(db,user,hash,read,req.query,req.body)
+    if (feedback || moderation) return privateReviews(db,user,hash,moderation,read,req.query,req.body)
     if (handling) return cases(db,user,hash,read,req.query,req.body)
     if (ops) return fulfilment(db,user,hash,read,req.query,req.body)
     if (exceptions || cancellation) return testReview(db,user,hash,exceptions,read,req.query,req.body)

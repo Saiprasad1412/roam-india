@@ -83,7 +83,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
       if (action === 'profile') setNotice('Profile saved.')
       else {
         const target = new URLSearchParams(location.search).get('returnTo') || ''
-        const safe = /^\/(account\/security|notifications|holds|become-partner|support(\?(id|booking)=[a-f0-9-]{36})?|bookings(\?id=[a-f0-9-]{36})?|checkout\?draft=[a-f0-9-]{36}|trips|customize(\?(package|id)=[a-z0-9-]{1,80})?|wishlist|packages(\/[a-z0-9-]{1,80})?)$/.test(target)
+        const safe = /^\/(account\/security|reviews|notifications|holds|become-partner|support(\?(id|booking)=[a-f0-9-]{36})?|bookings(\?id=[a-f0-9-]{36})?|checkout\?draft=[a-f0-9-]{36}|trips|customize(\?(package|id)=[a-z0-9-]{1,80})?|wishlist|packages(\/[a-z0-9-]{1,80})?)$/.test(target)
         location.replace(action === 'logout' ? '/login' : safe ? target : '/account')
       }
     } catch { setNotice(unavailable) }
@@ -101,6 +101,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
           <a href="/become-partner">Partner application · Demo</a>
           <a href="/support">Support requests</a>
           <a href="/account/security">Account security</a>
+          <a href="/reviews">Private demo reviews</a>
           <a href="/notifications">Notifications</a>
           <a href="/holds">Demo holds</a>
           <a href="/bookings">Demo bookings</a>

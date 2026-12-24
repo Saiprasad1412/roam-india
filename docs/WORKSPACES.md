@@ -11,7 +11,7 @@ GET /api/auth/workspace checks the live session and database role. The /workspac
 | /workspace/finance | workspace.finance.self.read, workspace.finance.demo-report.read, workspace.finance.test-reviews.resolve | No further access authorized |
 | /workspace/marketing | workspace.marketing.self.read, workspace.marketing.demo-campaigns.manage-own | Shared review |
 | /workspace/ops | workspace.ops.self.read, workspace.ops.demo-fulfilment.check | No supplier or inventory access |
-| /workspace/support | workspace.support.self.read, workspace.support.demo-cases.handle-own | Manager reassignment |
+| /workspace/support | workspace.support.self.read, workspace.support.demo-cases.handle-own, workspace.support.reviews.moderate | Manager reassignment |
 
 Each self-read capability returns only the signed-in user's display name, email, role and own capability. Admin has no bypass. The verified admin dashboard also links to /workspace/admin/partner-applications. GET /api/auth/workspace/partner-applications lists submissions or accepts ?id=UUID. POST accepts id, revision and one of request_revisions, simulated_accepted or simulated_declined. Each read and write checks the current admin role. A decision records a local simulation only. It cannot grant permissions or change the application or applicant. No staff identity is shown to applicants, and no applicant account fields are returned to admins.
 
@@ -59,3 +59,6 @@ Only marketing can access /workspace/marketing/demo-campaigns. GET /api/auth/wor
 
 ## Finance exception queue
 Only finance can access /workspace/finance/test-reviews. The queue shows opaque intent references, test amounts and review state without customer information. Decisions only simulate local cancellation. No provider refund capability exists.
+
+## Private demo moderation
+Only support may open /workspace/support/reviews and call /api/auth/workspace/support/reviews. GET lists eligible submitted revisions only. POST accepts changes or reviewed. Customers use /api/auth/reviews with save or submit on their own eligible demo bookings. No moderation outcome publishes anything.
