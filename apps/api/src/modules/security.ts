@@ -4,13 +4,16 @@ export function validName(value: unknown): value is string {
   return typeof value === 'string' && !!value.trim() && value.length <= 80 && !/[\u0000-\u001f\u007f]/.test(value)
 }
 
+export function validPassword(value:unknown):value is string {
+  return typeof value==='string' && value.length>=12 && value.length<=128 && !!value.trim()
+}
+
 export function credentials(input: unknown, registering: boolean) {
   if (!input || typeof input !== 'object') return
   const {email, password, name} = input as Record<string, unknown>
   if (Object.keys(input).some(k => !['email','password', ...(registering ? ['name'] : [])].includes(k))) return
   if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-      !/^[!-~]+$/.test(email.trim()) || typeof password !== 'string' || password.length < 12 ||
-      password.length > 128 || !password.trim() || (registering && !validName(name))) return
+      !/^[!-~]+$/.test(email.trim()) || !validPassword(password) || (registering && !validName(name))) return
   return { email: email.trim().toLowerCase(), password, name: typeof name === 'string' ? name.trim() : '' }
 }
 

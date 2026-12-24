@@ -1,3 +1,5 @@
+import { accountSecurity, changeInput } from './modules/accountSecurity.js'
+import type { PoolClient } from 'pg'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -28,6 +30,20 @@ test('salted password verification',async () => {
   assert.equal(await verifyPassword('wrong password',hash),false)
 })
 
+test('password change rejects injected fields, reuse and Google-only accounts',async()=>{
+  const change={currentPassword:randomUUID(),newPassword:randomUUID()}
+  assert.deepEqual(changeInput(change),change)
+  for (const patch of [{user_id:randomUUID()},{role:'admin'},{newPassword:'short'},
+    {currentPassword:null},{newPassword:change.currentPassword},{newPassword:'a'.repeat(129)}])
+    assert.equal(changeInput({...change,...patch}),undefined)
+  const google={query:async()=>({rows:[]})} as unknown as PoolClient
+  assert.equal((await accountSecurity(google,'customer',Buffer.alloc(32),false,change)).status,403)
+  const encoded=await hashPassword(randomUUID())
+  const local={query:async()=>({rows:[{password_hash:encoded}]})} as unknown as PoolClient
+  const prepared=await accountSecurity(local,'customer',Buffer.alloc(32),false,change)
+  assert.equal((await prepared.change!()).status,403)
+})
+
 test('local HTTP boundaries',async t => {
   const server = app.listen(0,'127.0.0.1')
   t.after(async () => { server.close(); await pool?.end() })
@@ -42,6 +58,8 @@ test('local HTTP boundaries',async t => {
       headers:{origin:site, cookie, 'content-type':'application/json','x-travel-request':'1'},
     })
   }
+  assert.equal((await request('security')).status,401)
+  assert.equal((await request('security',{action:'revokeOthers'},'','https://example.invalid')).status,403)
   assert.equal((await request('me')).status,401)
   assert.equal((await request('profile',{name:'Test'})).status,401)
   assert.equal((await request('login',input,'','https://example.invalid')).status,403)
@@ -65,7 +83,34 @@ test('local HTTP boundaries',async t => {
       assert.equal((await request('login',{...input,password:'wrong password'})).status,401)
       const login = await request('login',input)
       assert.equal(login.status,204)
-      assert.equal((await request('logout',{},login.headers.get('set-cookie')!.split(';')[0])).status,204)
+      const first=login.headers.get('set-cookie')!.split(';')[0]
+      async function signIn(password:string) {
+        const r=await request('login',{email:input.email,password})
+        assert.equal(r.status,204)
+        return r.headers.get('set-cookie')!.split(';')[0]
+      }
+      const second=await signIn(input.password)
+      const info=await (await request('security',undefined,first)).json()
+      assert.deepEqual(Object.keys(info).sort(),['created_at','expires_at','has_password','others'])
+      assert.equal(info.others,1)
+      assert.equal((await request('security',{action:'revokeOthers'},first)).status,204)
+      assert.equal((await request('me',undefined,second)).status,401)
+      const third=await signIn(input.password)
+      const thirdInfo=await (await request('security',undefined,third)).json()
+      const change={currentPassword:input.password,newPassword:randomUUID()}
+      assert.equal((await request('security',{...change,currentPassword:randomUUID()},first)).status,403)
+      assert.equal((await request('me',undefined,third)).status,200)
+      const replies=await Promise.all([first,third].map(c=>request('security',change,c)))
+      assert.equal(replies.filter(r=>r.status===204).length,1)
+      assert.ok(replies.every(r=>[204,401,409].includes(r.status)))
+      const rotated=replies.find(r=>r.ok)!.headers.get('set-cookie')!.split(';')[0]
+      for(const old of [first,third]) assert.equal((await request('me',undefined,old)).status,401)
+      const fresh=await (await request('security',undefined,rotated)).json()
+      assert.equal(fresh.others,0)
+      assert.equal(fresh.expires_at,replies[0].ok?info.expires_at:thirdInfo.expires_at)
+      assert.equal((await request('login',input)).status,401)
+      await signIn(change.newPassword)
+      assert.equal((await request('logout',{},rotated)).status,204)
     })
 })
 

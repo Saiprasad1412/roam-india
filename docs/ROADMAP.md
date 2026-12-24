@@ -89,3 +89,6 @@ Added a fixed loopback discovery benchmark and a synthetic-only PostgreSQL rehea
 
 ## Customer inbox
 Account links to /notifications. Customer-only GET /api/auth/notifications accepts optional after and limit (1–25, default 10). POST with action read and notice id marks one item read. Includes demo booking and hold changes, test captures, exceptions and simulated review outcomes. Database and authenticated browser verification pending.
+
+## Customer security
+/account/security supports password changes for password customers, current session details, sign out here and sign out other sessions. Google-only customers have session controls only. Password reset remains design-only with delivery disabled. Restricted local PostgreSQL and synthetic authenticated web proxy verified (51/51 tests). Interactive visual/accessibility and production readiness remain pending.

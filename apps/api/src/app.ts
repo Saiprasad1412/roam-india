@@ -1,3 +1,4 @@
+import { accountSecurity } from './modules/accountSecurity.js'
 import { inbox } from './modules/inbox.js'
 import { testReview } from './modules/testReview.js'
 import { holds, departures } from './modules/holds.js'
@@ -66,7 +67,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='021_inbox.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='022_customer_password.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -203,7 +204,7 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
   const handling = req.path === '/auth/workspace/support/demo-cases'
   const ops = req.path === '/auth/workspace/ops/demo-fulfilment'
@@ -215,12 +216,14 @@ app.all(['/auth/notifications','/auth/test-review','/auth/workspace/finance/test
   const applying = req.path === '/auth/partner-application'
   const workspace = req.path === '/auth/workspace'
   const tickets = req.path === '/auth/support'
+  const security = req.path==='/auth/security'
+  if (security && req.originalUrl.includes('?')) {res.sendStatus(400);return}
   const notices = req.path==='/auth/notifications'
   const holding = req.path === '/auth/holds'
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || handling || marketing) && req.method === 'GET')
+  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || handling || marketing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -230,7 +233,7 @@ app.all(['/auth/notifications','/auth/test-review','/auth/workspace/finance/test
     const user = (await db.query(`SELECT u.id,u.email,u.display_name AS name,u.role,s.expires_at
       FROM users u JOIN sessions s ON s.user_id=u.id
       WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()
-      AND u.disabled_at IS NULL FOR UPDATE OF s,u`, [hash])).rows[0]
+      AND u.disabled_at IS NULL FOR UPDATE OF u,s`, [hash])).rows[0]
     if (!user || !(user.expires_at instanceof Date && user.expires_at.getTime()>Date.now())) return {status:401}
     if (marketing) return campaigns(db,user,hash,read,req.query,req.body)
     if (handling) return cases(db,user,hash,read,req.query,req.body)
@@ -248,6 +251,10 @@ app.all(['/auth/notifications','/auth/test-review','/auth/workspace/finance/test
       return {status:200,user:{name:user.name,email:user.email,role,capability:capabilities[role]}}
     }
     if (!logout && access(user.role) !== 200) return {status:403}
+    if (security) {
+      const settings=await accountSecurity(db,user.id,hash,read,req.body)
+      return {...settings,deadline:user.expires_at}
+    }
     if (req.path==='/auth/test-payment' && !checkout()) return {status:429}
     if (req.path==='/auth/test-payment') return prepare(db,user.id,hash,req.body)
     if (applying) return partnerApplication(db,user.id,read,req.query,req.body)
@@ -268,7 +275,15 @@ app.all(['/auth/notifications','/auth/test-review','/auth/workspace/finance/test
     return {status:204}
   })
   if (result.status===429) res.set('Retry-After','60')
-  if (logout || result.status === 401) res.clearCookie(cookie,options)
+  // A stale request must not erase a newer cookie after rotation.
+  if (logout && result.status===204) res.clearCookie(cookie,options)
+  if ('change' in result && result.change) {
+    const changed=await result.change()
+    if (changed.token) res.cookie(cookie,changed.token,{...options,expires:result.deadline})
+    res.sendStatus(changed.status)
+    return
+  }
+  if ('security' in result && result.security) {res.json(result.security);return}
   if ('finish' in result && result.finish) { res.json(await result.finish()); return }
   if ('inbox' in result) res.json(result.inbox)
   else if ('report' in result) res.json(result.report)

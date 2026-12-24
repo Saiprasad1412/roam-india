@@ -250,7 +250,7 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
       else if (sql.startsWith('UPDATE sessions')) session=undefined
       else if (sql.startsWith('SELECT u.id')) {
         assert.match(sql,/s.revoked_at IS NULL AND s.expires_at>clock_timestamp\(\)/)
-        assert.match(sql,/u.disabled_at IS NULL FOR UPDATE OF s,u/)
+        assert.match(sql,/u.disabled_at IS NULL FOR UPDATE OF u,s/)
         return {rows:session?.equals(values[0] as Buffer) && !row.disabled_at ? [{...row,expires_at:new Date(expired?0:Date.now()+60000)}] : []}
       } else if (!['BEGIN','COMMIT','ROLLBACK'].includes(sql) && !sql.startsWith('INSERT INTO audit_events')) {
         throw new Error('Unexpected customer query')
@@ -288,6 +288,8 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   const cookie = signed.headers.get('set-cookie')!.split(';')[0]
   assert.ok(session?.equals(digest(cookie.split('=')[1])))
   const get = (path:string)=>request(path,undefined,cookie)
+  assert.equal((await get('security')).status,403)
+  assert.equal((await request('security',{action:'revokeOthers'},cookie)).status,403)
   assert.deepEqual(await (await get('workspace?scope=partner')).json(),{
     name:row.name,email:row.email,role:'partner',capability:'workspace.partner.self.read',
   })

@@ -241,3 +241,14 @@ Do not grant direct table, source view or trigger function access. Check with th
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
 
 Restore restricted runtime credentials for the API regression. Backfill uses existing local source rows and marks historical notices read. Plan a maintenance window for larger data sets because migration triggers and backfill share one transaction.
+
+## 022 · customer password changes
+On disposable travel_local run npm run migrate -w @travel/api twice as existing non-superuser owner. Keep prior grants. Readiness requires 022. Substitute actual runtime role.
+
+    GRANT EXECUTE ON FUNCTION public.change_customer_password(uuid,bytea,text,text,bytea) TO travel_app;
+
+Do not grant direct UPDATE of password_hash, identity columns or broad user updates. Existing session grants support the self-service sign-out actions. Use the existing provisioner with SET ROLE authority.
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/customer_password.sql
+
+The fixture uses unusable synthetic hashes, no provider credentials and rolls back. Restore restricted runtime configuration before integration tests.
