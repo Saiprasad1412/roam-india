@@ -230,3 +230,14 @@ Do not grant ledger or summary view access. Run from the root with the existing 
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
 
 The fixture rolls back synthetic identities and test rows. Keep provider variables unset. Restore restricted runtime for regression.
+
+## 021 · customer notifications
+On disposable travel_local run npm run migrate -w @travel/api twice as the existing schema owner. Keep the 020 grants. Readiness requires 021. Substitute the actual restricted role.
+
+    GRANT EXECUTE ON FUNCTION public.customer_inbox(uuid,bytea,uuid,integer,uuid) TO travel_app;
+
+Do not grant direct table, source view or trigger function access. Check with the existing provisioner authorized for SET ROLE. The current payment fixture now includes 021 notice checks.
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
+
+Restore restricted runtime credentials for the API regression. Backfill uses existing local source rows and marks historical notices read. Plan a maintenance window for larger data sets because migration triggers and backfill share one transaction.

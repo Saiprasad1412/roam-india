@@ -135,6 +135,11 @@ DECLARE
   j uuid:=current_setting('travel.i2')::uuid;
   r jsonb;
 BEGIN
+  IF has_table_privilege('customer_notices','SELECT,INSERT,UPDATE,DELETE')
+    OR has_table_privilege('notice_sources','SELECT') OR has_function_privilege('record_notice()','EXECUTE')
+    THEN RAISE EXCEPTION 'Direct notice access'; END IF;
+  IF customer_inbox(a,fh,NULL,10,NULL)->>'status'<>'403' THEN RAISE EXCEPTION 'Wrong inbox session'; END IF;
+  IF customer_inbox(f,fh,NULL,10,NULL)->>'status'<>'403' THEN RAISE EXCEPTION 'Finance inbox'; END IF;
   IF has_table_privilege('test_review_events','SELECT,INSERT,UPDATE,DELETE') THEN RAISE EXCEPTION 'Direct ledger access'; END IF;
   IF test_review(a,h,true,NULL,'queue')->>'status'<>'403' THEN RAISE EXCEPTION 'Role'; END IF;
   IF test_review(f,h,true,NULL,'queue')->>'status'<>'403' THEN RAISE EXCEPTION 'Session'; END IF;
@@ -163,6 +168,16 @@ END $$;
 RESET ROLE;
 DO $$
 BEGIN
+  IF (SELECT count(*) FROM customer_notices WHERE booking=current_setting('travel.b1')::uuid
+      AND kind IN ('booking_created','test_captured','review_requested','cancel_accepted','booking_cancelled')
+      AND owner_id=current_setting('travel.test_customer')::uuid AND read_at IS NULL)<>5
+    THEN RAISE EXCEPTION 'Booking notification history'; END IF;
+  IF (SELECT count(*) FROM customer_notices WHERE booking=current_setting('travel.b2')::uuid
+      AND kind IN ('test_review','exception_seen','cancel_declined'))<>3
+    THEN RAISE EXCEPTION 'Review notices'; END IF;
+  IF (SELECT count(*) FROM customer_notices n JOIN test_bindings x ON x.hold_id=n.hold_id
+      WHERE x.booking=current_setting('travel.b1')::uuid AND n.kind IN ('hold_created','hold_released'))<>2
+    THEN RAISE EXCEPTION 'Hold notices'; END IF;
   IF (SELECT count(*) FROM test_review_events WHERE intent IN
     (current_setting('travel.i1')::uuid,current_setting('travel.i2')::uuid))<>5
     THEN RAISE EXCEPTION 'Ledger mismatch'; END IF;

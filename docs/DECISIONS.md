@@ -103,3 +103,8 @@ No index migration. Static review of the public SQL and existing keys found no m
 - Departure lookup already has a unique slug/date key and a partial demo_consumption index on departure_id and expires for unreleased holds. Test allocation changes the expiry predicate. Inspect correlated loop counts before considering any replacement. This drill deliberately has no hold data, so it cannot measure that cost.
 
 Small-table scans can be appropriate. Literal-value plans omit some optional predicates and may differ from parameterized runtime plans. No measured plan or production speedup is claimed.
+
+## Local customer inbox
+Source changes and notices commit together. Unique booking or hold identity plus event kind prevents duplicates under the existing one-intent, one-decision model. Only the first read timestamp can be changed. Source deletion cascades. No event payload, provider identifier, staff identity or contact field is returned. Only an owner-scoped booking reference is exposed for navigation.
+
+Existing events import as read to avoid a false unread backlog. Legacy payment capture times were never stored, so their ordering uses import time and the UI labels all imports historical. Hold expiry is computed dynamically with no background notification. Unread count spans all pages. Pages use descending recorded time and UUID with a customer-scoped cursor. Refresh retrieves new events. No external delivery or browser push.

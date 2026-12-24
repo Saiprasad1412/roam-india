@@ -1,3 +1,5 @@
+import { inboxArgs } from './modules/inbox.js'
+import type { Inbox } from '../../../contracts/inbox.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -25,6 +27,15 @@ test('sandbox accepts only explicit create or cancel intents',()=>{
   assert.equal(parseBooking({action:'cancel'}),undefined)
 })
 
+test('inbox queries and read commands reject ownership and control fields',()=>{
+  const id=randomUUID()
+  assert.deepEqual(inboxArgs(true,{after:id,limit:'25'},null),[id,25,null])
+  for (const query of [{user:id},{after:'bad'},{limit:'26'},{limit:'0'},{limit:['1']}])
+    assert.equal(inboxArgs(true,query,null),undefined)
+  for (const body of [{action:'read',id,owner:id},{action:'read',id,read_at:'now'},{action:'send',id}])
+    assert.equal(inboxArgs(false,{},body),undefined)
+})
+
 test('bookings HTTP boundary',async t => {
   const server = app.listen(0,'127.0.0.1')
   t.after(async () => { server.close(); await pool?.end() })
@@ -39,6 +50,8 @@ test('bookings HTTP boundary',async t => {
       headers:{cookie,origin:site,'x-travel-request':header,'content-type':'application/json'},
     })
   }
+  assert.equal((await request('',undefined,'notifications')).status,401)
+  assert.equal((await request('',{action:'read',id:randomUUID()},'notifications','https://example.invalid')).status,403)
   assert.equal((await request()).status,401)
   assert.equal((await request('',create)).status,401)
   assert.equal((await request('',create,'bookings','https://example.invalid')).status,403)
@@ -101,6 +114,31 @@ test('bookings HTTP boundary',async t => {
       assert.ok(cancelled.cancelled_at)
       assert.deepEqual(await read(await request(a,cancel)),[cancelled])
       assert.deepEqual(await read(await request(a,submit)),[cancelled])
+      async function notices(cookie:string,suffix=''):Promise<Inbox> {
+        const result=await request(cookie,undefined,'notifications'+suffix)
+        assert.equal(result.status,200)
+        return result.json()
+      }
+      const firstPage=await notices(a,'?limit=1')
+      assert.equal(firstPage.unread,2)
+      assert.equal(firstPage.more,true)
+      const [notice]=firstPage.items
+      assert.equal(notice.kind,'booking_cancelled')
+      assert.deepEqual(Object.keys(notice).sort(),['booking','id','imported','kind','read_at','recorded_at'])
+      const next='?after='+notice.id
+      const secondPage=await notices(a,next)
+      assert.deepEqual(secondPage.items.map(n=>n.kind),['booking_created'])
+      assert.equal(secondPage.more,false)
+      assert.deepEqual(await notices(b),{items:[],unread:0,more:false})
+      assert.equal((await request(b,undefined,'notifications'+next)).status,404)
+      const mark={action:'read',id:notice.id}
+      assert.equal((await request(b,mark,'notifications')).status,404)
+      assert.equal((await request(a,mark,'notifications')).status,204)
+      const afterRead=await notices(a)
+      assert.equal(afterRead.unread,1)
+      assert.ok(afterRead.items[0].read_at)
+      assert.equal((await request(a,mark,'notifications')).status,204)
+      assert.deepEqual(await notices(a),afterRead)
       for (const cookie of [a,b]) await request(cookie,{},'logout')
     })
 })

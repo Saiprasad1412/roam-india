@@ -86,3 +86,6 @@ Local HTTP guards and regression tests implemented. Run the independent locking 
 
 ## Performance and recovery
 Added a fixed loopback discovery benchmark and a synthetic-only PostgreSQL rehearsal. See TESTING.md and LOCAL_RECOVERY.md. Independent synthetic restore, permission checks and read-query plans succeeded; local benchmark 60/60 HTTP 200. No schema changes or production backup coverage.
+
+## Customer inbox
+Account links to /notifications. Customer-only GET /api/auth/notifications accepts optional after and limit (1–25, default 10). POST with action read and notice id marks one item read. Includes demo booking and hold changes, test captures, exceptions and simulated review outcomes. Database and authenticated browser verification pending.

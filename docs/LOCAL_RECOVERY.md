@@ -38,9 +38,9 @@ foreach ($db in 'travel_drill_source','travel_drill_restore') {
   & "$bin\createdb.exe" @local -U $provisioner -T template0 -O $owner $db
   Confirm-DrillExit
 }
-& "$bin\psql.exe" @local @src @opts -f .tmp/recovery/setup.sql
+& "$bin\psql.exe" @local @src @opts -f .tmp/recovery/v021/setup.sql
 Confirm-DrillExit
-& "$bin\psql.exe" @local @src @opts -f .tmp/recovery/verify.sql
+& "$bin\psql.exe" @local @src @opts -f .tmp/recovery/v021/verify.sql
 Confirm-DrillExit
 & "$bin\pg_dump.exe" @local @src -Fc --schema-only -f $schema
 Confirm-DrillExit
@@ -57,13 +57,13 @@ Confirm-DrillExit
 Confirm-DrillExit
 & "$bin\pg_restore.exe" @local @dst @restore --section=post-data $schema
 Confirm-DrillExit
-& "$bin\psql.exe" @local @dst @opts -f .tmp/recovery/verify.sql
+& "$bin\psql.exe" @local @dst @opts -f .tmp/recovery/v021/verify.sql
 Confirm-DrillExit
 & "$bin\psql.exe" @local @dst @opts -f database/tests/discovery_plans.sql
 Confirm-DrillExit
 ```
 
-The owner recreates objects, preserving ACL statements. Do not add --no-acl. Each restore phase commits separately. Any phase failure invalidates the target. Confirm the archive list contains only the seven expected table data entries. Both checks must succeed. Verify all 20 migration names and normalized SHA-256 checksums, application roles, three destinations, one fictional operator, six packages, twelve services and eighteen departures with twelve seats each. All other application tables must be empty. Checks sample RLS, cancellation trigger, definer search path, valid indexes and runtime read/deny boundaries. These are discovery-only permissions, not the full application grants.
+The owner recreates objects, preserving ACL statements. Do not add --no-acl. Each restore phase commits separately. Any phase failure invalidates the target. Confirm the archive list contains only the seven expected table data entries. Both checks must succeed. Verify all 21 migration names and normalized SHA-256 checksums, application roles, three destinations, one fictional operator, six packages, twelve services and eighteen departures with twelve seats each. All other application tables must be empty. Checks sample RLS, cancellation trigger, definer search path, valid indexes and runtime read/deny boundaries. These are discovery-only permissions, not the full application grants.
 
 Record tool versions, elapsed times, archive sizes, check results and plans. After review have the owner dispose of only the two identified scratch databases and that run's generated directory. No automatic database deletion is included.
 

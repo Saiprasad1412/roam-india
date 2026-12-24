@@ -1,3 +1,4 @@
+import { inbox } from './modules/inbox.js'
 import { testReview } from './modules/testReview.js'
 import { holds, departures } from './modules/holds.js'
 import { provider as testGateway, prepare, capture } from './modules/payments.js'
@@ -65,7 +66,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='020_test_reviews.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='021_inbox.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -202,7 +203,7 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
   const handling = req.path === '/auth/workspace/support/demo-cases'
   const ops = req.path === '/auth/workspace/ops/demo-fulfilment'
@@ -214,11 +215,12 @@ app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds
   const applying = req.path === '/auth/partner-application'
   const workspace = req.path === '/auth/workspace'
   const tickets = req.path === '/auth/support'
+  const notices = req.path==='/auth/notifications'
   const holding = req.path === '/auth/holds'
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || holding || sandbox || tickets || applying || reviews || proposing || ops || handling || marketing) && req.method === 'GET')
+  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || handling || marketing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -250,6 +252,7 @@ app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds
     if (req.path==='/auth/test-payment') return prepare(db,user.id,hash,req.body)
     if (applying) return partnerApplication(db,user.id,read,req.query,req.body)
     if (tickets) return support(db,user.id,read,req.query,req.body)
+    if (notices) return inbox(db,user.id,hash,read,req.query,req.body)
     if (holding) return holds(db,user.id,hash,read,req.query,req.body)
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)
     if (planning) return trips(db,user.id,read,req.query,req.body)
@@ -267,7 +270,8 @@ app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds
   if (result.status===429) res.set('Retry-After','60')
   if (logout || result.status === 401) res.clearCookie(cookie,options)
   if ('finish' in result && result.finish) { res.json(await result.finish()); return }
-  if ('report' in result) res.json(result.report)
+  if ('inbox' in result) res.json(result.inbox)
+  else if ('report' in result) res.json(result.report)
   else if ('items' in result) res.json(result.items)
   else if ('user' in result) res.json(result.user)
   else res.sendStatus(result.status ?? 503)

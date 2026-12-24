@@ -7,7 +7,7 @@ import assert from 'node:assert/strict'
 assert.equal(resolve('.').toLowerCase(),'d:/travelmarketplace'.replaceAll('/','\\'))
 const dir='database/migrations'
 const names=readdirSync(dir).filter(n=>/^\d{3}_\w+\.sql$/.test(n)).sort()
-assert.equal(names.length,20,'Review the restore manifest when migrations change')
+assert.equal(names.length,21,'Review the restore manifest when migrations change')
 const rows=names.map((name,i)=>{
   assert.equal(Number(name.slice(0,3)),i+1)
   const sql=readFileSync(dir+'/'+name,'utf8').replace(/\r\n/g,'\n')
@@ -76,7 +76,7 @@ BEGIN
     OR has_table_privilege('public_catalog','INSERT,UPDATE,DELETE')
     OR has_function_privilege('test_capture(text,text,bigint,text)','EXECUTE')
     THEN RAISE EXCEPTION 'Excess drill privileges'; END IF;
-  IF (SELECT count(*) FROM schema_versions)<>20 OR (SELECT count(*) FROM public_catalog WHERE demo)<>6
+  IF (SELECT count(*) FROM schema_versions)<>21 OR (SELECT count(*) FROM public_catalog WHERE demo)<>6
     OR (SELECT count(*) FROM public_services WHERE demo)<>12
     OR (SELECT count(*) FROM public_departures WHERE demo AND remaining=12)<>18
     OR (SELECT price FROM public_catalog WHERE slug='coffee-walk') IS DISTINCT FROM 9800
@@ -84,7 +84,7 @@ BEGIN
 END $$;
 ROLLBACK;
 `
-const output='.tmp/recovery'
+const output='.tmp/recovery/v021'
 mkdirSync(output,{recursive:true})
 for(const [name,data] of Object.entries({setup,verify})) {
   const file=output+'/'+name+'.sql'
