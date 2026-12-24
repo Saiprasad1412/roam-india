@@ -1,0 +1,89 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { createHmac,randomUUID } from 'node:crypto'
+import type { PoolClient } from 'pg'
+import { gateway } from './modules/razorpay.js'
+import { prepare,start } from './modules/payments.js'
+
+const secret=randomUUID(),hook=randomUUID()
+const config={RAZORPAY_MODE:'test',RAZORPAY_KEY_ID:'rzp_test_syntheticOnly',
+  RAZORPAY_KEY_SECRET:secret,RAZORPAY_WEBHOOK_SECRET:hook}
+const sign=(key:string,data:string|Buffer)=>createHmac('sha256',key).update(data).digest('hex')
+const booking=randomUUID()
+const intent={id:randomUUID(),amount:1960000,state:'creating',fresh:true,order_id:null}
+
+test('disabled or live configuration fails closed',()=>{
+  for(const env of [{},{...config,RAZORPAY_MODE:'live'},{...config,RAZORPAY_KEY_ID:'rzp_live_invalid'},
+    {...config,RAZORPAY_WEBHOOK_SECRET:secret}]) assert.equal(gateway(env),undefined)
+})
+
+test('callback uses stored order and capture must match every field',async()=>{
+  const payment={id:'pay_A',order_id:'order_A',amount:intent.amount,currency:'INR',captured:true,status:'captured'}
+  let patch:object={}
+  const api=gateway(config,async url=>{
+    assert.equal(url,'https://api.razorpay.com/v1/payments/pay_A')
+    return Response.json({...payment,...patch})
+  })!
+  const sig=sign(secret,'order_A|pay_A')
+  assert.ok(api.signed('order_A','pay_A',sig))
+  assert.ok(!api.signed('order_B','pay_A',sig))
+  assert.ok(!api.signed('order_A','pay_A','invalid'))
+  assert.equal(await api.captured('order_A','pay_A',intent.amount),intent.amount)
+  for(patch of [{status:'authorized'},{captured:false},{status:'failed'},{id:'pay_B'},
+      {order_id:'order_B'},{amount:1},{currency:'USD'}])
+    assert.equal(await api.captured('order_A','pay_A',intent.amount),undefined)
+  const raw=Buffer.from(JSON.stringify({event:'payment.captured',payload:{payment:{entity:payment}}}))
+  const mac=sign(hook,raw)
+  assert.deepEqual(api.event(raw,mac),{payment:'pay_A',order:'order_A'})
+  assert.equal(api.event(Buffer.concat([raw,Buffer.from(' ')]),mac),undefined)
+  assert.equal(api.event(raw,sign(secret,raw)),undefined)
+})
+
+test('owned reservation gates concurrent order creation and uncertain retries',async()=>{
+  let reserved=false,calls=0
+  const db={query:async (_sql:string,args:string[])=>{
+    if(args[0]!=='owner') return {rows:[]}
+    const fresh=!reserved
+    reserved=true
+    return {rows:[{...intent,fresh}]}
+  }} as unknown as PoolClient
+  const api=gateway(config,async (url,options)=>{
+    calls++
+    assert.equal(url,'https://api.razorpay.com/v1/orders')
+    assert.equal(options?.redirect,'error')
+    const body=JSON.parse(String(options?.body))
+    assert.deepEqual(body,{amount:intent.amount,receipt:intent.id,currency:'INR'})
+    return Response.json({...body,id:'order_A',status:'created'})
+  })!
+  const action={booking,action:'start'}
+  const saved:string[]=[]
+  const request=(user:string,body:object=action)=>prepare(db,user,Buffer.alloc(32),body,api,async (_,id)=>!!saved.push(id!))
+  assert.equal((await request('other')).status,404)
+  assert.equal((await request('owner',{...action,amount:1})).status,400)
+  const replies=await Promise.all([request('owner'),request('owner')])
+  assert.equal(calls,0)
+  const results=await Promise.all(replies.map(r=>r.finish!()))
+  assert.equal(results[0].state,'ordered')
+  assert.deepEqual(saved,['order_A'])
+  assert.equal(results[1].state,'creating')
+  assert.equal(calls,1)
+  const timeout=gateway(config,async()=>{throw Error()})!
+  assert.equal((await start(intent,timeout,async id=>id===null)).state,'unknown')
+  for(const state of ['unknown','expired','captured','review'])
+    assert.equal((await start({...intent,fresh:false,state},api,async()=>false)).state,state)
+  assert.equal(calls,1)
+})
+
+
+test('disabled public surface does not offer checkout', {skip:!!process.env.RAZORPAY_MODE},async t=>{
+  const {app}=await import('./app.js')
+  const server=app.listen(0,'127.0.0.1')
+  t.after(()=>{server.close()})
+  await new Promise<void>(resolve=>server.once('listening',resolve))
+  const address=server.address()
+  assert.ok(address && typeof address!=='string')
+  const base='http://127.0.0.1:'+address.port
+  assert.deepEqual(await (await fetch(base+'/auth/payment-config')).json(),{enabled:false,mode:'test'})
+  assert.equal((await fetch(base+'/webhooks/razorpay-test',{method:'POST'})).status,503)
+  assert.equal((await fetch(base+'/auth/test-payment',{method:'POST'})).status,403)
+})

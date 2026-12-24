@@ -1,3 +1,4 @@
+import { provider as testGateway, prepare, capture } from './modules/payments.js'
 import { services } from './modules/services.js'
 import { campaigns } from './modules/campaigns.js'
 import { cases } from './modules/cases.js'
@@ -39,8 +40,20 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='016_services.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='017_test_payments.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
+})
+
+app.post('/webhooks/razorpay-test',express.raw({type:'application/json',limit:'128kb',inflate:false}),async(req,res)=>{
+  if (!testGateway) { res.sendStatus(503); return }
+  const event = testGateway.event(req.body,req.get('x-razorpay-signature'))
+  const id = req.get('x-razorpay-event-id')
+  if (event===undefined || !id || !/^[a-zA-Z0-9_-]{1,128}$/.test(id)) { res.sendStatus(400); return }
+  if (!event) { res.sendStatus(204); return }
+  const amount = await testGateway.captured(event.order,event.payment)
+  if (!amount) { res.sendStatus(503); return }
+  const state = await capture(event.order,event.payment,amount,id)
+  res.sendStatus(['captured','review','duplicate'].includes(state)?204:503)
 })
 
 app.use('/auth', (req, res, next) => {
@@ -52,6 +65,8 @@ app.use('/auth', (req, res, next) => {
   }
   next()
 }, express.json({limit:'4kb', inflate:false}))
+
+app.get('/auth/payment-config',(_,res)=>{res.json({enabled:!!testGateway,mode:'test'})})
 
 async function issue(db: PoolClient, req: Request, id:string, token:string, action:string) {
   const old = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -149,7 +164,7 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
   const handling = req.path === '/auth/workspace/support/demo-cases'
   const ops = req.path === '/auth/workspace/ops/demo-fulfilment'
@@ -189,6 +204,7 @@ app.all(['/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/dem
       return {status:200,user:{name:user.name,email:user.email,role,capability:capabilities[role]}}
     }
     if (!logout && access(user.role) !== 200) return {status:403}
+    if (req.path==='/auth/test-payment') return prepare(db,user.id,hash,req.body)
     if (applying) return partnerApplication(db,user.id,read,req.query,req.body)
     if (tickets) return support(db,user.id,read,req.query,req.body)
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)
@@ -205,6 +221,7 @@ app.all(['/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/dem
     return {status:204}
   })
   if (logout || result.status === 401) res.clearCookie(cookie,options)
+  if ('finish' in result && result.finish) { res.json(await result.finish()); return }
   if ('report' in result) res.json(result.report)
   else if ('items' in result) res.json(result.items)
   else if ('user' in result) res.json(result.user)

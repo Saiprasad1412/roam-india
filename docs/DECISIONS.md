@@ -76,3 +76,6 @@ Home submits a native GET to /packages?q= so search and comparison share the cat
 
 ## Service inventory
 Migration 016 uses the existing public destination and operator flags plus active, public and demo checks. Only the public_services view is readable by the runtime. Whole INR prices have a category-specific unit. Budget requires one category and mixed results use category and slug order. Listings use fictional labels without provider photographs, contact, live rates or booking actions.
+
+## Test-only provider boundary
+Sai authorized a test-only exception to the earlier mock-only boundary. Isolate intent state from simulated bookings and finance. One intent per immutable booking, no automatic reissue after uncertain creation. See TEST_PAYMENTS.md.

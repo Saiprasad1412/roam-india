@@ -185,3 +185,14 @@ On disposable travel_local use the existing owner configuration and run npm run 
     \i database/tests/service_visibility.sql
 
 Expect three records per kind. Repeated service inserts skip existing slugs. Keep catalog_services owner-only. Grant no view writes or ownership. The visibility fixture rolls back all changes. Restore restricted runtime configuration before integration testing.
+
+## 017 · test-only payment records
+On disposable travel_local run npm run migrate -w @travel/api twice with the existing owner. Readiness now requires 017. Substitute actual restricted role names.
+
+    GRANT EXECUTE ON FUNCTION public.test_reserve(uuid,bytea,uuid,boolean), public.test_order(uuid,text), public.test_capture(text,text,bigint,text) TO travel_app;
+
+No direct table grants. From the project root with existing owner SET ROLE authority run
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
+
+Restore restricted runtime configuration for regression. Keep gateway variables unset. See docs/TEST_PAYMENTS.md.

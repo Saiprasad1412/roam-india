@@ -68,3 +68,6 @@ Implemented catalogue-backed Home previews, destination index and detail links, 
 
 ## Service discovery
 Destinations links to /services with /hotels, /restaurants, /transport and /guides. Each uses the shared browser and /services/[slug] detail. Read-only demo inventory only. Owner rollback and restricted local PostgreSQL regression passed (39 tests). Interactive accessibility review remains pending.
+
+## Test payments
+Disabled Razorpay test order and verification foundation implemented. Owner fixture, independent concurrent PostgreSQL sessions, test merchant integration, browser and delivery verification pending. Live processing and fulfilment remain blocked.
