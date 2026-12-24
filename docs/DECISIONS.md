@@ -88,3 +88,8 @@ Use immutable one-to-one links and the original booking snapshot for pricing. Cu
 
 ## 020 review policy
 Serialize test review changes on the booking with the same departure-before-hold ordering as allocation. Keep exception acknowledgment independent of customer cancellation. Permit one final simulated decision per intent. No refund state is inferred from cancellation or acknowledgment.
+
+## Local API hardening
+Express sets no-store, nosniff, no-referrer, framing denial and restrictive API-only CSP. It rejects ambiguous session or OAuth binding cookies, malformed query escapes, URL bytes above 4096 and more than 32 query components. Auth writes require object JSON, the existing exact Origin and custom header. Trip updates retain their validated id query. Session validation checks expiry again after the row lock. Test callbacks still verify raw signatures before acting on events. Signed malformed payment IDs are rejected before provider reads.
+
+Separate per-process fixed-minute limits cover discovery (300), test webhooks (60), authenticated customer checkout (30) and the existing password and Google start quotas (12 each). No trust in forwarded IPs. Service destination options fail closed beyond 500 distinct choices pending a paginated selector.

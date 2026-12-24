@@ -31,9 +31,10 @@ export function gateway(env:Record<string,string|undefined>,send:typeof fetch=fe
       if (!Buffer.isBuffer(raw) || !valid(raw,sig,hook)) return
       try {
         const e = JSON.parse(raw.toString())
-        if (e?.event!=='payment.captured') return null
+        if (typeof e?.event!=='string') return
+        if (e.event!=='payment.captured') return null
         const p = e.payload.payment.entity
-        if (typeof p.id==='string' && typeof p.order_id==='string' && /^order_[A-Za-z0-9]{1,64}$/.test(p.order_id))
+        if (typeof p.id==='string' && /^pay_[A-Za-z0-9]{1,64}$/.test(p.id) && typeof p.order_id==='string' && /^order_[A-Za-z0-9]{1,64}$/.test(p.order_id))
           return {order:p.order_id,payment:p.id}
       } catch { return }
     },

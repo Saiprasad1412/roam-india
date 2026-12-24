@@ -80,3 +80,6 @@ Package details and /holds expose fictional capacity and customer history. Exist
 
 ## Test cancellation and finance review
 Customer requests and finance exception handling implemented locally pending PostgreSQL and authenticated UI verification. No external refunds, settlements or supplier changes.
+
+## Backend reliability
+Local HTTP guards and regression tests implemented. Run the independent locking exercise in CAPTURE_RACE.md. Remaining risks include shared local quotas that can starve legitimate traffic, burst boundaries and process restarts, unpaginated private histories and queues, and clock skew between database and API. Distributed throttling, proxy/header verification, production TLS policy and operational monitoring remain open.

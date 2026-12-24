@@ -34,6 +34,10 @@ test('callback uses stored order and capture must match every field',async()=>{
       {order_id:'order_B'},{amount:1},{currency:'USD'}])
     assert.equal(await api.captured('order_A','pay_A',intent.amount),undefined)
   const raw=Buffer.from(JSON.stringify({event:'payment.captured',payload:{payment:{entity:payment}}}))
+  for (const value of [{}, {event:'payment.captured',payload:{payment:{entity:{...payment,id:'bad'}}}}]) {
+    const malformed=Buffer.from(JSON.stringify(value))
+    assert.equal(api.event(malformed,sign(hook,malformed)),undefined)
+  }
   const mac=sign(hook,raw)
   assert.deepEqual(api.event(raw,mac),{payment:'pay_A',order:'order_A'})
   assert.equal(api.event(Buffer.concat([raw,Buffer.from(' ')]),mac),undefined)

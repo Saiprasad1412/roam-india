@@ -33,8 +33,30 @@ const secure = origin.startsWith('https:')
 const cookie = secure ? '__Host-travel_sid' : 'travel_local_sid'
 const options = { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' }
 const allowed = limiter()
+const webhooks = limiter(60)
+const checkout = limiter(30)
+const discovery = limiter(300)
 const ttl = 8 * 3600
 const tokenPattern = new RegExp('(?:^|; *)' + cookie + '=([a-f0-9]{64})(?:;|$)')
+
+// Loopback BFF only. Forwarded IP headers never control quotas.
+app.use((req,res,next)=>{
+  res.set({
+    'X-Content-Type-Options':'nosniff',
+    'X-Frame-Options':'DENY',
+    'Referrer-Policy':'no-referrer',
+    'Content-Security-Policy':"default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    'Cache-Control':'no-store',
+  })
+  if (Buffer.byteLength(req.originalUrl)>4096) {res.sendStatus(414);return}
+  const query = req.originalUrl.split('?').slice(1).join('?')
+  if (query.split('&').length>32 || /%(?![a-f0-9]{2})|%00/i.test(query)) {res.sendStatus(400);return}
+  next()
+})
+app.use(['/packages','/departures','/destinations','/services'],(_req,res,next)=>{
+  if (!discovery()) {res.set('Retry-After','60').sendStatus(429);return}
+  next()
+})
 
 app.get('/departures/:slug',departures)
 app.use('/packages',catalog)
@@ -47,7 +69,11 @@ app.get('/ready', async (_, res) => {
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
-app.post('/webhooks/razorpay-test',express.raw({type:'application/json',limit:'128kb',inflate:false}),async(req,res)=>{
+app.post('/webhooks/razorpay-test',(req,res,next)=>{
+  if (!webhooks()) {res.set('Retry-After','60').sendStatus(429);return}
+  if (req.originalUrl.includes('?')) {res.sendStatus(400);return}
+  next()
+},express.raw({type:'application/json',limit:'128kb',inflate:false}),async(req,res)=>{
   if (!testGateway) { res.sendStatus(503); return }
   const event = testGateway.event(req.body,req.get('x-razorpay-signature'))
   const id = req.get('x-razorpay-event-id')
@@ -60,14 +86,23 @@ app.post('/webhooks/razorpay-test',express.raw({type:'application/json',limit:'1
 })
 
 app.use('/auth', (req, res, next) => {
-  res.set('Cache-Control', 'no-store')
+  const names = (req.headers.cookie ?? '').split(';').map(pair=>pair.trim().split('=')[0])
+  if ([cookie,'travel_google_state'].some(name=>names.filter(n=>n===name).length>1)) {
+    res.sendStatus(400);return
+  }
   if (req.method !== 'GET' && (req.get('origin') !== origin || !req.is('application/json') ||
       req.get('x-travel-request') !== '1')) {
     res.sendStatus(403)
     return
   }
+  if (req.path==='/test-payment' && req.originalUrl.includes('?')) {res.sendStatus(400);return}
   next()
-}, express.json({limit:'4kb', inflate:false}))
+}, express.json({limit:'4kb', inflate:false}), (req,res,next)=>{
+  if (req.method!=='GET' && (!req.body || typeof req.body!=='object' || Array.isArray(req.body))) {
+    res.sendStatus(400);return
+  }
+  next()
+})
 
 app.get('/auth/payment-config',(_,res)=>{res.json({enabled:!!testGateway,mode:'test'})})
 
@@ -190,11 +225,11 @@ app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds
   if (!token) { res.sendStatus(401); return }
   const hash = digest(token)
   const result = await transaction(async db => {
-    const user = (await db.query(`SELECT u.id,u.email,u.display_name AS name,u.role
+    const user = (await db.query(`SELECT u.id,u.email,u.display_name AS name,u.role,s.expires_at
       FROM users u JOIN sessions s ON s.user_id=u.id
-      WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>now()
+      WHERE s.token_hash=$1 AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()
       AND u.disabled_at IS NULL FOR UPDATE OF s,u`, [hash])).rows[0]
-    if (!user) return {status:401}
+    if (!user || !(user.expires_at instanceof Date && user.expires_at.getTime()>Date.now())) return {status:401}
     if (marketing) return campaigns(db,user,hash,read,req.query,req.body)
     if (handling) return cases(db,user,hash,read,req.query,req.body)
     if (ops) return fulfilment(db,user,hash,read,req.query,req.body)
@@ -211,6 +246,7 @@ app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds
       return {status:200,user:{name:user.name,email:user.email,role,capability:capabilities[role]}}
     }
     if (!logout && access(user.role) !== 200) return {status:403}
+    if (req.path==='/auth/test-payment' && !checkout()) return {status:429}
     if (req.path==='/auth/test-payment') return prepare(db,user.id,hash,req.body)
     if (applying) return partnerApplication(db,user.id,read,req.query,req.body)
     if (tickets) return support(db,user.id,read,req.query,req.body)
@@ -218,7 +254,7 @@ app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)
     if (planning) return trips(db,user.id,read,req.query,req.body)
     if (saved) return wishlist(db,user.id,read,req.body)
-    if (read) return {status:200, user}
+    if (read) return {status:200, user:{id:user.id,email:user.email,name:user.name,role:user.role}}
     if (logout) {
       await db.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [hash])
     } else {
@@ -228,6 +264,7 @@ app.all(['/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds
     await db.query('INSERT INTO audit_events(actor_id,action) VALUES ($1,$2)', [user.id,logout ? 'logout' : 'profile_updated'])
     return {status:204}
   })
+  if (result.status===429) res.set('Retry-After','60')
   if (logout || result.status === 401) res.clearCookie(cookie,options)
   if ('finish' in result && result.finish) { res.json(await result.finish()); return }
   if ('report' in result) res.json(result.report)
@@ -241,3 +278,4 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
   res.sendStatus([400,413,415].includes(err.status) ? err.status : 503)
 }
 app.use(errors)
+app.use((_req,res)=>{res.sendStatus(404)})

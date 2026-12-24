@@ -30,7 +30,8 @@ services.get('/',async (req,res)=>{
       ORDER BY kind,slug LIMIT $5 OFFSET $6`,
     [type,destination,budget,q.split(/\s+/),limit+1,(page-1)*limit])
   const options = await pool.query<ServicePage['destinations'][number]>(
-    'SELECT DISTINCT destination,place FROM public_services ORDER BY place,destination')
+    'SELECT DISTINCT destination,place FROM public_services ORDER BY place,destination LIMIT 501')
+  if (options.rows.length>500) { res.sendStatus(503); return }
   res.json({items:rows.slice(0,limit),more:rows.length>limit,page,limit,destinations:options.rows} satisfies ServicePage)
 })
 

@@ -249,9 +249,9 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
       if (sql.startsWith('INSERT INTO sessions')) session=values[0] as Buffer
       else if (sql.startsWith('UPDATE sessions')) session=undefined
       else if (sql.startsWith('SELECT u.id')) {
-        assert.match(sql,/s.revoked_at IS NULL AND s.expires_at>now\(\)/)
+        assert.match(sql,/s.revoked_at IS NULL AND s.expires_at>clock_timestamp\(\)/)
         assert.match(sql,/u.disabled_at IS NULL FOR UPDATE OF s,u/)
-        return {rows:session?.equals(values[0] as Buffer) && !expired && !row.disabled_at ? [row] : []}
+        return {rows:session?.equals(values[0] as Buffer) && !row.disabled_at ? [{...row,expires_at:new Date(expired?0:Date.now()+60000)}] : []}
       } else if (!['BEGIN','COMMIT','ROLLBACK'].includes(sql) && !sql.startsWith('INSERT INTO audit_events')) {
         throw new Error('Unexpected customer query')
       }
@@ -406,6 +406,9 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
 
   assert.equal((await request(casesPath,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
   assert.equal((await request(plans,undefined,customer.headers.get('set-cookie')!.split(';')[0])).status,403)
+  const customerCookie = customer.headers.get('set-cookie')!.split(';')[0]
+  assert.equal((await request('workspace/finance/test-reviews',undefined,customerCookie)).status,403)
+  assert.equal((await request('workspace/finance/test-reviews',{action:'cancel',reference:randomUUID()},customerCookie)).status,403)
   row.role='support'
   const agent = (await request(login,input)).headers.get('set-cookie')!.split(';')[0]
   const handle = (body?:object)=>request(casesPath,body,agent)
@@ -436,6 +439,8 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   const finance = await request(login,input)
   assert.equal(finance.status,204)
   const sid = finance.headers.get('set-cookie')!.split(';')[0]
+  assert.equal((await request('test-review',{booking:randomUUID(),action:'request'},sid)).status,403)
+  assert.equal((await request('test-payment',{action:'start',booking:randomUUID()},sid)).status,403)
   const readReport = (suffix:string)=>request(report+suffix,undefined,sid)
   assert.equal((await request('bookings',undefined,sid)).status,403)
   assert.equal((await request(report,{},sid)).status,405)

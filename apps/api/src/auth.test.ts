@@ -68,3 +68,46 @@ test('local HTTP boundaries',async t => {
       assert.equal((await request('logout',{},login.headers.get('set-cookie')!.split(';')[0])).status,204)
     })
 })
+
+
+test('headers, bounds, CSRF, generic errors and isolated throttling',async t=>{
+  const server=app.listen(0,'127.0.0.1')
+  t.after(()=>{server.close()})
+  await once(server,'listening')
+  const address=server.address()
+  assert.ok(address && typeof address!=='string')
+  const base='http://127.0.0.1:'+address.port
+  const origin=process.env.WEB_ORIGIN || 'http://localhost:3000'
+  const post=(body:string,extra:Record<string,string>={},path='/auth/profile')=>fetch(base+path,{
+    method:'POST',body,headers:{origin,'x-travel-request':'1','content-type':'application/json',...extra}})
+  for (const [path,status] of [['/health',200],['/auth/me',401],['/private-marker',404],
+    ['/packages?q='+'x'.repeat(4096),414],['/packages?q=%00',400],['/packages?'+'q=x&'.repeat(33),400]] as const) {
+    const res=await fetch(base+path)
+    assert.equal(res.status,status)
+    assert.equal(res.headers.get('x-powered-by'),null)
+    assert.equal(res.headers.get('x-content-type-options'),'nosniff')
+    assert.equal(res.headers.get('referrer-policy'),'no-referrer')
+    assert.equal(res.headers.get('cache-control'),'no-store')
+    assert.match(res.headers.get('content-security-policy')??'',/frame-ancestors 'none'/)
+    assert.ok(!(await res.text()).includes('private-marker'))
+  }
+  for (const extra of [{origin:'null'},{origin:origin+'.invalid'},{'x-travel-request':'0'},
+    {'content-type':'text/plain'}] as Record<string,string>[]) assert.equal((await post('{}',extra)).status,403)
+  for (const body of ['[]','true','{"private-marker":']) {
+    const res=await post(body)
+    assert.equal(res.status,400)
+    assert.ok(!(await res.text()).includes('private-marker'))
+  }
+  assert.equal((await post(JSON.stringify({name:'x'.repeat(5000)}))).status,413)
+  assert.equal((await post('{}',{},'/auth/test-payment?amount=1')).status,400)
+  const cookie=origin.startsWith('https:')?'__Host-travel_sid':'travel_local_sid'
+  assert.equal((await fetch(base+'/auth/me',{headers:{cookie:cookie+'=a; '+cookie+'=b'}})).status,400)
+  assert.equal((await post('{}',{},'/auth/trips?id='+randomUUID())).status,401)
+  const path='/webhooks/razorpay-test?invalid'
+  for(let n=0;n<60;n++)
+    assert.equal((await post('{}',{'x-forwarded-for':'192.0.2.'+n},path)).status,400)
+  const throttled=await post('{}',{},path)
+  assert.equal(throttled.status,429)
+  assert.equal(throttled.headers.get('retry-after'),'60')
+  assert.equal((await post('{}')).status,401)
+})

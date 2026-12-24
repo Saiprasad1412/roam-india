@@ -28,18 +28,18 @@ export async function hashPassword(password: string) {
 export async function verifyPassword(password: string, encoded?: string) {
   const [version, salt, expected] = (encoded || '').split(':')
   const actual = await derive(password, salt ? Buffer.from(salt, 'hex') : randomBytes(16))
-  return version === 's1' && expected?.length === 128 && timingSafeEqual(actual, Buffer.from(expected, 'hex'))
+  return version === 's1' && /^[a-f0-9]{128}$/.test(expected ?? '') && timingSafeEqual(actual, Buffer.from(expected, 'hex'))
 }
 
 export const digest = (token: string) => createHash('sha256').update(token).digest()
 export const access = (role?: string) => !role ? 401 : role === 'customer' ? 200 : 403
 
 // One local BFF, one bounded quota. Never trust client forwarding headers.
-export function limiter() {
+export function limiter(max=12) {
   let start = Date.now()
   let count = 0
   return () => {
     if (Date.now() - start >= 60000) { start = Date.now(); count = 0 }
-    return ++count <= 12
+    return ++count <= max
   }
 }
