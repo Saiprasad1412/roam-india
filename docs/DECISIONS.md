@@ -93,3 +93,13 @@ Serialize test review changes on the booking with the same departure-before-hold
 Express sets no-store, nosniff, no-referrer, framing denial and restrictive API-only CSP. It rejects ambiguous session or OAuth binding cookies, malformed query escapes, URL bytes above 4096 and more than 32 query components. Auth writes require object JSON, the existing exact Origin and custom header. Trip updates retain their validated id query. Session validation checks expiry again after the row lock. Test callbacks still verify raw signatures before acting on events. Signed malformed payment IDs are rejected before provider reads.
 
 Separate per-process fixed-minute limits cover discovery (300), test webhooks (60), authenticated customer checkout (30) and the existing password and Google start quotas (12 each). No trust in forwarded IPs. Service destination options fail closed beyond 500 distinct choices pending a paginated selector.
+
+## Discovery plan review
+
+No index migration. Static review of the public SQL and existing keys found no measured need for an additional index. database/tests/discovery_plans.sql runs representative EXPLAIN (ANALYZE, BUFFERS) queries on the synthetic restore only. Compare actual and estimated rows, rows removed, sort memory, temp I/O, buffer reads and correlated subplan loops. Record the database version and repeat after warming. Do not force index scans.
+
+- Public package filtering uses literal substring matching over a concatenated expression. An ordinary title B-tree will not accelerate that expression. The exact count also requires processing the filtered set. Destination summaries aggregate the visible catalogue.
+- Service browsing orders by kind and slug and separately reads distinct destinations. Twelve rows do not justify a composite filter index. Check rows removed and sorting at representative scale first.
+- Departure lookup already has a unique slug/date key and a partial demo_consumption index on departure_id and expires for unreleased holds. Test allocation changes the expiry predicate. Inspect correlated loop counts before considering any replacement. This drill deliberately has no hold data, so it cannot measure that cost.
+
+Small-table scans can be appropriate. Literal-value plans omit some optional predicates and may differ from parameterized runtime plans. No measured plan or production speedup is claimed.
