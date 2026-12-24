@@ -87,6 +87,7 @@ export async function ServiceDetail({slug}:{slug:string}) {
       <p><strong>Excludes</strong> {item.exclusions}</p>
       <p className="my-6 text-muted">{notice}</p>
       <a className={link} href={'/'+item.kind+'?destination='+item.destination}>{titles[item.kind]} in {item.place}</a>
+      <a className={link+' block mt-4'} href={'/packages?destination='+item.destination}>Tour packages in {item.place}</a>
     </> : <p role="alert">Service unavailable. <a className={link} href={'/services/'+slug}>Retry</a></p>}
   </main></>
 }

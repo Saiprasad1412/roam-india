@@ -52,6 +52,7 @@ export default function Planner() {
 
   return <><Header/><main className="mx-auto max-w-4xl px-5 py-10">
     <a className="text-brand underline" href="/destinations">Destinations</a>
+    <a className="ml-5 inline-block text-brand underline" href="/emi">Plan savings</a>
     <h1 className="mt-6 text-4xl font-semibold">Trip planner</h1>
     <p className="my-4 font-semibold text-brand">Local rules preview · No AI</p>
     <p>Find up to three published demo packages for your exact trip length, lowest group price first.

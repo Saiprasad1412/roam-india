@@ -20,6 +20,7 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
       <p className="my-4 text-muted">Illustrative INR prices exclude taxes and travel to pickup. Availability is unconfirmed.</p>
       <a className="inline-block rounded-lg bg-brand px-5 py-3 font-semibold text-white"
         href={'/packages?destination='+slug}>Explore packages in {item.place}</a>
+      <a className="mt-4 block text-brand underline" href={'/services?destination='+slug}>Browse demo services in {item.place}</a>
     </> : <p role="alert">Destination unavailable. <a className="underline" href={'/destinations/'+slug}>Retry</a></p>}
   </main></>
 }

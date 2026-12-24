@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { customerReturn, groups } from '@/lib/customerNavigation'
 import { Header } from '@/components/Header'
 
 const messages: Record<number,string> = {
@@ -14,6 +15,7 @@ const unavailable = 'Account service unavailable. Check the local API and databa
 const field = 'mt-1 block w-full rounded-lg border border-ink/30 bg-white p-3 font-normal'
 
 export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
+  const [back,setBack] = useState('/account')
   const account = mode === 'account'
   const register = mode === 'register'
   const [user,setUser] = useState<{email:string, name:string}>()
@@ -24,6 +26,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
 
   useEffect(() => {
     if (account) return
+    setBack(customerReturn(location.search))
     const result = new URLSearchParams(location.search).get('google')
     if (result) setNotice(result === 'collision'
       ? 'This email already has an account. Use your original sign-in method. Linking is unavailable.'
@@ -82,9 +85,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
       if (!response.ok) { setNotice(messages[response.status] || unavailable); return }
       if (action === 'profile') setNotice('Profile saved.')
       else {
-        const target = new URLSearchParams(location.search).get('returnTo') || ''
-        const safe = /^\/(account\/security|reviews|payments(\?booking=[a-f0-9-]{36})?|notifications|holds|become-partner|support(\?(id|booking)=[a-f0-9-]{36})?|bookings(\?id=[a-f0-9-]{36})?|checkout\?draft=[a-f0-9-]{36}|trips|customize(\?(package|id)=[a-z0-9-]{1,80})?|wishlist|packages(\/[a-z0-9-]{1,80})?)$/.test(target)
-        location.replace(action === 'logout' ? '/login' : safe ? target : '/account')
+        location.replace(action === 'logout' ? '/login' : customerReturn(location.search))
       }
     } catch { setNotice(unavailable) }
     finally { setBusy(false) }
@@ -96,21 +97,13 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
       <p className="text-sm text-muted">Local customer account · Use test credentials only</p>
       <h1 className="my-5 text-3xl font-semibold">{account ? 'Your account' : register ? 'Create account' : 'Sign in'}</h1>
       {user && <>
-        <nav aria-label="Account" className="mb-8 flex flex-wrap gap-5 border-y border-ink/15 py-5 font-semibold text-brand underline">
-          <a href="#profile">Profile</a>
-          <a href="/become-partner">Partner application · Demo</a>
-          <a href="/support">Support requests</a>
-          <a href="/account/security">Account security</a>
-          <a href="/reviews">Private demo reviews</a>
-          <a href="/notifications">Notifications</a>
-          <a href="/holds">Demo holds</a>
-          <a href="/bookings">Demo bookings</a>
-          <a href="/payments">Test payment history</a>
-          <a href="/emi">Trip savings planner</a>
-          <a href="/trips">My trips</a>
-          <a href="/customize">Customize trip</a>
-          <a href="/wishlist">My wishlist</a>
-          <a href="/packages">Browse packages</a>
+        <nav aria-label="Account" className="mb-8 divide-y divide-ink/15">
+          {groups.map(([heading,links])=><section key={heading} className="py-4">
+            <h2 className="mb-2 font-semibold">{heading}</h2>
+            <ul className="flex flex-wrap gap-x-5">
+              {links.map(([href,label])=><li key={href}><a href={href} className="inline-block py-2 text-brand underline">{label}</a></li>)}
+            </ul>
+          </section>)}
         </nav>
         <h2 id="profile" tabIndex={-1} className="mb-2 text-xl font-semibold">Your profile</h2>
         <p className="mb-4 wrap-anywhere">{user.email}</p>
@@ -140,9 +133,13 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
         </button>
         {googleEnabled === false && <p className="mt-2 text-sm text-muted">Google sign-in is not configured or unavailable on this site.</p>}
       </>}
+      {mode==='login' && <details className="mt-5">
+        <summary className="cursor-pointer underline">Forgot password?</summary>
+        <p className="mt-2 text-sm">Password reset is disabled in this local demo. No recovery email or code can be sent. If you know your current password, sign in and open Account → Security to change it.</p>
+      </details>}
       <p role="status" className="my-4">{notice}</p>
       {account ? <button className="cursor-pointer underline" disabled={busy} onClick={() => submit('logout',{})}>Sign out</button>
-        : <a className="underline" href={register ? '/login' : '/register'}>{register ? 'Sign in instead' : 'Create an account'}</a>}
+        : <a className="underline" href={(register ? '/login' : '/register')+(back==='/account'?'':'?returnTo='+encodeURIComponent(back))}>{register ? 'Sign in instead' : 'Create an account'}</a>}
       <a className="ml-5 underline" href="/">Home</a>
     </main>
   </>

@@ -111,7 +111,7 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
     <Header/>
     <main className="mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
-        <a href="/account">Account</a><a href="/trips">My trips</a><a href="/bookings">Demo bookings</a>
+        <a href="/account">Account</a><a href="/trips">My trips</a><a href="/bookings">Demo bookings</a><a href="/reviews">Private demo reviews</a>
       </nav>
       <h1 className="mt-8 text-3xl font-semibold">{checkout ? 'Demo checkout' : detail ? 'Demo booking details' : 'Demo booking history'}</h1>
       <p className="my-4 font-semibold">{label}</p>

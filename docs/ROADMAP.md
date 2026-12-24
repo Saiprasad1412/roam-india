@@ -102,3 +102,7 @@ Destinations links to /planner. Local rules only, with public package details, g
 ## After 8f3496b
 
 Added customer test intent history at /payments from Account and individual demo booking details, plus the public /emi pre-trip savings calculator. Migration 024 and restricted-role verification remain pending locally. Checkout stays unchanged. Partner financing is outside this milestone.
+
+## Navigation after 238a370
+
+See [customer checkpoint](CUSTOMER_CHECKPOINT.md) for the route map, local status, browser walkthrough and launch gates. Next verify the synthetic customer journey at phone and desktop widths.

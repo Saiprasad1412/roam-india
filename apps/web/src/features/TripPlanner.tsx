@@ -107,7 +107,7 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
     <main className="mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
         <a href="/account">Account</a>
-        <a href="/bookings">Demo bookings</a>
+        <a href="/emi">Plan savings</a><a href="/holds">Demo holds</a><a href="/bookings">Demo bookings</a>
         {editing ? <a href="/trips">My trips</a> : <a href="/customize">Customize trip</a>}
         <a href="/packages">Browse packages</a>
       </nav>
