@@ -98,3 +98,7 @@ Customer /reviews and support /workspace/support/reviews implemented locally. Pe
 
 ## Trip planner preview
 Destinations links to /planner. Local rules only, with public package details, group cost rationale and optional fictional departure filtering. Pending restricted database and interactive browser checks. AI providers and training remain disabled. See ARCHITECTURE.md for consent, evaluation and spend gates.
+
+## After 8f3496b
+
+Added customer test intent history at /payments from Account and individual demo booking details, plus the public /emi pre-trip savings calculator. Migration 024 and restricted-role verification remain pending locally. Checkout stays unchanged. Partner financing is outside this milestone.

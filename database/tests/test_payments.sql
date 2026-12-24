@@ -162,6 +162,19 @@ BEGIN
   r:=test_review(a,h,false,b,'status');
   IF r#>>'{items,0,decision}' IS DISTINCT FROM 'cancel' OR r#>>'{items,0,cancelled}' IS DISTINCT FROM 'true'
     THEN RAISE EXCEPTION 'Customer projection'; END IF;
+  IF EXISTS(SELECT FROM customer_payment_history(current_setting('travel.test_actor')::uuid,
+       decode(current_setting('travel.test_hash'),'hex'),b,1))
+    OR EXISTS(SELECT FROM customer_payment_history(a,fh,NULL,1))
+    OR EXISTS(SELECT FROM customer_payment_history(f,fh,NULL,1))
+    OR EXISTS(SELECT FROM customer_payment_history(a,h,b,2))
+    THEN RAISE EXCEPTION 'History isolation'; END IF;
+  IF (SELECT count(*) FROM customer_payment_history(a,h,b,1) q
+       WHERE booking=b AND cancelled AND NOT expired AND state='captured'
+       AND paise='1000000' AND currency='INR'
+       AND to_jsonb(q)-ARRAY['booking','title','trip_date','paise','currency','state','cancelled','expired']='{}'::jsonb)<>1
+    OR NOT EXISTS(SELECT FROM customer_payment_history(a,h,current_setting('travel.b2')::uuid,1)
+                  WHERE state='review' AND NOT expired)
+    THEN RAISE EXCEPTION 'History projection'; END IF;
   PERFORM test_review(a,h,false,current_setting('travel.b2')::uuid,'request');
   IF test_review(f,fh,true,j,'decline')->>'status'<>'200' THEN RAISE EXCEPTION 'Decline'; END IF;
 END $$;

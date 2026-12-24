@@ -263,3 +263,13 @@ No direct grants on private_reviews, private_review_decisions or review_eligible
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/private_reviews.sql
 
 The fixture rolls back unusable synthetic identities, the booking and all decisions. Restore restricted credentials for regression.
+
+## 024 — customer test payment history
+
+With the local owner connection run `npm run migrate -w @travel/api` twice to check replay. Apply the following grant as owner, substituting the restricted runtime role if different.
+
+    GRANT EXECUTE ON FUNCTION public.customer_payment_history(uuid,bytea,uuid,integer) TO travel_app;
+
+No new table permissions. On a disposable local database with previous grants and owner SET ROLE authority run the rollback fixture below. Use the restricted connection for application tests.
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql

@@ -459,6 +459,7 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
   assert.equal((await request('test-payment',{action:'start',booking:randomUUID()},sid)).status,403)
   assert.equal((await request('notifications',undefined,sid)).status,403)
   assert.equal((await request('notifications',{action:'read',id:randomUUID()},sid)).status,403)
+  assert.equal((await request('payments',undefined,sid)).status,403)
   const readReport = (suffix:string)=>request(report+suffix,undefined,sid)
   assert.equal((await request('bookings',undefined,sid)).status,403)
   assert.equal((await request(report,{},sid)).status,405)

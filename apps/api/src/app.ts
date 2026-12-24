@@ -1,3 +1,4 @@
+import { paymentHistory } from './modules/paymentHistory.js'
 import { planTrips } from './modules/planner.js'
 import { privateReviews } from './modules/privateReviews.js'
 import { accountSecurity } from './modules/accountSecurity.js'
@@ -70,7 +71,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='023_private_reviews.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='024_payment_history.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -207,7 +208,7 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
   const moderation = req.path==='/auth/workspace/support/reviews'
   const feedback = req.path==='/auth/reviews'
@@ -223,12 +224,13 @@ app.all(['/auth/reviews','/auth/workspace/support/reviews','/auth/security','/au
   const tickets = req.path === '/auth/support'
   const security = req.path==='/auth/security'
   if (security && req.originalUrl.includes('?')) {res.sendStatus(400);return}
+  const history = req.path==='/auth/payments'
   const notices = req.path==='/auth/notifications'
   const holding = req.path === '/auth/holds'
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
+  const read = history || finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -265,6 +267,7 @@ app.all(['/auth/reviews','/auth/workspace/support/reviews','/auth/security','/au
     if (req.path==='/auth/test-payment') return prepare(db,user.id,hash,req.body)
     if (applying) return partnerApplication(db,user.id,read,req.query,req.body)
     if (tickets) return support(db,user.id,read,req.query,req.body)
+    if (history) return paymentHistory(db,user.id,hash,req.query)
     if (notices) return inbox(db,user.id,hash,read,req.query,req.body)
     if (holding) return holds(db,user.id,hash,read,req.query,req.body)
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)

@@ -1,3 +1,4 @@
+import { paymentHistory } from './modules/paymentHistory.js'
 import { testReview } from './modules/testReview.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -88,6 +89,7 @@ test('disabled public surface does not offer checkout', {skip:!!process.env.RAZO
   const address=server.address()
   assert.ok(address && typeof address!=='string')
   const base='http://127.0.0.1:'+address.port
+  assert.equal((await fetch(base+'/auth/payments')).status,401)
   assert.deepEqual(await (await fetch(base+'/auth/payment-config')).json(),{enabled:false,mode:'test'})
   assert.equal((await fetch(base+'/webhooks/razorpay-test',{method:'POST'})).status,503)
   assert.equal((await fetch(base+'/auth/test-payment',{method:'POST'})).status,403)
@@ -131,4 +133,22 @@ test('test review scopes and input are server controlled',async()=>{
   assert.equal((await run('finance',true,{...decision,action:'refund'})).status,400)
   assert.deepEqual(await run('finance',true,decision),['actor',hash,true,booking,'cancel'])
   assert.deepEqual(await run('customer',false,request),['actor',hash,false,booking,'request'])
+})
+
+test('history scopes the query to the session and projects only ten customer records',async()=>{
+  const user=randomUUID(), hash=Buffer.alloc(32), booking=randomUUID()
+  const record={booking,title:'Demo',trip_date:'2030-01-01',paise:'1000000',currency:'INR',
+    state:'captured',cancelled:true,expired:false}
+  let calls=0
+  const db={query:async(sql:string,args:unknown[])=>{
+    calls++
+    assert.match(sql,/customer_payment_history/)
+    assert.deepEqual(args,[user,hash,booking,2])
+    return {rows:Array(11).fill({...record,order_id:'private',payment:'private',token:hash,notes:'private'})}
+  }} as unknown as PoolClient
+  for (const query of [{user},{page:'0'},{page:'10001'},{page:['2']},{booking:'bad'},{booking:[booking]}])
+    assert.equal((await paymentHistory(db,user,hash,query)).status,400)
+  assert.equal(calls,0)
+  assert.deepEqual(await paymentHistory(db,user,hash,{booking,page:'2'}),
+    {status:200,items:{records:Array(10).fill(record),more:true}})
 })

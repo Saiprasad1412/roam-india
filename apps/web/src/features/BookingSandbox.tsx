@@ -130,6 +130,7 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
           <p className="mt-4 text-sm wrap-anywhere">Local reference: {item.id}</p>
           <p>Created {new Date(item.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
           <a className="block py-3 text-brand underline" href={'/support?booking='+item.id}>Create local support request</a>
+          <a className="block py-3 underline" href={'/payments?booking='+item.id}>View test payment history</a>
           <TestPayment booking={item.id} cancelled={!!item.cancelled_at}/>
           {item.cancelled_at ? <p>Cancelled {new Date(item.cancelled_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
             : <button className={button} disabled={busy} onClick={()=>submit(item)}>Cancel demo booking</button>}

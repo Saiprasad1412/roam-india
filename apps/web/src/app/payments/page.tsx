@@ -1,0 +1,72 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { Header } from '@/components/Header'
+import { inr } from '@/features/savings'
+import type { PaymentPage, PaymentRecord } from '../../../../../contracts/paymentHistory'
+
+const labels:Record<PaymentRecord['state'],string> = {
+  creating:'Creating test order', ordered:'Test order created', unknown:'Test order outcome unknown',
+  captured:'Test capture recorded', review:'Test capture flagged for review'
+}
+
+export default function Payments() {
+  const [page,setPage] = useState(1)
+  const [retry,setRetry] = useState(0)
+  const [filtered,setFiltered] = useState(false)
+  const [data,setData] = useState<PaymentPage>()
+  const [error,setError] = useState('')
+  useEffect(()=>{
+    const booking = new URLSearchParams(location.search).get('booking')
+    const query = new URLSearchParams({page:String(page)})
+    setFiltered(booking!==null)
+    if (booking!==null) query.set('booking',booking)
+    const controller = new AbortController()
+    setError('')
+    setData(undefined)
+    async function load() {
+      try {
+        const res = await fetch('/api/auth/payments?'+query,{cache:'no-store',signal:controller.signal})
+        if (controller.signal.aborted) return
+        if (res.status===401) {
+          const path = '/payments'+(booking && /^[a-f0-9-]{36}$/.test(booking)?'?booking='+booking:'')
+          location.replace('/login?returnTo='+encodeURIComponent(path))
+          return
+        }
+        if (res.status===403) return setError('Sign in with a customer account to see test records.')
+        if (res.status===400) return setError('Invalid booking filter.')
+        if (!res.ok) throw Error()
+        const result:PaymentPage = await res.json()
+        if (!controller.signal.aborted) setData(result)
+      } catch {
+        if (!controller.signal.aborted) setError('Could not load test records.')
+      }
+    }
+    void load()
+    return ()=>controller.abort()
+  },[page,retry])
+
+  return <>
+    <Header/>
+    <main className="mx-auto max-w-3xl space-y-5 px-5 py-10">
+      <nav className="flex flex-wrap gap-4 underline" aria-label="Account links">
+        <a href="/account">Account</a><a href="/bookings">Demo bookings</a>
+        {filtered && <a href="/payments">All test records</a>}
+      </nav>
+      <h1 className="text-3xl font-semibold">Test payment history</h1>
+      <p>Simulation only. Amounts are test order values. No real charges or refunds. Newest demo bookings first.</p>
+      {error ? <p role="alert">{error} <button className="underline" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>
+        : <p role="status">{!data?'Loading test records…':data.records.length?'Page '+page:'No test payment records found.'}</p>}
+      {data?.records.map(row=><article key={row.booking} className="space-y-2 border-t py-4">
+        <h2 className="text-xl font-semibold"><a className="underline" href={'/bookings?id='+row.booking}>{row.title}</a></h2>
+        <p>Trip date {row.trip_date} IST · Demo booking{row.cancelled?' cancelled':''}</p>
+        <p className="font-semibold">{inr(Number(row.paise))} INR · {labels[row.state]}</p>
+        {row.expired && <p>Test checkout expired or closed.</p>}
+      </article>)}
+      <nav aria-label="History pages" className="flex justify-between">
+        <button className="underline disabled:opacity-40" disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
+        <button className="underline disabled:opacity-40" disabled={!data?.more} onClick={()=>setPage(page+1)}>Next</button>
+      </nav>
+    </main>
+  </>
+}
