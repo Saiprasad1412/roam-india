@@ -6,5 +6,5 @@ export interface Hold {
   expires:string
   seats:number
   demo:true
-  status:'active'|'expired'|'released'|'unavailable'
+  status:'test_allocated'|'active'|'expired'|'released'|'unavailable'
 }

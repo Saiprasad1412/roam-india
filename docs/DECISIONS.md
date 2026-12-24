@@ -82,3 +82,6 @@ Sai authorized a test-only exception to the earlier mock-only boundary. Isolate 
 
 ## Demo holds
 Ownership and request UUID uniquely identify an attempt. Replaying an identical request returns the same hold without renewal. The function validates the customer session, serializes per customer and then locks the selected departure. A separate statement counts unreleased, unexpired seats after locking under READ COMMITTED. Other isolation levels fail closed. Release only reduces consumption. Counts and expiry have no runtime edit path. The ten-minute window ends earlier at midnight IST on departure day. Availability is a snapshot, checked again on create. No cleanup or external calls occur inside the transaction.
+
+## Test allocation boundary
+Use immutable one-to-one links and the original booking snapshot for pricing. Customer operations take session and user locks first. Conversion locks booking, intent, departure, hold and then the public catalogue source rows. Capacity creation serializes on that same departure. Release only locks the hold after authentication and never waits on a booking. Allocation changes the existing seat claim in place. Cancellation serializes on the booking and fails closed after allocation. No network request occurs inside these transactions.

@@ -207,3 +207,15 @@ On disposable travel_local with earlier seeds installed run npm run migrate -w @
     \i database/tests/demo_holds.sql
 
 Keep both tables owner-only. The seed skips packages with any upcoming departure and never edits rows. Otherwise it adds three 12-seat dates at 14, 28 and 42 days from today in India. The rollback fixture needs an unused lake-cruise date of 2099-06-12. Restore restricted runtime credentials and READ COMMITTED for API tests.
+
+## 019 · binding and test allocation
+On disposable travel_local with 003 catalogue seed and 017/018 grants installed, run npm run migrate -w @travel/api twice as the existing non-superuser owner of the booking, catalogue, hold and intent tables. Readiness now requires 019. The earlier test_payments.sql fixture is superseded by the current fixture and requires 019. Substitute the existing restricted role.
+
+    GRANT EXECUTE ON FUNCTION public.test_binding(uuid,bytea,uuid,uuid) TO travel_app;
+
+Keep earlier function and public_departures SELECT grants. Do not grant access to test_bindings, demo_holds, test_intents, private helper functions or writes to the view. With existing owner SET ROLE authority run from project root
+
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
+    psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/demo_holds.sql
+
+Use clean seeded data with lake-cruise free on March 2–7 2099. Fixtures roll back and require no merchant configuration. Restore restricted runtime and READ COMMITTED for regression.

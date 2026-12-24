@@ -15,7 +15,7 @@ async function saveOrder(intent:string,order:string|null):Promise<boolean> {
   return transaction(async client=>(await client.query('SELECT test_order($1,$2) AS ok',[intent,order])).rows[0].ok)
 }
 
-export async function prepare(db:PoolClient,user:string,hash:Buffer,body:unknown,api=provider,save=saveOrder) {
+export async function prepare(db:PoolClient,user:string,hash:Buffer,body:unknown,api=provider,save=saveOrder,record=capture) {
   if (!api) return {status:503}
   if (!body || typeof body!=='object') return {status:400}
   const {booking,action,payment,signature} = body as Record<string,unknown>
@@ -30,7 +30,7 @@ export async function prepare(db:PoolClient,user:string,hash:Buffer,body:unknown
     return {finish:async()=>{
       const amount = await api.captured(order,payment,intent.amount)
       if (!amount) return {state:'unverified'}
-      return {state:await capture(order,payment,amount,null)}
+      return {state:await record(order,payment,amount,null)}
     }}
   }
   // The caller commits the reservation before executing this closure.

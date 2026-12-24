@@ -87,3 +87,26 @@ test('disabled public surface does not offer checkout', {skip:!!process.env.RAZO
   assert.equal((await fetch(base+'/webhooks/razorpay-test',{method:'POST'})).status,503)
   assert.equal((await fetch(base+'/auth/test-payment',{method:'POST'})).status,403)
 })
+
+
+test('no matching hold prevents checkout and expired callback can still reach review',async()=>{
+  let calls=0
+  const api=gateway(config,async()=>{
+    calls++
+    return Response.json({id:'pay_Late',order_id:'order_Late',amount:intent.amount,currency:'INR',captured:true,status:'captured'})
+  })!
+  const db={query:async (_:string,args:unknown[])=>({rows:args[3]?[]:[{
+    ...intent,fresh:false,state:'expired',order_id:'order_Late'
+  }]})} as unknown as PoolClient
+  const hash=Buffer.alloc(32)
+  assert.equal((await prepare(db,'owner',hash,{booking,action:'start'},api)).status,404)
+  assert.equal((await prepare(db,'owner',hash,{booking,action:'start',hold:randomUUID()},api)).status,400)
+  assert.equal(calls,0)
+  const proof={booking,action:'verify',payment:'pay_Late',signature:sign(secret,'order_Late|pay_Late')}
+  const result=await prepare(db,'owner',hash,proof,api,undefined,async (order,payment,amount)=>{
+    assert.deepEqual([order,payment,amount],['order_Late','pay_Late',intent.amount])
+    return 'review'
+  })
+  assert.deepEqual(await result.finish!(),{state:'review'})
+  assert.equal(calls,1)
+})

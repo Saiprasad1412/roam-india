@@ -30,6 +30,15 @@ export const departures:RequestHandler = async (req,res)=>{
 }
 
 export async function holds(db:PoolClient,user:string,hash:Buffer,read:boolean,query:Record<string,unknown>,body:unknown) {
+  const input = body as Record<string,unknown>|null
+  if ((read && query.booking!==undefined) || (!read && input?.action==='bind')) {
+    const booking = read ? query.booking : input?.booking
+    const hold = read ? null : input?.hold
+    if (!uuid(booking) || Object.keys(query).length!==(read?1:0) ||
+      (!read && (!uuid(hold) || Object.keys(input ?? {}).length!==3))) return {status:400}
+    const {rows} = await db.query('SELECT test_binding($1,$2,$3,$4) AS result',[user,hash,booking,hold])
+    return rows[0].result as {status:number,items?:unknown[]}
+  }
   if (Object.keys(query).length) return {status:400}
   const args = read ? {action:'history',id:null,seats:null,key:null} : parseHold(body)
   if (!args) return {status:400}

@@ -89,6 +89,7 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
       })
       if (response.status===401) return login()
       if (response.status===409) {
+        if (cancel) {setError('Allocated test seats require separate review. Cancellation blocked.');return}
         setPreview(undefined)
         setError('This review is stale or conflicts with an earlier request. Reload and review the draft again.')
         return
@@ -129,7 +130,7 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
           <p className="mt-4 text-sm wrap-anywhere">Local reference: {item.id}</p>
           <p>Created {new Date(item.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
           <a className="block py-3 text-brand underline" href={'/support?booking='+item.id}>Create local support request</a>
-          {!item.cancelled_at && <TestPayment booking={item.id}/>}
+          <TestPayment booking={item.id} cancelled={!!item.cancelled_at}/>
           {item.cancelled_at ? <p>Cancelled {new Date(item.cancelled_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
             : <button className={button} disabled={busy} onClick={()=>submit(item)}>Cancel demo booking</button>}
         </> : <a className="mt-4 inline-block text-brand underline" href={'/bookings?id='+item.id}>View demo record</a>}

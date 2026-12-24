@@ -42,7 +42,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='018_demo_holds.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='019_test_allocations.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -233,6 +233,7 @@ app.all(['/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-camp
 })
 
 const errors: ErrorRequestHandler = (err, _req, res, _next) => {
+  if (err.code==='P0190') { res.sendStatus(409); return }
   res.sendStatus([400,413,415].includes(err.status) ? err.status : 503)
 }
 app.use(errors)

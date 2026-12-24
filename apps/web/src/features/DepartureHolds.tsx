@@ -74,7 +74,7 @@ export function DepartureHolds({slug}:{slug?:string}) {
         </>}
       </form> : <>
         <strong>{row.title ?? 'Unavailable tour'} · {row.date} IST</strong>
-        <p>{row.seats} seats · {row.status} at last refresh · Expiry {expiry(row.expires)} IST</p>
+        <p>{row.seats} seats · {row.status==='test_allocated'?'TEST allocation · No real reservation':row.status+' at last refresh · Expiry '+expiry(row.expires)+' IST'}</p>
         {['active','unavailable'].includes(row.status) && <button className={button} disabled={busy}
           onClick={()=>change(row.id)}>Release demo hold<span className="sr-only"> for {row.date}</span></button>}
       </>}

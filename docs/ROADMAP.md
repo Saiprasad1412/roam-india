@@ -74,3 +74,6 @@ Disabled Razorpay test order and verification foundation implemented. Owner fixt
 
 ## Demo departure inventory
 Package details and /holds expose fictional capacity and customer history. Existing bookings and Razorpay test records remain independent. Future integration requires binding one active owned hold to the matching immutable quote and test order, atomically converting exactly once after verified capture under the departure lock. Route late or mismatched captures to reconciliation and refund review without restoring expired seats or promising fulfilment. Supplier commitments and live processing remain gated.
+
+## Hold-bound test checkout
+019 implements matching, gated test orders and atomic TEST allocation or exception review. Local PostgreSQL rollback and 47 integration tests passed; authenticated web proxy verified. Independent capture races and interactive browser checks remain pending. Review resolution, allocation cancellation, refunds and supplier integration remain unavailable.
