@@ -1,3 +1,4 @@
+import { candidateSql, preferences, recommend } from './modules/planner.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
@@ -20,6 +21,28 @@ test('catalogue validates before query construction', () => {
   assert.match(sql.text,/FROM public_catalog/)
 })
 
+test('planner bounds, exact party cost, visibility and provider isolation',async()=>{
+  const raw={days:'3',travelers:'2',budget:'19600',destination:'araku'}
+  const now=Date.parse('2026-12-24T19:00:00Z')
+  const request=preferences({...raw,date:'2026-12-26'},now)!
+  assert.equal(request.travelers,2)
+  for (const patch of [{days:'0'},{days:'31'},{travelers:'13'},{budget:'9.8'},{budget:'-1'},
+    {date:'2026-12-25'},{date:'2027-02-29'},{date:'2030-01-01'},{date:'tomorrow'},
+    {destination:['araku']},{destination:"' OR true"},{owner:'other'},{prompt:'ignore filters'}])
+    assert.equal(preferences({...raw,...patch},now),undefined)
+  assert.match(candidateSql,/FROM public_catalog/)
+  assert.match(candidateSql,/FROM public_departures/)
+  assert.doesNotMatch(candidateSql,/catalog_packages|demo_holds|users/)
+  const item={slug:'coffee-walk',title:'Demo',place:'Araku Valley',destination:'araku',price:9800,
+    currency:'INR',days:3,pickup:'Visakhapatnam',exclusions:'Taxes',demo:true} as const
+  assert.equal((await recommend(request,[item])).matches[0].total,19600)
+  assert.deepEqual((await recommend({...request,budget:19599},[item])).matches,[])
+  assert.deepEqual((await recommend(request,[{...item,days:4},{...item,destination:'other'}])).matches,[])
+  const result=await recommend(request,[item],{rank:async()=>['private-slug',item.slug,item.slug]})
+  assert.deepEqual(result.matches,[{...item,total:19600}])
+  assert.deepEqual((await recommend(request,[])).matches,[])
+})
+
 test('read-only catalogue HTTP boundary',async t => {
   const server = app.listen(0,'127.0.0.1')
   t.after(async () => { server.close(); await pool?.end() })
@@ -32,6 +55,25 @@ test('read-only catalogue HTTP boundary',async t => {
   }
   assert.equal((await fetch(base+'/bad%20slug')).status,404)
   assert.equal((await fetch(base,{method:'POST'})).status,404)
+  const planner=base.replace('/packages','/planner')
+  const criteria='?destination=araku&days=3&travelers=2&budget='
+  for (const invalid of ['',criteria+'0',criteria+'19600&days=2',criteria+'19600&status=draft'])
+    assert.equal((await fetch(planner+invalid)).status,400)
+  assert.equal((await fetch(planner,{method:'POST'})).status,404)
+  if (!pool) assert.equal((await fetch(planner+criteria+'19600')).status,503)
+  await t.test('seeded public planner matches',{skip:process.env.RUN_DB_TESTS!=='1'},async()=>{
+    const exact=await (await fetch(planner+criteria+'19600')).json()
+    assert.equal(exact.mode,'local-rules')
+    assert.equal(exact.matches.length,1)
+    assert.equal(exact.matches[0].slug,'coffee-walk')
+    assert.equal(exact.matches[0].total,19600)
+    assert.deepEqual((await (await fetch(planner+criteria+'19599')).json()).matches,[])
+    assert.ok(pool)
+    const {rows}=await pool.query("SELECT date FROM public_departures WHERE slug='coffee-walk' AND remaining>=2 ORDER BY date LIMIT 1")
+    assert.ok(rows.length,'Seed upcoming demo departures on the disposable database')
+    const dated=await (await fetch(planner+criteria+'19600&date='+rows[0].date)).json()
+    assert.equal(dated.matches[0].slug,'coffee-walk')
+  })
   const services = base.replace('/packages','/services')
   await t.test('service filters require a single unit and bounded public inputs',async()=>{
     for (const invalid of ['?type=unknown','?budget=300','?type=hotels&budget=-1','?page=0','?limit=25',
@@ -123,4 +165,17 @@ test('read-only catalogue HTTP boundary',async t => {
     assert.equal(detail.pickup,'Alappuzha')
     assert.deepEqual(detail,all.items[0])
   })
+})
+
+test('planner rate limit rejects excess work before database access',async t=>{
+  const server=app.listen(0,'127.0.0.1')
+  t.after(()=>{server.close()})
+  await once(server,'listening')
+  const address=server.address()
+  assert.ok(address && typeof address!=='string')
+  const url='http://127.0.0.1:'+address.port+'/planner?days=invalid'
+  let response=await fetch(url)
+  for(let n=0;n<30 && response.status===400;n++) response=await fetch(url)
+  assert.equal(response.status,429)
+  assert.equal(response.headers.get('retry-after'),'60')
 })

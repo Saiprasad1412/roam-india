@@ -95,3 +95,6 @@ Account links to /notifications. Customer-only GET /api/auth/notifications accep
 
 ## Private review exercise
 Customer /reviews and support /workspace/support/reviews implemented locally. Pending PostgreSQL and authenticated browser verification. Never promote synthetic reviews into testimonials. Real reviews require independently verified completed supplier fulfilment, production moderation, privacy and retention controls, fraud and dispute policies and separate publication approval.
+
+## Trip planner preview
+Destinations links to /planner. Local rules only, with public package details, group cost rationale and optional fictional departure filtering. Pending restricted database and interactive browser checks. AI providers and training remain disabled. See ARCHITECTURE.md for consent, evaluation and spend gates.

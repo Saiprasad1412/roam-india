@@ -17,6 +17,12 @@ BEGIN
   IF EXISTS (SELECT FROM public_catalog WHERE slug='lake-cruise') THEN
     RAISE EXCEPTION 'Private package exposed';
   END IF;
+  -- Planner exact-day and inclusive per-person cap. A hidden bargain must not reappear.
+  UPDATE catalog_packages SET is_public=false,price_inr=1 WHERE slug='coffee-walk';
+  IF EXISTS(SELECT FROM public_catalog WHERE destination='araku' AND demo AND currency='INR'
+    AND days=3 AND price<=9800) OR EXISTS(SELECT FROM public_departures WHERE slug='coffee-walk')
+    THEN RAISE EXCEPTION 'Planner exposed a private package'; END IF;
+  UPDATE catalog_packages SET is_public=true,price_inr=9800 WHERE slug='coffee-walk';
   UPDATE catalog_destinations SET is_public=false WHERE slug='araku';
   IF EXISTS (SELECT FROM public_catalog WHERE destination='araku') THEN
     RAISE EXCEPTION 'Private destination exposed';

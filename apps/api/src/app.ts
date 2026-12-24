@@ -1,3 +1,4 @@
+import { planTrips } from './modules/planner.js'
 import { privateReviews } from './modules/privateReviews.js'
 import { accountSecurity } from './modules/accountSecurity.js'
 import { inbox } from './modules/inbox.js'
@@ -62,6 +63,7 @@ app.use(['/packages','/departures','/destinations','/services'],(_req,res,next)=
 })
 
 app.get('/departures/:slug',departures)
+app.get('/planner',planTrips)
 app.use('/packages',catalog)
 app.use('/destinations',destinations)
 app.use('/services',services)

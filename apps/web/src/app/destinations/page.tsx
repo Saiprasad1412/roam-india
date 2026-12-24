@@ -9,6 +9,7 @@ export default async function Destinations({searchParams}:{searchParams:Promise<
     <a className="text-brand underline" href="/">Home</a>
     <h1 className="my-5 text-4xl font-semibold">Explore destinations</h1>
     <p>Illustrative INR prices exclude taxes and travel to pickup. Availability is unconfirmed.</p>
+    <a className="mt-4 inline-block font-semibold text-brand underline" href="/planner">Plan by budget and trip length →</a>
     <DestinationGrid page={Number(page)} key={page}/>
     <section className="mt-10 border-t border-ink/15 pt-6">
       <h2 className="text-xl font-semibold">Explore local services</h2>
