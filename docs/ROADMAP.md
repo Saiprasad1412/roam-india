@@ -106,3 +106,8 @@ Added customer test intent history at /payments from Account and individual demo
 ## Navigation after 238a370
 
 See [customer checkpoint](CUSTOMER_CHECKPOINT.md) for the route map, local status, browser walkthrough and launch gates. Next verify the synthetic customer journey at phone and desktop widths.
+
+
+## Customer journey continuation — 31 December 2026
+
+The 24 December customer proxy and narrow/desktop interactive checkpoint is recorded in TESTING.md and CUSTOMER_JOURNEY.md. The local uncommitted wishlist spacing fix remains intact. Fixed the observed misleading pre-login empty-state messages in demo holds and private reviews; both collection screens now recognize loading, authentication redirect, unavailable and verified results, reject stale unauthorized rows and reload on persisted history restoration. An expired review mutation redirects to sign in. Targeted web tests and incremental typecheck passed; the local preview listeners were stopped at this checkpoint, so browser regression, positive eligible-review isolation and further responsive checks remain pending. Do not treat the prototype as production-ready. Keep integrations and live transactions disabled.

@@ -74,7 +74,7 @@ export function ReviewQueue() {
     finally { setBusy(false) }
   }
 
-  return <main className="mx-auto max-w-3xl px-5 py-10">
+  return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a href="/workspace/admin" className="text-brand underline">Administration workspace</a>
     <h1 className="my-5 text-3xl font-semibold">Demo partner applications</h1>
     <p>Local simulation only. No business approval, activation, contract, role change or notification.</p>

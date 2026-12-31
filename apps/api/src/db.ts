@@ -1,10 +1,20 @@
 import 'dotenv/config'
 import pg from 'pg'
 
-function connect(value?: string) {
+export function connect(value?: string, hosted = process.env.ROAM_HOSTED_DEMO==='1') {
   if (!value) return
   try {
     const url = new URL(value)
+    if (hosted) {
+      if (url.protocol!=='postgresql:' || !/^[a-z0-9.-]+\.neon\.tech$/.test(url.hostname) ||
+          url.pathname!=='/roam_india' || !url.username || !url.password || url.hash ||
+          (url.port && url.port!=='5432') || [...url.searchParams.keys()].some(k=>!['sslmode','channel_binding'].includes(k)) ||
+          url.searchParams.get('sslmode')!=='require') return
+      const cloud = new pg.Pool({host:url.hostname,port:5432,database:'roam_india',user:decodeURIComponent(url.username),
+        password:decodeURIComponent(url.password),ssl:{rejectUnauthorized:true},max:4,connectionTimeoutMillis:12000,statement_timeout:10000})
+      cloud.on('error',()=>console.error('Database connection lost'))
+      return cloud
+    }
     if (url.protocol !== 'postgresql:' || url.hostname !== '127.0.0.1' ||
         url.search || url.hash || !url.username || !url.password || url.pathname !== '/travel_local') return
     const pool = new pg.Pool({

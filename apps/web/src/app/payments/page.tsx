@@ -48,7 +48,7 @@ export default function Payments() {
 
   return <>
     <Header/>
-    <main className="mx-auto max-w-3xl space-y-5 px-5 py-10">
+    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl space-y-5 px-5 py-10">
       <nav className="flex flex-wrap gap-4 underline" aria-label="Account links">
         <a href="/account">Account</a><a href="/bookings">Demo bookings</a>
         {filtered && <a href="/payments">All test records</a>}

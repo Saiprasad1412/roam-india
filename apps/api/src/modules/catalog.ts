@@ -6,37 +6,39 @@ const orders = new Map([
   ['', 'position_no'], ['low','price'], ['high','price DESC'], ['short','days'], ['long','days DESC'],
 ])
 const validSlug = (s:string)=>s.length<=80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)
-const keys = ['destination','q','region','days','budget','sort','page','limit']
+const keys = ['destination','q','region','days','budget','sort','page','limit','view']
 const integer = (value:string, max:number) => /^[1-9]\d{0,8}$/.test(value) && Number(value)<=max
 
 export function parseQuery(input:Record<string,unknown>) {
   if (Object.entries(input).some(([key,value]) => !keys.includes(key) || typeof value !== 'string')) return
-  const {destination='',q='',region='',days='',budget='',sort='',page='1',limit='6'} = input as Record<string,string>
+  const {destination='',q='',region='',days='',budget='',sort='',page='1',limit='6',view=''} = input as Record<string,string>
   const order = orders.get(sort)
-  if ((destination && !validSlug(destination)) || !order || q.length>100 || /[\u0000-\u001f]/.test(q) ||
-      !['','Kerala','Andhra Pradesh','Telangana'].includes(region) ||
+  if (!['','cards','compare'].includes(view) || (destination && !validSlug(destination)) || !order || q.length>100 || /[\u0000-\u001f]/.test(q) ||
+      !['','Kerala','Andhra Pradesh','Telangana','Karnataka','Tamil Nadu'].includes(region) ||
       (days && !integer(days,365)) || (budget && !integer(budget,999999999)) ||
       !integer(page,10000) || !integer(limit,24)) return
   return {destination,words:q.trim().split(/\s+/).filter(Boolean), region, days:Number(days)||null,
-    budget:Number(budget)||null, order, page:Number(page), limit:Number(limit)}
+    budget:Number(budget)||null, order, page:Number(page), limit:Number(limit),view}
 }
 
-const fields = 'id,slug,region,destination,place,title,days,price,currency,demo,operator_name,pickup,includes,exclusions,stay,meals,transport,guide'
+const fields = 'id,slug,region,destination,place,title,days,price,currency,demo,operator_name,pickup,includes,exclusions,stay,meals,transport,guide,route_stops,end_city,itinerary,price_basis,tiers,image_key'
 
 export function listing(input:Record<string,unknown>) {
   const query = parseQuery(input)
   if (!query) return
-  const {words,region,days,budget,order,page,limit} = query
+  const {words,region,days,budget,order,page,limit,view} = query
+  // Card requests omit large itinerary/tier payloads. Comparison retains route/offer facts but omits detailed plan internals.
+  const projection=view==='cards'?fields.split(',').filter(f=>f!=='itinerary'&&f!=='tiers').join(','):view==='compare'?fields.split(',').filter(f=>f!=='tiers').join(',')+",coalesce((SELECT jsonb_object_agg(name,offer-'plan_details') FROM jsonb_each(coalesce(tiers,'{}'::jsonb)) AS t(name,offer)),'{}'::jsonb) AS tiers":fields
   // Only fixed SQL fragments from orders enter the statement.
   const text = `WITH filtered AS (
     SELECT * FROM public_catalog c WHERE ($1='' OR region=$1) AND ($7='' OR destination=$7)
       AND ($2::int IS NULL OR days=$2) AND ($3::int IS NULL OR price<=$3)
       AND NOT EXISTS (
         SELECT FROM unnest($4::text[]) AS w(term)
-        WHERE strpos(lower(concat_ws(' ',region,place,aliases,title,pickup)),lower(w.term))=0
+        WHERE strpos(lower(concat_ws(' ',region,place,aliases,title,pickup,end_city,array_to_string(route_stops,' '))),lower(w.term))=0
       )
   ), slice AS (
-    SELECT ${fields},position_no FROM filtered ORDER BY ${order},slug LIMIT $5 OFFSET $6
+    SELECT ${projection},position_no FROM filtered ORDER BY ${order},slug LIMIT $5 OFFSET $6
   )
   SELECT (SELECT count(*)::int FROM filtered) AS total,
     coalesce(jsonb_agg(to_jsonb(slice)-'position_no' ORDER BY ${order},slug),'[]'::jsonb) AS items

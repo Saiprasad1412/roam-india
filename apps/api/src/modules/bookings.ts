@@ -15,7 +15,7 @@ export function parseBooking(body:unknown) {
   }
 }
 
-const fields = `draft,revision,title,pickup,to_char(start_date,'YYYY-MM-DD') AS date,travelers,price`
+const fields = `draft,revision,tier,tier_snapshot,title,pickup,to_char(start_date,'YYYY-MM-DD') AS date,travelers,price`
 const snapshot = `id,${fields},total::float8 AS total,currency,status,created_at,cancelled_at`
 
 // The shared auth transaction locks the customer row across sessions before this runs.
@@ -57,8 +57,8 @@ export async function bookings(db:PoolClient,user:string,read:boolean,query:Reco
 
   // Recheck publication, date, price and reviewed revision in the insert statement.
   const created = await db.query<DemoBooking>(`INSERT INTO demo_bookings
-    (user_id,request_key,draft,revision,slug,title,pickup,start_date,travelers,price)
-    SELECT user_id,$2,draft,revision,slug,title,pickup,start_date,travelers,price
+    (user_id,request_key,draft,revision,slug,title,pickup,start_date,travelers,price,tier,tier_snapshot)
+    SELECT user_id,$2,draft,revision,slug,title,pickup,start_date,travelers,price,tier,tier_snapshot
     FROM demo_checkout WHERE user_id=$1 AND draft=$3 AND revision=$4
     RETURNING ${snapshot}`,[user,key,draft,revision])
   if (!created.rowCount) return {status:409}

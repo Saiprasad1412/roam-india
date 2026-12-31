@@ -65,7 +65,7 @@ export function DemoFulfilment() {
     return ()=>active.current?.abort()
   },[])
 
-  return <main className="mx-auto max-w-3xl px-5 py-10">
+  return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a className="text-brand underline" href="/workspace/ops">Operations workspace</a>
     <h1 className="my-5 text-3xl font-semibold">Demo fulfilment checklist</h1>
     <p>Local simulation only. No supplier is contacted or confirmed. These checks do not reserve or allocate anything.</p>

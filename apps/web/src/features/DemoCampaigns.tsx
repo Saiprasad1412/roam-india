@@ -45,10 +45,10 @@ export function DemoCampaigns() {
     return ()=>controller.abort()
   },[])
 
-  return <main className="mx-auto max-w-3xl px-5 py-10 text-ink">
+  return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10 text-ink">
     <a href="/workspace/marketing" className="text-brand underline">Marketing workspace</a>
     <h1 className="my-4 text-3xl font-semibold">Private demo campaigns</h1>
-    <p>Local planning only. Dates and channels are notes. Nothing is scheduled, sent, published or shared for review.</p>
+    <p>Travel planning only. Dates and channels are notes. Nothing is scheduled, sent, published or shared for review.</p>
     {busy && <p role="status">Updating drafts…</p>}
     {error && <p role="alert" className="my-4">{error}</p>}
     {selected!==undefined ? <form className="my-6" onSubmit={event=>{

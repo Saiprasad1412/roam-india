@@ -4,7 +4,8 @@ import { privateReviews } from './modules/privateReviews.js'
 import { accountSecurity } from './modules/accountSecurity.js'
 import { inbox } from './modules/inbox.js'
 import { testReview } from './modules/testReview.js'
-import { holds, departures } from './modules/holds.js'
+import { adminCatalog } from './modules/adminCatalog.js'
+import { holds, departures, groupDepartures, groupDepartureDetail, groupReservations } from './modules/holds.js'
 import { provider as testGateway, prepare, capture } from './modules/payments.js'
 import { services } from './modules/services.js'
 import { campaigns } from './modules/campaigns.js'
@@ -32,8 +33,9 @@ export const app = express()
 app.disable('x-powered-by')
 app.enable('strict routing')
 app.enable('case sensitive routing')
-const origin = process.env.WEB_ORIGIN || 'http://localhost:3000'
-if (!/^https?:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/.test(origin)) throw new Error('Expected loopback WEB_ORIGIN')
+const hosted = process.env.ROAM_HOSTED_DEMO==='1'
+const origin = hosted ? process.env.RENDER_EXTERNAL_URL || process.env.WEB_ORIGIN || '' : process.env.WEB_ORIGIN || 'http://localhost:3000'
+if (hosted ? !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(origin) : !/^https?:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/.test(origin)) throw new Error('Unexpected web origin')
 const secure = origin.startsWith('https:')
 const cookie = secure ? '__Host-travel_sid' : 'travel_local_sid'
 const options = { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' }
@@ -58,12 +60,14 @@ app.use((req,res,next)=>{
   if (query.split('&').length>32 || /%(?![a-f0-9]{2})|%00/i.test(query)) {res.sendStatus(400);return}
   next()
 })
-app.use(['/packages','/departures','/destinations','/services'],(_req,res,next)=>{
+app.use(['/packages','/departures','/group-departures','/destinations','/services'],(_req,res,next)=>{
   if (!discovery()) {res.set('Retry-After','60').sendStatus(429);return}
   next()
 })
 
 app.get('/departures/:slug',departures)
+app.get('/group-departures',groupDepartures)
+app.get('/group-departures/:id',groupDepartureDetail)
 app.get('/planner',planTrips)
 app.use('/packages',catalog)
 app.use('/destinations',destinations)
@@ -71,7 +75,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='024_payment_history.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='032_comfort_luxury_pickup.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -120,7 +124,7 @@ async function issue(db: PoolClient, req: Request, id:string, token:string, acti
   await db.query('INSERT INTO audit_events(actor_id,action) VALUES ($1,$2)', [id,action])
 }
 
-const provider = google(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, origin)
+const provider = hosted ? undefined : google(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, origin)
 const attempts = provider && flow(provider)
 const googleLimit = limiter()
 const bindingCookie = 'travel_google_state'
@@ -208,7 +212,7 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/group-reservations','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/workspace/admin/catalog','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
   const moderation = req.path==='/auth/workspace/support/reviews'
   const feedback = req.path==='/auth/reviews'
@@ -219,6 +223,7 @@ app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/au
   const finance = req.path === '/auth/workspace/finance/demo-report'
   const proposing = req.path === '/auth/workspace/partner/packages'
   const reviews = req.path === '/auth/workspace/partner-applications'
+    const catalogueAdmin=req.path==='/auth/workspace/admin/catalog'
   const applying = req.path === '/auth/partner-application'
   const workspace = req.path === '/auth/workspace'
   const tickets = req.path === '/auth/support'
@@ -227,10 +232,11 @@ app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/au
   const history = req.path==='/auth/payments'
   const notices = req.path==='/auth/notifications'
   const holding = req.path === '/auth/holds'
+    const group = req.path === '/auth/group-reservations'
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = history || finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || sandbox || tickets || applying || reviews || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
+  const read = history || finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || group || sandbox || tickets || applying || reviews || catalogueAdmin || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -248,7 +254,8 @@ app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/au
     if (ops) return fulfilment(db,user,hash,read,req.query,req.body)
     if (exceptions || cancellation) return testReview(db,user,hash,exceptions,read,req.query,req.body)
     if (finance) return financeReport(db,user,hash,req.query)
-    if (proposing) return proposals(db,user,hash,read,req.query,req.body)
+    if(catalogueAdmin)return adminCatalog(db,user,hash,read,req.query,req.body)
+      if (proposing) return proposals(db,user,hash,read,req.query,req.body)
     if (reviews) return reviewQueue(db,user,hash,read,req.query,req.body)
     if (workspace) {
       const role:unknown = user.role
@@ -269,7 +276,8 @@ app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/au
     if (tickets) return support(db,user.id,read,req.query,req.body)
     if (history) return paymentHistory(db,user.id,hash,req.query)
     if (notices) return inbox(db,user.id,hash,read,req.query,req.body)
-    if (holding) return holds(db,user.id,hash,read,req.query,req.body)
+    if(group) return groupReservations(db,user.id,hash,read,req.query,req.body)
+      if (holding) return holds(db,user.id,hash,read,req.query,req.body)
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)
     if (planning) return trips(db,user.id,read,req.query,req.body)
     if (saved) return wishlist(db,user.id,read,req.body)

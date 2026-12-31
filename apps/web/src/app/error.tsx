@@ -1,0 +1,3 @@
+'use client'
+import {Header} from '@/components/Header'
+export default function ErrorPage({reset}:{error:Error & {digest?:string};reset:()=>void}){return <><Header/><main id="main-content" tabIndex={-1} className="ri-app-message"><p className="ri-eyebrow">Something went wrong</p><h1>We couldn’t load this journey.</h1><p>Try again. Your account records have not been changed by this page error.</p><button className="ri-btn ri-btn-primary" onClick={reset}>Retry page</button><a className="ri-btn ri-btn-outline" href="/">Back to home</a><a className="text-brand underline block mt-4" href="/help">Help center</a></main></>}

@@ -1,0 +1,37 @@
+.ri-journey{padding:25px}
+.ri-journey-heading{display:flex;justify-content:space-between;align-items:start;gap:16px;flex-wrap:wrap}
+.ri-journey-heading h2{font:400 clamp(1.9rem,3vw,2.65rem)/1.08 Georgia,serif!important;letter-spacing:-.045em;color:#173b32;margin:8px 0 10px}
+.ri-journey-heading p:not(.ri-eyebrow){font-size:14px;color:#536660;max-width:490px}
+.ri-journey-tier{background:#e8f0e5;color:#165b4f;border-radius:8px;padding:8px 11px;font-size:11px;font-weight:700;white-space:nowrap}
+.ri-journey-tabs{display:flex;gap:8px;overflow:auto;scrollbar-width:thin;scrollbar-color:#b9c9b9 transparent;padding:5px 3px 12px;margin:20px 0 8px}
+.ri-journey-tabs button{flex:1 0 120px;min-width:120px;max-width:210px;text-align:left;border:1px solid #dde5d8;background:#f7f8f2;border-radius:10px;padding:12px;min-height:76px}
+.ri-journey-tabs button span{display:block;font-size:10px;letter-spacing:.08em;color:#63766c;font-weight:700}
+.ri-journey-tabs button strong{display:block;color:#193e34;line-height:1.22;font-size:13px;margin-top:6px}
+.ri-journey-tabs button[aria-selected=true]{background:#173e34;border-color:#173e34}.ri-journey-tabs button[aria-selected=true] span{color:#d9c394}.ri-journey-tabs button[aria-selected=true] strong{color:#fff}
+.ri-journey-day{border:1px solid #dce5d6;border-radius:13px;padding:20px;animation:journey-in .22s ease-out}
+@keyframes journey-in{from{opacity:.7;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.ri-journey-day-heading{display:flex;align-items:center;gap:13px;flex-wrap:wrap;padding-bottom:16px;border-bottom:1px solid #e2e7dd}
+.ri-day-number{font:400 32px/1 Georgia,serif;color:#165b4f;width:46px;height:46px;display:grid;place-items:center;background:#e7efe2;border-radius:12px}
+.ri-journey-day-heading h3{font-size:21px;line-height:1.15;color:#173b32;font-weight:700;margin-top:4px}
+.ri-day-location{font-size:12px;color:#536660;margin-left:auto;max-width:100%}
+.ri-journey-visited{margin:16px 0}.ri-journey-visited>h4{font-size:13px;color:#536660;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.ri-journey-experiences{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ri-journey-photo-card{border:1px solid #dce5d6;overflow:hidden;border-radius:12px;background:#fbfcf9;min-width:0}
+.ri-journey-photo-card>div{position:relative;aspect-ratio:1.65;overflow:hidden}
+.ri-journey-photo-card img{height:100%;width:100%;object-fit:cover;display:block}
+.ri-journey-photo-card>div span{position:absolute;bottom:0;left:0;right:0;padding:6px 8px;background:#17332bdf;color:white;font-size:10px;line-height:1.25}
+.ri-journey-photo-card h4{font-size:15px;font-weight:700;margin:10px 12px 5px;color:#173b32}.ri-journey-photo-card p{font-size:12px;color:#536660;line-height:1.5;margin:0 12px 12px}
+.ri-journey-step{grid-column:1/-1;display:flex;align-items:start;gap:11px;border-left:2px solid #b4c8b3;padding:7px 10px;background:#f6f8f1;border-radius:0 8px 8px 0}
+.ri-journey-step span{width:29px;height:29px;flex-shrink:0;display:grid;place-items:center;line-height:1;background:#e4ede0;color:#165b4f;border-radius:50%}.ri-journey-step strong{font-size:14px;color:#173b32;font-weight:650}.ri-journey-step p{font-size:12px;color:#536660;line-height:1.5;margin-top:3px}
+.ri-day-essentials{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:17px 0}
+.ri-day-essentials>div{display:flex;gap:10px;align-items:start;border:1px solid #e0e6db;border-radius:10px;background:#fbfcf8;padding:12px;min-width:0}
+.ri-day-essentials>div>span{font-size:22px;color:#165b4f;line-height:1}
+.ri-day-essentials strong{font-size:13px;font-weight:700;color:#173b32}.ri-day-essentials p{font-size:12px;line-height:1.45;color:#536660;margin-top:5px}
+.ri-journey-expand{width:100%;display:flex;justify-content:space-between;gap:10px;align-items:center;text-align:left;padding:12px;border:1px solid #d9e4d6;border-radius:8px;color:#165b4f;font-size:13px;font-weight:650}
+.ri-journey-expand span:last-child{font-size:21px}
+.ri-journey-logistics{background:#edf3e9;border-radius:10px;padding:14px;margin:10px 0;display:grid;gap:13px}.ri-journey-logistics strong{font-size:13px;color:#173b32}.ri-journey-logistics p{font-size:13px;color:#536660;line-height:1.5;margin-top:4px}
+.ri-journey-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:20px}.ri-journey-controls button{min-height:41px;font-size:12px;padding-inline:12px}.ri-journey-controls>span{font-size:12px;color:#536660}
+.ri-journey-note{font-size:12px;color:#536660;margin-top:15px;line-height:1.5}
+@media(max-width:640px){.ri-journey{padding:16px}.ri-journey-day{padding:14px}.ri-journey-tabs button{flex-basis:114px;min-width:114px;padding:10px}.ri-journey-experiences,.ri-day-essentials{grid-template-columns:1fr}.ri-journey-day-heading{gap:10px}.ri-day-number{width:37px;height:37px;font-size:27px}.ri-journey-day-heading h3{font-size:18px}.ri-day-location{margin-left:47px}.ri-journey-controls button{padding-inline:8px;min-width:0}.ri-journey-controls>span{white-space:nowrap}}
+@media(prefers-reduced-motion:reduce){.ri-journey-day{animation:none}}
+.ri-journey,.ri-journey-day,.ri-journey-tabs,.ri-journey-experiences{min-width:0;max-width:100%}.ri-journey-tabs{overflow-x:auto;overscroll-behavior-x:contain}.ri-journey-photo-card{min-width:0}.ri-journey-day-heading>div{min-width:0}.ri-journey-day-heading h3,.ri-day-location{overflow-wrap:anywhere}

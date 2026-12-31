@@ -17,7 +17,7 @@ function login() {
 
 function Summary({item}:{item:Preview}) {
   return <>
-    <h2 className="text-xl font-semibold">{item.title}</h2>
+    <h2 className="text-xl font-semibold">{item.title}</h2>{item.tier&&<p className="ri-eyebrow mt-2">{item.tier} tier</p>}{item.tier_snapshot&&<dl className="my-3 grid gap-2 text-sm">{([["Stay",item.tier_snapshot.stay],["Meals",item.tier_snapshot.meals],["Transport",item.tier_snapshot.transport],["Activities",item.tier_snapshot.activities],["Day pacing",item.tier_snapshot.pace]]).map(([k,v])=>v&&<div key={k}><dt className="font-semibold">{k}</dt><dd>{v}</dd></div>)}</dl>}
     <p className="mt-2">{item.date} IST · Pickup in {item.pickup}</p>
     <p className="my-3 font-semibold">{money(item.price)} × {item.travelers} travelers = {money(item.total)} INR</p>
     <p className="text-sm text-muted">Demo package price only. Excludes taxes, travel to pickup, extras and preference changes. No quote or availability check.</p>
@@ -109,7 +109,7 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
 
   return <>
     <Header/>
-    <main className="mx-auto max-w-3xl px-5 py-10">
+    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
         <a href="/account">Account</a><a href="/trips">My trips</a><a href="/bookings">Demo bookings</a><a href="/reviews">Private demo reviews</a>
       </nav>

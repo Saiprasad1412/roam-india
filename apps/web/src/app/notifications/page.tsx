@@ -1,4 +1,5 @@
 'use client'
+import { Header } from '@/components/Header'
 
 import { useEffect, useState } from 'react'
 import type { Inbox, Notice } from '../../../../../contracts/inbox'
@@ -53,7 +54,7 @@ export default function Notifications() {
       setError('Could not confirm read status. Refresh and try again.')
     }
   }
-  return <main className="mx-auto max-w-3xl px-5 py-10">
+  return <><Header/><main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a href="/account" className={link}>Account</a>
     <h1 className="my-4 text-3xl font-semibold">Notifications</h1>
     <p>Local simulations only. No real reservation, charge or refund. No messages leave this app.</p>
@@ -77,5 +78,5 @@ export default function Notifications() {
         {page.more && <button disabled={busy} className={link} onClick={()=>setHistory([...history,page.items[page.items.length-1].id])}>Older</button>}
       </nav>
     </>}
-  </main>
+  </main></>
 }

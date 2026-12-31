@@ -8,3 +8,19 @@ dist/
 *.log
 .editor/
 *.tsbuildinfo
+
+# Separate local production QA build, never conflicts with live dev preview
+.next-qa/
+
+# Stable review builds are separate from the currently served production version
+.next-review/
+
+# Never commit local secrets, DB archives or key files
+*.dump
+*.backup
+*.pem
+*.key
+*.pfx
+*.p12
+client_secret*.json
+.next-release/

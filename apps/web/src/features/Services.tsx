@@ -1,25 +1,90 @@
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
+import {travelImageSources} from '@/lib/travelImageSources'
 import { money } from './tours'
 import type { Kind, Service, ServicePage } from '../../../../contracts/services'
+import styles from './ServicesEditorial.module.css'
 
-const titles = {hotels:'Hotels',restaurants:'Restaurants',transport:'Transport',guides:'Local guides'}
-const units = {hotels:'room per night',restaurants:'meal per person',transport:'transfer per vehicle',guides:'guide per session'}
-const link = 'font-semibold text-brand underline underline-offset-4'
-const field = 'mt-1 block w-full rounded-lg border border-ink/20 bg-white p-3'
-const notice = 'Fictional listings only. Illustrative prices exclude taxes. No live availability or reservations.'
+const categories = {
+  hotels:{title:'Hotels & stays',short:'Stays',unit:'room per night',description:'Make time to rest, from arrival to your next adventure.',photo:'room-example-comfort',caption:'Illustrative room, not a listed property.',verb:'Browse stays'},
+  restaurants:{title:'Restaurants & dining',short:'Dining',unit:'meal per person',description:'Discover local dining options and plan meals along the way.',photo:'hyderabad',caption:'Hyderabad destination photograph.',verb:'Explore dining'},
+  transport:{title:'Local transport',short:'Transport',unit:'transfer per vehicle',description:'Plan the small journeys that make your whole trip work.',photo:'araku-mist',caption:'Araku Valley area photograph.',verb:'Find transport'},
+  guides:{title:'Local guides',short:'Guides',unit:'guide per session',description:'See a destination through stories, walks and local perspectives.',photo:'kerala',caption:'Alappuzha area photograph.',verb:'Explore guides'},
+} as const
+const kinds = Object.keys(categories) as Kind[]
+const destinationImages:Record<string,string>={alappuzha:'kerala',araku:'araku-mist',hyderabad:'hyderabad',gokarna:'murudeshwar',mysuru:'mysuru',warangal:'warangal',vizag:'vizag',munnar:'munnar',madurai:'madurai',rameswaram:'rameswaram'}
+const notice = 'Illustrative prices exclude taxes. Fictional listings for planning only; no live availability or reservations.'
 export type BrowseProps = {searchParams:Promise<Record<string,string|string[]|undefined>>}
 
 async function read<T>(path:string):Promise<T|null> {
-  const response = await fetch('http://127.0.0.1:4000/services'+path,
-    {cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null)
+  const response = await fetch('http://127.0.0.1:4000/services'+path,{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null)
   if (response?.status===404) notFound()
   if (!response?.ok) return null
-  return response.json()
+  try { return await response.json() as T } catch { return null }
 }
-
+function Icon({kind}:{kind:Kind|'all'|'pin'|'arrow'|'check'|'cross'|'info'}) {
+  const paths:Record<typeof kind,string> = {
+    hotels:'M3 18v-8m0 4h18m0 4v-5a2 2 0 0 0-2-2h-7v3M3 11V7m2 4h5V8H5z',
+    restaurants:'M5 3v7m3-7v7m3-7v7m-3 0v11M16 3v9h4m0-9v18',
+    transport:'M5 17h14M5 17v2m14-2v2M3 17v-5l2-5h14l2 5v5M3 12h18m-15 2h2m8 0h2',
+    guides:'M12 3a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 6l-2 4 4 2-2-6zM5 21l3-4m8 0 3 4',
+    all:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 0h7v7h-7z',
+    pin:'M12 21s7-5.3 7-11a7 7 0 1 0-14 0c0 5.7 7 11 7 11zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+    arrow:'M5 12h14m-6-6 6 6-6 6',check:'m5 12 4 4L19 6',cross:'m6 6 12 12M18 6 6 18',
+    info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v1'
+  }
+  return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg>
+}
+function Photo({file,caption,priority=false}:{file?:string,caption:string,priority?:boolean}) {
+  return <figure className={styles.photo}>{file&&<img {...travelImageSources(file)} sizes={priority?'(max-width:760px) 100vw, 55vw':'(max-width:640px) 92vw, 33vw'} decoding={priority?'sync':'async'} alt="" loading={priority?'eager':'lazy'} fetchPriority={priority?'high':'auto'} />}<figcaption>{caption}</figcaption></figure>
+}
 function Price({item}:{item:Service}) {
-  return <p className="my-3 font-semibold">{money(item.price)} per {item.unit}</p>
+  return <div className={styles.price}><span>Indicative rate</span><strong>{money(item.price)}</strong><small>per {item.unit}</small></div>
+}
+function ServiceCard({item}:{item:Service}) {
+  return <li className={styles.card}>
+    <a className={styles.cardImageLink} href={'/services/'+item.slug} aria-label={'View '+item.label}>
+      <Photo file={destinationImages[item.destination]} caption={item.place+' · area image'}/>
+      <span className={styles.categoryPill}><Icon kind={item.kind}/>{categories[item.kind].short}</span>
+    </a>
+    <div className={styles.cardBody}>
+      <p className={styles.location}><Icon kind="pin"/>{item.locality}, {item.place}</p>
+      <h3><a href={'/services/'+item.slug}>{item.label}</a></h3>
+      <p className={styles.summary}>{item.summary}</p>
+      <div className={styles.cardFooter}><Price item={item}/><a className={styles.detailLink} href={'/services/'+item.slug} aria-label={'View details for '+item.label}>Details <Icon kind="arrow"/></a></div>
+    </div>
+  </li>
+}
+function CategoryTiles({destination}:{destination:string}) {
+  return <nav aria-label="Service categories" className={styles.categoryGrid}>
+    {kinds.map(kind=><a key={kind} href={'/'+kind+(destination?'?destination='+encodeURIComponent(destination):'')} className={styles.categoryTile}>
+      <div className={styles.categoryIcon}><Icon kind={kind}/></div>
+      <div><h2>{categories[kind].title}</h2><p>{categories[kind].description}</p></div>
+      <span className={styles.arrowCircle}><Icon kind="arrow"/></span>
+    </a>)}
+  </nav>
+}
+function CategoryTabs({active,destination}:{active?:Kind,destination:string}) {
+  return <nav aria-label="Service categories" className={styles.tabs}>
+    {(['services',...kinds] as const).map(key=><a key={key} aria-current={key===(active??'services')?'page':undefined}
+      href={'/'+key+(destination?'?destination='+encodeURIComponent(destination):'')}><Icon kind={key==='services'?'all':key}/>{key==='services'?'All services':categories[key].short}</a>)}
+  </nav>
+}
+function Hero({kind,destination}:{kind?:Kind,destination:string}) {
+  const category=kind?categories[kind]:null
+  return <section className={styles.hero} aria-labelledby="service-heading">
+    <div className={styles.heroCopy}>
+      <a className={styles.breadcrumb} href={kind?'/services':'/'}>{kind?'Local services':'Home'} <span aria-hidden="true">/</span> {kind?category?.short:'Local services'}</a>
+      <p className={styles.eyebrow}>{kind?'Your journey, your choices':'Beyond the itinerary'}</p>
+      <h1 id="service-heading">{category?category.title:<>Make every mile<br/> yours.</>}</h1>
+      <p>{category?category.description:'Find the places to stay, eat, get around and explore. Build the details that make a trip feel like your own.'}</p>
+      <div className={styles.heroActions}><a className={styles.primary} href="#service-results">Explore {kind?category?.short.toLowerCase():'services'} <Icon kind="arrow"/></a><a className={styles.heroSecondary} href="/customize">Build your own trip <Icon kind="arrow"/></a></div>
+    </div>
+    <div className={styles.heroMedia}>
+      <Photo file={category?.photo??destinationImages[destination]??'kerala-hero'} caption={category?.caption??(destinationImages[destination]?'Destination area photograph.':'Alappuzha backwaters · destination photograph.')} priority/>
+      {!kind&&<div className={styles.heroInset}><Photo file="room-example-comfort" caption="Representative room; not a property listing."/></div>}
+    </div>
+  </section>
 }
 
 export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
@@ -32,62 +97,76 @@ export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
     if (value) query.set(key,value)
   }
   if (kind) query.set('type',kind)
-  const href = (page:number)=>base+'?'+new URLSearchParams({...Object.fromEntries(query),page:String(page)})
+  else query.delete('budget') // unlike the category pages, rates have different units
+  query.set('limit','12')
+  const pageQuery = new URLSearchParams(query);pageQuery.delete('type');pageQuery.delete('limit')
+  const href = (page:number)=>base+'?'+new URLSearchParams({...Object.fromEntries(pageQuery),page:String(page)})
   const data = await read<ServicePage>('?'+query)
   const destination = query.get('destination') ?? ''
-  return <><Header/><main className="mx-auto max-w-6xl px-5 py-10">
-    <a className={link} href="/destinations">Destinations</a>
-    <h1 className="my-4 text-4xl font-semibold">{kind?titles[kind]:'Local services'}</h1>
-    <p>{notice}</p>
-    <nav aria-label="Service categories" className="my-6 flex flex-wrap gap-5">
-      {['services',...Object.keys(titles)].map(key=><a key={key} className={link}
-        aria-current={base==='/'+key?'page':undefined}
-        href={'/'+key+(destination?'?destination='+encodeURIComponent(destination):'')}>
-        {key==='services'?'All services':titles[key as Kind]}</a>)}
-    </nav>
-    {!data ? <p role="alert">Cannot load services. <a className={link} href={base+'?'+query}>Retry</a> or <a className={link} href={base}>reset filters</a></p> : <>
-      <form action={base} role="search" className="flex flex-wrap items-end gap-4 border-y border-ink/15 py-5">
-        <label className="min-w-0 grow">Search services<input name="q" type="search" maxLength={100} className={field} defaultValue={query.get('q') ?? ''}/></label>
-        <label>Destination<select className={field} name="destination" defaultValue={destination}>
-          <option value="">All destinations</option>
-          {destination && !data.destinations.some(d=>d.destination===destination) && <option value={destination}>Unavailable destination</option>}
-          {data.destinations.map(d=><option key={d.destination} value={d.destination}>{d.place}</option>)}
-        </select></label>
-        {kind && <label>Max INR per {units[kind]}<input name="budget" type="number" min="1" max="2147483647" className={field} defaultValue={query.get('budget') ?? ''}/></label>}
-        <button className="rounded-lg bg-brand px-6 py-3 font-semibold text-white">Apply</button>
-        <a className={link+' py-3'} href={base}>Clear</a>
-      </form>
-      {!kind && <p className="mt-4 text-muted">Choose a category to filter by budget within one pricing unit.</p>}
-      {!data.items.length && <p className="my-6">No matching services on this page.</p>}
-      <ul className="my-6 grid gap-5 md:grid-cols-2">
-        {data.items.map(item=><li key={item.slug} className="rounded-xl border border-ink/15 bg-white p-6">
-          <p className="text-sm text-muted">{titles[item.kind]} · {item.place}</p>
-          <h2 className="my-2 text-xl font-semibold"><a className={link} href={'/services/'+item.slug}>{item.label}</a></h2>
-          <p>{item.summary}</p><Price item={item}/>
-        </li>)}
-      </ul>
-      <nav aria-label="Results pages" className="flex gap-5">
-        {data.page>1 && <a className={link} href={href(data.page-1)}>Previous</a>}
-        {data.more && data.page<10000 && <a className={link} href={href(data.page+1)}>Next</a>}
-      </nav>
-    </>}
+  const filtered=Boolean(destination||query.get('q')||query.get('budget'))
+  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
+    <Hero kind={kind} destination={destination}/>
+    {!kind ? <CategoryTiles destination={destination}/> : <CategoryTabs active={kind} destination={destination}/>}
+    <section id="service-results" className={styles.results} aria-labelledby="service-results-heading">
+      <header className={styles.sectionHeader}>
+        <div><p className={styles.eyebrowLight}>{kind?'Discover your options':'A little more local'}</p><h2 id="service-results-heading">{kind?categories[kind].title:'Explore local services'}</h2><p>Choose a destination and find ideas for your trip.</p></div>
+        <div className={styles.notice}><Icon kind="info"/> Planning preview · fictional catalogue</div>
+      </header>
+      {!data ? <div className={styles.empty} role="alert"><h3>Services are unavailable right now.</h3><p>The catalogue couldn&apos;t load. Retry your search or reset filters.</p><a className={styles.primary} href={base+(pageQuery.size?'?'+pageQuery:'')}>Try again</a><a className={styles.secondary} href={base}>Reset filters</a></div> : <>
+        <form action={base} role="search" className={styles.search}>
+          <label><span>What are you looking for?</span><input name="q" type="search" placeholder="Search by service or locality" maxLength={100} defaultValue={query.get('q') ?? ''}/></label>
+          <label><span>Destination</span><select name="destination" defaultValue={destination}>
+            <option value="">All destinations</option>
+            {destination && !data.destinations.some(d=>d.destination===destination) && <option value={destination}>Unavailable destination</option>}
+            {data.destinations.map(d=><option key={d.destination} value={d.destination}>{d.place}</option>)}
+          </select></label>
+          {kind && <label><span>Max INR / {categories[kind].unit}</span><input name="budget" type="number" min="1" max="2147483647" placeholder="Any budget" defaultValue={query.get('budget') ?? ''}/></label>}
+          <button className={styles.primary}>Find services <Icon kind="arrow"/></button>
+          {filtered&&<a className={styles.clear} href={base}>Clear</a>}
+        </form>
+        <div className={styles.resultMeta}><strong>{data.items.length ? 'Showing '+data.items.length+' '+(data.items.length===1?'service':'services') : 'No services found'}{data.page>1?' · page '+data.page:''}</strong><span>{notice}</span></div>
+        {!kind && <p className={styles.unitNote}>Want to search within a budget? Choose a category first, since rooms, meals, transfers and guides have different pricing units.</p>}
+        {!data.items.length ? <div className={styles.empty}><span className={styles.emptyIcon}><Icon kind="pin"/></span><h3>No matching services.</h3><p>Try another destination, a broader search{kind?' or a higher budget':''}. You can also build a custom itinerary.</p><a className={styles.primary} href={base}>Show all {kind?categories[kind].short.toLowerCase():'services'}</a><a className={styles.secondary} href="/customize">Customize a trip</a></div> : <>
+          {!kind? kinds.filter(k=>data.items.some(item=>item.kind===k)).map(k=><section key={k} className={styles.collection} aria-labelledby={'collection-'+k}>
+            <div className={styles.collectionHeading}><h3 id={'collection-'+k}><Icon kind={k}/>{categories[k].title}</h3><a href={'/'+k+(destination?'?destination='+encodeURIComponent(destination):'')}>{categories[k].verb} <Icon kind="arrow"/></a></div>
+            <ul className={styles.grid}>{data.items.filter(item=>item.kind===k).map(item=><ServiceCard key={item.slug} item={item}/>)}</ul>
+          </section>) : <ul className={styles.grid}>{data.items.map(item=><ServiceCard key={item.slug} item={item}/>)}</ul>}
+          {(data.page>1||data.more)&&<nav aria-label="Results pages" className={styles.pagination}>
+            {data.page>1 && <a className={styles.secondary} href={href(data.page-1)}>Previous</a>}
+            <span>Page {data.page}</span>
+            {data.more && data.page<10000 && <a className={styles.secondary} href={href(data.page+1)}>Next <Icon kind="arrow"/></a>}
+          </nav>}
+        </>}
+      </>}
+    </section>
+    <section className={styles.planBanner}><div><p className={styles.eyebrow}>Make it personal</p><h2>One trip. All the pieces.</h2><p>Choose the services you need and plan your route, budget and timings in one custom trip draft.</p></div><a href="/customize" className={styles.lightButton}>Customize your trip <Icon kind="arrow"/></a></section>
   </main></>
 }
-
 export async function ServiceDetail({slug}:{slug:string}) {
   if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound()
   const item = await read<Service>('/'+slug)
-  return <><Header/><main className="mx-auto max-w-3xl px-5 py-10">
-    <a className={link} href="/services">All services</a>
-    {item ? <>
-      <h1 className="my-5 text-4xl font-semibold">{item.label}</h1>
-      <p>{item.provider} · {item.locality}, {item.place}, {item.region}</p>
-      <p className="mt-6">{item.summary}</p><Price item={item}/>
-      <p><strong>Includes</strong> {item.inclusions}</p>
-      <p><strong>Excludes</strong> {item.exclusions}</p>
-      <p className="my-6 text-muted">{notice}</p>
-      <a className={link} href={'/'+item.kind+'?destination='+item.destination}>{titles[item.kind]} in {item.place}</a>
-      <a className={link+' block mt-4'} href={'/packages?destination='+item.destination}>Tour packages in {item.place}</a>
-    </> : <p role="alert">Service unavailable. <a className={link} href={'/services/'+slug}>Retry</a></p>}
+  if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}><div className={styles.empty} role="alert"><h1>Service unavailable</h1><p>It may no longer be listed or the catalogue may be temporarily unavailable.</p><a className={styles.primary} href={'/services/'+slug}>Retry</a><a className={styles.secondary} href="/services">Browse services</a></div></main></>
+  const category=categories[item.kind]
+  const related=await read<ServicePage>('?type='+item.kind+'&destination='+encodeURIComponent(item.destination)+'&limit=6')
+  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
+    <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/services">Local services</a><span aria-hidden="true">/</span><a href={'/'+item.kind}>{category.short}</a><span aria-hidden="true">/</span><span aria-current="page">{item.label}</span></nav>
+    <div className={styles.detailIntro}><div><p className={styles.eyebrowLight}>{category.title}</p><h1>{item.label}</h1><p className={styles.location}><Icon kind="pin"/>{item.locality}, {item.place}, {item.region}</p></div><span className={styles.notice}><Icon kind="info"/> Fictional planning listing</span></div>
+    <div className={styles.detailLayout}>
+      <div>
+        <div className={styles.detailMedia}><Photo file={destinationImages[item.destination]} caption={item.place+' area photograph · not an image of the provider.'} priority/>
+        {item.kind==='hotels'&&<div className={styles.detailInset}><Photo file="room-example-comfort" caption="Illustrative room only; not the listed property."/></div>}</div>
+        <section className={styles.detailPanel}><p className={styles.eyebrowLight}>The experience</p><h2>What to expect</h2><p className={styles.detailSummary}>{item.summary}</p><dl className={styles.facts}><div><dt>Provider</dt><dd>{item.provider}</dd></div><div><dt>Locality</dt><dd>{item.locality}</dd></div><div><dt>Service type</dt><dd>{category.title}</dd></div><div><dt>Pricing basis</dt><dd>{item.unit}</dd></div></dl></section>
+        <section className={styles.detailPanel}><h2>What&apos;s included</h2><div className={styles.inclusion}><div><span className={styles.includeIcon}><Icon kind="check"/></span><div><strong>Included</strong><p>{item.inclusions}</p></div></div><div><span className={styles.excludeIcon}><Icon kind="cross"/></span><div><strong>Not included</strong><p>{item.exclusions}</p></div></div></div></section>
+      </div>
+      <aside className={styles.pricePanel} aria-label="Price and planning options">
+        <p className={styles.eyebrowLight}>Your trip budget</p><Price item={item}/><p>{notice}</p>
+        <div className={styles.priceNote}><Icon kind="info"/><p>This rate is an example, not a booking quote. Plan service allowances in your trip draft.</p></div>
+        <a className={styles.primary} href="/customize">Build a custom trip <Icon kind="arrow"/></a>
+        <a className={styles.secondary} href={'/packages?destination='+encodeURIComponent(item.destination)}>Tours in {item.place} <Icon kind="arrow"/></a>
+        <a className={styles.textLink} href={'/'+item.kind+'?destination='+encodeURIComponent(item.destination)}>See more {category.short.toLowerCase()} in {item.place}</a>
+      </aside>
+    </div>
+    {related?.items.some(r=>r.slug!==item.slug)&&<section className={styles.collection}><div className={styles.collectionHeading}><h3>More in {item.place}</h3></div><ul className={styles.grid}>{related.items.filter(r=>r.slug!==item.slug).map(r=><ServiceCard key={r.slug} item={r}/>)}</ul></section>}
+    <section className={styles.planBanner}><div><p className={styles.eyebrow}>Explore nearby</p><h2>Go a little further.</h2><p>See curated tours and other local services in {item.place}.</p></div><a href={'/services?destination='+encodeURIComponent(item.destination)} className={styles.lightButton}>All local services <Icon kind="arrow"/></a></section>
   </main></>
 }

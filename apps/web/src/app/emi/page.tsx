@@ -11,7 +11,7 @@ export default function Savings() {
   const field = 'block w-full rounded-lg border p-3 mt-2'
   return <>
     <Header/>
-    <main className="mx-auto max-w-2xl space-y-6 px-5 py-10">
+    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-2xl space-y-6 px-5 py-10">
       <h1 className="text-3xl font-semibold">Trip savings planner</h1>
       <p>Split a fictional trip cost into monthly savings goals before travel. This is not an EMI offer. No credit, booking or collection is arranged.</p>
       <div className="grid gap-4 sm:grid-cols-2">

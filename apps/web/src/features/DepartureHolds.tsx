@@ -2,37 +2,69 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { Departure, Hold } from '../../../../contracts/holds'
+import type { TourTier } from '../../../../contracts/catalog'
+import {departureDate,maxHoldSeats,canHoldSeats,availabilityLabel,seatSelectionPercent} from './departureSchedule'
+import './departures-editorial.css'
+import {readCollection,type CollectionState} from '@/lib/collectionLoad'
 
-const button = 'rounded-lg bg-brand px-4 py-2 font-semibold text-white disabled:opacity-50'
 const expiry = (v:string)=>new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})
 
-export function DepartureHolds({slug}:{slug?:string}) {
-  const [rows,setRows] = useState<(Departure|Hold)[]>([])
+export function DepartureHolds({slug,tier}:{slug?:string;tier?:TourTier}) {
+  const [collection,setCollection] = useState<CollectionState<Departure|Hold>>({status:'loading'})
+  const rows = collection.status==='ready'?collection.rows:[]
   const [busy,setBusy] = useState(true)
   const [error,setError] = useState('')
   const [notice,setNotice] = useState('')
   const [version,reload] = useState(0)
+  const [chosenId,setChosenId]=useState<string|null>(null)
+  const [quantity,setQuantity]=useState(1)
+  const [checkedAt,setCheckedAt]=useState<string|null>(null)
   const pending = useRef(new Map<string,string>())
   const endpoint = '/api/auth/holds'
-  function guest() {
-    location.assign('/login?returnTo='+encodeURIComponent(slug?'/packages/'+slug:'/holds'))
+  function guest(replace=false) {
+    setCollection({status:'redirecting'})
+    setNotice('')
+    const target='/login?returnTo='+encodeURIComponent(slug?'/packages/'+slug:'/holds')
+    if (replace) location.replace(target)
+    else location.assign(target)
   }
   useEffect(()=>{
     const controller = new AbortController()
     const {signal} = controller
     setBusy(true)
+    setCollection({status:'loading'})
+    setError('')
     fetch(slug?'/api/departures/'+slug:endpoint,{signal,cache:'no-store'})
       .then(async res=>{
-        if (res.status===401) {guest();return}
-        if (!res.ok) throw Error()
-        const data = await res.json()
-        if (!signal.aborted) {setRows(data);setError('')}
-      }).catch(()=>{if (!signal.aborted) setError('Could not load demo inventory. Please refresh.')})
+        const next = await readCollection<Departure|Hold>(res)
+        if (signal.aborted) return
+        if (next.status==='redirecting') {guest(!slug);return}
+        setCollection(next)
+        if(next.status==='ready'){setCheckedAt(new Date().toISOString());if(slug)setChosenId(previous=>previous??next.rows.find(row=>'remaining' in row&&row.remaining>0)?.id??null)}
+        if (next.status==='unavailable') setError('Could not load demo inventory. Please refresh.')
+      }).catch(()=>{if (!signal.aborted) {
+        setCollection({status:'unavailable'})
+        setError('Could not load demo inventory. Please refresh.')
+      }})
       .finally(()=>{if (!signal.aborted) setBusy(false)})
     return ()=>controller.abort()
   },[slug,version])
 
+  useEffect(()=>{
+    const refreshOnRestore=(event:PageTransitionEvent)=>{
+      if (!event.persisted) return
+      setCollection({status:'loading'})
+      setNotice('')
+      reload(v=>v+1)
+    }
+    window.addEventListener('pageshow',refreshOnRestore)
+    return ()=>window.removeEventListener('pageshow',refreshOnRestore)
+  },[])
+
+  const waiting=busy || collection.status==='loading' || collection.status==='redirecting'
+
   async function change(id:string,seats?:number) {
+    if (waiting) return
     const tag = id+':'+seats
     const key = pending.current.get(tag) ?? crypto.randomUUID()
     pending.current.set(tag,key)
@@ -41,7 +73,13 @@ export function DepartureHolds({slug}:{slug?:string}) {
     try {
       const res = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},
         body:JSON.stringify(seats?{action:'create',id,seats,key}:{action:'release',id})})
-      if (res.status===401) {guest();return}
+      if (res.status===401) {guest(!slug);return}
+      if (res.status===403) {
+        setCollection({status:'unavailable'})
+        setError('Access unavailable. Refresh to check the current account.')
+        setBusy(false)
+        return
+      }
       if (!res.ok) throw Error()
       const [hold]:Hold[] = await res.json()
       pending.current.delete(tag)
@@ -53,31 +91,41 @@ export function DepartureHolds({slug}:{slug?:string}) {
     }
   }
 
-  return <section className="mt-8 border-t border-ink/15 py-6">
-    {slug && <h2 className="text-xl font-semibold">Demo departures</h2>}
+  const departures=rows.filter((r):r is Departure=>'remaining' in r)
+  const chosen=chosenId===null?departures.find(d=>d.remaining>0):departures.find(d=>d.id===chosenId)
+  const max=chosen?maxHoldSeats(chosen.remaining):0
+  const valid=!!chosen&&canHoldSeats(chosen.remaining,quantity)
+  const statusText=collection.status==='redirecting'?'Redirecting to sign in.':waiting?'Checking departure inventory…':notice
+  const refresh=()=>{setNotice('');reload(v=>v+1)}
+  if(slug)return <section className="ri-departures" aria-labelledby="departures-title">
+    <div className="ri-departures-heading"><div><p className="ri-eyebrow">Plan your travel dates</p><h2 id="departures-title">Upcoming departures</h2><p>Choose a scheduled demo date and see the seats currently available for this itinerary.</p></div><div className="ri-departures-actions"><span className="ri-departures-demo">DEMO · SIMULATED INVENTORY</span><button type="button" disabled={waiting} className="ri-btn ri-btn-outline" onClick={refresh}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 4v7h-7"/></svg>Refresh seats</button></div></div>
+    <div className="ri-departures-meta"><span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>{collection.status==='ready'?departures.length+' upcoming '+(departures.length===1?'date':'dates'):'Checking dates'}</span><span>India time (IST)</span>{checkedAt&&<span>Last checked {new Date(checkedAt).toLocaleTimeString('en-IN',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})} IST</span>}<a href="/holds">My demo holds ↗</a></div>
+    <p role="status" className={notice?'ri-departures-feedback':'ri-departures-status'}>{statusText}</p>
+    {error&&<div role="alert" className="ri-departures-error"><strong>Departure inventory not available.</strong><p>{error}</p><button type="button" disabled={waiting} onClick={refresh} className="ri-btn ri-btn-outline">Try again</button></div>}
+    {!error&&collection.status==='ready'&&!departures.length&&<div className="ri-departures-empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m5 4 8 4m0-4-8 4"/></svg><h3>No upcoming demo dates yet</h3><p>Start a private planning draft without a departure, or browse other journeys.</p><a href={'/customize?package='+slug+(tier?'&tier='+tier:'')} className="ri-btn ri-btn-primary">Plan your trip</a><a href="/packages" className="ri-btn ri-btn-outline">Browse packages</a></div>}
+    {!error&&departures.length>0&&<div className="ri-departures-grid">
+      <fieldset className="ri-departures-dates" disabled={waiting}><legend>Choose a date</legend><div className="ri-date-cards">{departures.map(row=>{
+        const info=departureDate(row.date),full=maxHoldSeats(row.remaining)===0,selected=chosen?.id===row.id
+        return <label key={row.id} className={'ri-date-card '+(selected?'selected ':'')+(full?'unavailable':'')}><input type="radio" name="departure-date" value={row.id} checked={selected} disabled={full||waiting} onChange={()=>{setChosenId(row.id);setQuantity(1);setNotice('')}}/><div className="ri-date-calendar"><span>{info.month}</span><strong>{info.day}</strong><small>{info.weekday}</small></div><div className="ri-date-availability"><span className={'ri-seat-status '+(full?'full':row.remaining<=3?'limited':'open')}><i aria-hidden="true"/>{availabilityLabel(row.remaining)}</span><strong>{full?'No seats available':row.remaining+' '+(row.remaining===1?'seat':'seats')+' left'}</strong><small>Current demo inventory</small></div></label>
+      })}</div></fieldset>
+      <aside className="ri-departures-summary"><p className="ri-eyebrow">Your selection</p><h3>{chosen?departureDate(chosen.date).full:'Choose an available date'}</h3><p>{chosen?'Published itinerary date · IST':'Select a date with available demo seats.'}</p>
+        {tier&&<div className="ri-departure-tier"><strong>Selected style: {tier}</strong><p>{tier==='Essential'?'Fixed common meetup & shared transport.':'Private door transfer quote remains separate; a time-limited date hold does not confirm a private vehicle.'}</p></div>}
+        {chosen&&chosen.remaining>0?<form className="ri-seat-form" onSubmit={e=>{e.preventDefault();if(valid)void change(chosen.id,quantity)}}>
+          <label htmlFor="departure-seat-count">Number of seats</label><div className="ri-seat-stepper"><button type="button" aria-label="Decrease seats" disabled={waiting||quantity<=1} onClick={()=>setQuantity(n=>Math.max(1,Math.min(max,n-1)))}>−</button><input id="departure-seat-count" name="seats" type="number" min={1} max={max} required value={quantity||''} disabled={waiting} onChange={e=>setQuantity(Number(e.target.value))}/><button type="button" aria-label="Increase seats" disabled={waiting||quantity>=max} onClick={()=>setQuantity(n=>Math.min(max,n+1))}>+</button></div>
+          <div className="ri-seat-meter-label"><span>{valid?quantity:'—'} selected</span><span>{chosen.remaining} available now</span></div><div role="meter" aria-label="Your selection of currently available demo seats" aria-valuemin={0} aria-valuemax={chosen.remaining} aria-valuenow={valid?quantity:0} className="ri-seat-selection-meter"><span style={{width:seatSelectionPercent(chosen.remaining,quantity)+'%'}}/></div>
+          {!valid&&<p className="ri-seat-invalid">Choose 1–{max} seats for this date.</p>}
+          <button className="ri-btn ri-btn-primary w-full" disabled={waiting||!valid}>Hold {valid?quantity:''} demo {valid&&quantity===1?'seat':'seats'}<span className="sr-only"> for {chosen.date}</span> <span aria-hidden="true">↗</span></button><p className="ri-seat-note">Temporary demo hold for up to 10 minutes, or until the departure day begins. Final availability is checked at hold time.</p>
+        </form>:<div className="ri-seat-unavailable">No bookable demo seats selected. Try another date or refresh inventory.</div>}
+      </aside>
+    </div>}
+    <div className="ri-departure-notice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></svg><div><strong>This is a planning preview, not a booking.</strong><p>Seats are shared itinerary inventory across all three tiers, not hotel rooms, supplier allotments or a fixed-date group batch. No payment, confirmed departure or real reservation is made.</p></div></div>
+  </section>
+  return <section className="ri-hold-history mt-8 border-t border-ink/15 py-6">
     <p className="my-3">Fictional seats only. Holds last up to ten minutes or until departure day starts in India. No real reservation, payment or booking.</p>
-    <a className="text-brand underline" href={slug?'/holds':'/packages'}>{slug?'My demo holds':'Browse packages'}</a>
-    <button className="ml-5 underline" disabled={busy} onClick={()=>{setNotice('');reload(v=>v+1)}}>Refresh</button>
-    <p role="status">{busy?'Updating…':notice}</p>
-    {error && <p role="alert">{error}</p>}
-    {!busy && !error && !rows.length && <p>{slug?'No upcoming demo departures.':'No demo holds yet.'}</p>}
-    {!error && <ul className="divide-y divide-ink/15">{rows.map(row=><li className="py-4" key={row.id}>
-      {'remaining' in row ? <form className="flex flex-wrap items-center gap-4" onSubmit={e=>{
-        e.preventDefault()
-        void change(row.id,Number(new FormData(e.currentTarget).get('seats')))
-      }}>
-        <strong>{row.date} IST · {row.remaining} demo seats left</strong>
-        {row.remaining>0 && <>
-          <label>Seats <input className="w-20 rounded border p-2" type="number" min={1} max={Math.min(12,row.remaining)}
-            name="seats" required defaultValue={1} disabled={busy}/></label>
-          <button className={button} disabled={busy}>Hold demo seats<span className="sr-only"> for {row.date}</span></button>
-        </>}
-      </form> : <>
-        <strong>{row.title ?? 'Unavailable tour'} · {row.date} IST</strong>
-        <p>{row.seats} seats · {row.status==='test_allocated'?'TEST allocation · No real reservation':row.status+' at last refresh · Expiry '+expiry(row.expires)+' IST'}</p>
-        {['active','unavailable'].includes(row.status) && <button className={button} disabled={busy}
-          onClick={()=>change(row.id)}>Release demo hold<span className="sr-only"> for {row.date}</span></button>}
-      </>}
-    </li>)}</ul>}
+    <a className="text-brand underline" href="/packages">Browse packages</a><button className="ri-btn ri-btn-outline ml-4" disabled={waiting} onClick={refresh}>Refresh</button>
+    <p role="status">{statusText}</p>
+    {error&&<p role="alert">{error}</p>}
+    {!waiting&&!error&&collection.status==='ready'&&!rows.length&&<p>No demo holds yet.</p>}
+    {!error&&<ul className="divide-y divide-ink/15">{rows.filter((row):row is Hold=>!('remaining' in row)).map(row=><li className="py-4" key={row.id}><strong>{row.title??'Unavailable tour'} · {row.date} IST</strong><p>{row.seats} seats · {row.status==='test_allocated'?'TEST allocation · No real reservation':row.status+' at last refresh · Expiry '+expiry(row.expires)+' IST'}</p>{['active','unavailable'].includes(row.status)&&<button className="ri-btn ri-btn-outline mt-2" disabled={waiting} onClick={()=>change(row.id)}>Release demo hold<span className="sr-only"> for {row.date}</span></button>}</li>)}</ul>}
   </section>
 }

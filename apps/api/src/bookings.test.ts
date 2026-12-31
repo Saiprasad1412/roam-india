@@ -76,7 +76,7 @@ test('bookings HTTP boundary',async t => {
       const [draft] = await read<Trip>(await request(a,add,'trips'))
       const review = 'bookings?draft='+draft.id
       const [initial] = await read<Preview>(await request(a,undefined,review))
-      assert.equal(initial.total,17000)
+      assert.equal(initial.total,initial.price*2)
       assert.equal((await request(b,undefined,review)).status,404)
       const intent = {...create,draft:draft.id,revision:initial.revision}
       assert.equal((await request(b,intent)).status,409)
@@ -91,8 +91,8 @@ test('bookings HTTP boundary',async t => {
       const [firstResult,secondResult] = await Promise.all([request(a,submit),request(a,submit)])
       const [record] = await read<DemoBooking>(firstResult)
       assert.deepEqual(await read(secondResult),[record])
-      assert.equal(record.price,8500)
-      assert.equal(record.total,25500)
+      assert.equal(record.price,initial.price)
+      assert.equal(record.total,initial.price*3)
       assert.equal(record.currency,'INR')
       assert.equal(record.status,'simulated')
       assert.equal((await request(a,intent)).status,409)

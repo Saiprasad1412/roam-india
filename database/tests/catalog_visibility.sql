@@ -10,7 +10,7 @@ BEGIN
     RAISE EXCEPTION 'Draft exposed';
   END IF;
   IF NOT EXISTS (SELECT destination FROM public_catalog WHERE destination='alappuzha'
-    GROUP BY destination HAVING count(*)=1 AND min(price)=11500) THEN
+    GROUP BY destination HAVING count(*)=1 AND min(price)=(SELECT price_inr FROM catalog_packages WHERE slug='canal-stay')) THEN
     RAISE EXCEPTION 'Draft affected destination summary';
   END IF;
   UPDATE catalog_packages SET status='published',is_public=false WHERE slug='lake-cruise';

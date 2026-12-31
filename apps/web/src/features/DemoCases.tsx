@@ -53,9 +53,9 @@ export function DemoCases() {
     return ()=>controller.abort()
   },[])
 
-  return <main className="mx-auto max-w-3xl px-5 py-10 text-ink">
+  return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10 text-ink">
     <a className="text-brand underline" href="/workspace/support">Support workspace</a>
-    <h1 className="my-4 text-3xl font-semibold">Local demo cases</h1>
+    <h1 className="my-4 text-3xl font-semibold">Demo cases</h1>
     <p>No customer or agent is contacted. Responses appear only in the local simulation.</p>
     {busy && <p role="status">Loading case data…</p>}
     {error && <p role="alert" className="my-4">{error}</p>}

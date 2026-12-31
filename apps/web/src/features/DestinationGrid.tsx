@@ -2,16 +2,19 @@
 
 import { useEffect, useState } from 'react'
 import type { Destination } from '../../../../contracts/catalog'
-import { DestinationCard } from '../components/TravelPhoto'
+import { DestinationCard, TravelPhoto } from '../components/TravelPhoto'
+import { destinationGuides, experiences, knownRegion, regions, regionStories, type Experience } from './destinationGuide'
+import styles from '../app/destinations/destination-guide.module.css'
 
 export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:number}) {
   const [data,setData] = useState<{items:Destination[],more:boolean}>()
   const [error,setError] = useState(false)
   const [retry,refresh] = useState(0)
+  const [experience,setExperience] = useState<Experience|''>('')
   useEffect(()=>{
     const controller = new AbortController()
     const {signal} = controller
-    fetch('/api/destinations?page='+page+'&limit='+(preview?3:12),{signal,cache:'no-store'})
+    fetch('/api/destinations?page='+page+'&limit='+12,{signal,cache:'no-store'})
       .then(async response=>{
         if (!response.ok) throw Error()
         const result = await response.json()
@@ -22,13 +25,43 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
   if (error) return <p role="alert">Destinations unavailable. <button className="underline"
     onClick={()=>{setError(false);refresh(n=>n+1)}}>Retry</button></p>
   if (!data) return <p role="status">Loading destinations…</p>
-  return <>
-    {data.items.length ? <div className="mt-7 grid gap-6 md:grid-cols-3">
-      {data.items.map(item=><DestinationCard key={item.slug} item={item}/>)}
+  const visible=preview?data.items.filter((item,i,all)=>all.findIndex(x=>x.region===item.region)===i).slice(0,5):data.items
+  if(preview)return <>
+    {visible.length ? <div className="ri-home-destinations">
+      {visible.map(item=><DestinationCard key={item.slug} item={item}/>)}
     </div> : <p>No destinations on this page.</p>}
     <div className="mt-6 flex gap-6 text-brand underline">
       {page>1 && <a href={'?page='+(page-1)}>Previous destinations</a>}
-      {data.more && page<10000 && <a href={preview?'/destinations':'?page='+(page+1)}>{preview?'All destinations':'Next destinations'}</a>}
+      {(data.more||data.items.length>visible.length)&&page<10000&&<a href="/destinations">All destinations</a>}
     </div>
   </>
+  const matching=visible.filter(item=>!experience||destinationGuides[item.slug]?.tags.includes(experience))
+  const chapters=regions.flatMap(region=>{
+    const items=matching.filter(item=>item.region===region)
+    return items.length?[{region,items}]:[]
+  })
+  return <section className={styles.explore} id="discover">
+    <div className={styles.exploreHeader}><div><p className={styles.kicker}>The destination guide</p><h2>Five regions, countless stories.</h2><p>Choose a landscape, then explore the places and routes in each region.</p></div><span>{matching.length} {matching.length===1?'destination':'destinations'} on this page</span></div>
+    <nav aria-label="Filter by travel experience" className={styles.filters}>
+      <button className={styles.filterButton} type="button" aria-pressed={experience===''} onClick={()=>setExperience('')}>All experiences</button>
+      {experiences.map(theme=><button key={theme} type="button" className={styles.filterButton} aria-pressed={experience===theme} onClick={()=>setExperience(theme)}>{theme}</button>)}
+    </nav>
+    <nav className={styles.regionNav} aria-label="Jump to a region">
+      {chapters.map(({region,items},i)=><a key={region} href={'#region-'+regions.indexOf(region)}><small>Region {String(i+1).padStart(2,'0')}</small>{region}<span>{items.length} {items.length===1?'place':'places'} ↓</span></a>)}
+    </nav>
+    {!matching.length&&<div className={styles.empty}><p>No destinations match this experience on this page.</p><button type="button" onClick={()=>setExperience('')}>See all experiences</button></div>}
+    {chapters.map(({region,items})=><section className={styles.chapter} key={region} id={'region-'+regions.indexOf(region)}>
+      <div className={styles.chapterIntro}><p className={styles.kicker}>{regionStories[region].subtitle}</p><h2>{region}</h2><p>{regionStories[region].description}</p></div>
+      <div className={styles.chapterPlaces}>{items.map(item=>{
+        const guide=destinationGuides[item.slug], photoRegion=knownRegion(item.region)
+        return <article className={styles.guideCard} key={item.slug}>
+          {guide&&photoRegion&&<a className={styles.visual} href={'/destinations/'+item.slug} aria-label={'Read the guide to '+item.place}><TravelPhoto region={photoRegion} destination={item.slug} imageKey={guide.image}/><span className={styles.imageCredit}>{guide.caption}</span></a>}
+          <div className={styles.guideCardBody}><p className={styles.kicker}>{guide?.headline||item.region}</p><h3><a href={'/destinations/'+item.slug}>{item.place}</a></h3><p>{guide?.intro||'Explore this destination and the published routes in our catalogue.'}</p>
+          <div className={styles.tags}>{guide?.tags.map(tag=><span key={tag}>{tag}</span>)}</div>
+          <a className={styles.guideLink} href={'/destinations/'+item.slug}>Explore the destination →</a></div>
+        </article>
+      })}</div>
+    </section>)}
+    <nav className={styles.pagination} aria-label="Destination pages">{page>1&&<a href={'?page='+(page-1)}>← Previous destinations</a>}{data.more&&page<10000&&<a href={'?page='+(page+1)}>Next destinations →</a>}</nav>
+  </section>
 }

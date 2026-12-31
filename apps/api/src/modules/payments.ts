@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 import { transaction } from '../db.js'
 import { gateway } from './razorpay.js'
 
-export const provider = gateway(process.env)
+export const provider = process.env.ROAM_HOSTED_DEMO==='1' ? undefined : gateway(process.env)
 type Provider = NonNullable<typeof provider>
 type Intent = {id:string,state:string,amount:number,order_id:string|null,fresh:boolean}
 

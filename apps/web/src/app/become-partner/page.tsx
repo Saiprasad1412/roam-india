@@ -62,9 +62,9 @@ export default function Page() {
 
   return <>
     <Header/>
-    <main className="mx-auto max-w-2xl px-5 py-10">
+    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-2xl px-5 py-10">
       <a className="text-brand underline" href="/account">Your account</a>
-      <h1 className="mt-6 text-3xl font-semibold">Partner application · Local demo</h1>
+      <h1 className="mt-6 text-3xl font-semibold">Partner application · Demo</h1>
       <p className="my-4">Use a fictional organization only. No reviewer is contacted. This simulation does not verify a business, create a contract or grant workspace access.</p>
       <p role="status">{busy?'Saving…':notice || (application===undefined && !error?'Loading…':'')}</p>
       {error && <p role="alert" className="my-3">{error} <button className="underline" onClick={()=>location.reload()}>Reload</button></p>}

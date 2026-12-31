@@ -82,12 +82,12 @@ export default function Support() {
 
   return <>
     <Header/>
-    <main className="mx-auto max-w-3xl px-5 py-10">
+    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
         <a href="/account">Account</a><a href="/support">All requests</a><a href="/bookings">Demo bookings</a>
       </nav>
       <h1 className="mt-7 text-3xl font-semibold">Support requests</h1>
-      <p className="my-4 font-semibold">Local demo support, no agent is contacted. Use fictional text only, without numbers, links, names or private details. Claimed cases can receive simulated responses.</p>
+      <p className="my-4 font-semibold">Demo support, no agent is contacted. Use fictional text only, without numbers, links, names or private details. Claimed cases can receive simulated responses.</p>
       <p role="status">{busy?'Saving…':notice || (!tickets && !error?'Loading requests…':'')}</p>
       {error && <p role="alert" className="my-4">{error} <button className="underline"
         onClick={()=>tickets ? location.reload() : setRetry(retry+1)}>Reload</button></p>}

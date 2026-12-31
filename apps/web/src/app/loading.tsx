@@ -1,0 +1,1 @@
+export default function Loading(){return <main id="main-content" tabIndex={-1} className="ri-app-message"><p className="ri-eyebrow">Roam India</p><h1>Getting your journey ready.</h1><p role="status">Loading the page and its latest information.</p></main>}

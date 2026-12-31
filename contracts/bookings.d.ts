@@ -1,5 +1,8 @@
+import type {TourTier,TierOffer} from './catalog'
 export interface Preview {
   draft:string
+  tier?:TourTier|null
+  tier_snapshot?:TierOffer|null
   revision:string
   title:string
   pickup:string

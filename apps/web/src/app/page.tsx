@@ -1,84 +1,74 @@
 'use client'
 
+import { useEffect,useState } from 'react'
 import { Header } from '../components/Header'
 import { TravelPhoto } from '../components/TravelPhoto'
-import { brand } from '../lib/brand'
 import { DestinationGrid } from '../features/DestinationGrid'
+import { money, type Tour } from '../features/tours'
 
-const grid = 'mt-7 grid gap-6 md:grid-cols-3'
+const services=[['/hotels','Stay','Hotels & homestays','Find the right kind of stay.'],['/restaurants','Taste','Food & restaurants','Explore local dining.'],['/transport','Move','Transport','Browse local travel options.'],['/guides','Discover','Local guides','Discover experiences and guides.']] as const
+
+function Featured(){
+  const [items,setItems]=useState<Tour[]>()
+  const [failed,setFailed]=useState(false)
+  const [retry,setRetry]=useState(0)
+  useEffect(()=>{
+    const c=new AbortController()
+    setFailed(false);setItems(undefined)
+    fetch('/api/packages?limit=24&view=cards',{cache:'no-store',signal:c.signal}).then(async r=>{
+      if(!r.ok)throw Error()
+      const data=await r.json()
+      if(!Array.isArray(data.items))throw Error()
+      if(!c.signal.aborted){const list:Tour[]=data.items;const chosen=['south-vizag-araku','south-coastal-karnataka','south-kerala-circuit'].map(slug=>list.find(t=>t.slug===slug)).filter((t):t is Tour=>!!t);setItems([...chosen,...list.filter(t=>!chosen.some(c=>c.id===t.id))].slice(0,3))}
+    }).catch(()=>{if(!c.signal.aborted)setFailed(true)})
+    return()=>c.abort()
+  },[retry])
+  if(failed)return <div className="ri-empty"><p role="alert">Packages are temporarily unavailable.</p><button className="ri-btn ri-btn-outline" onClick={()=>setRetry(x=>x+1)}>Try again</button></div>
+  if(!items)return <p className="ri-loading" role="status">Loading featured packages…</p>
+  if(!items.length)return <div className="ri-empty">No packages are currently listed.</div>
+  return <div className="ri-grid-three">{items.map(t=><a className="ri-feature-card" key={t.id} href={'/packages/'+t.slug}>
+    <div className="relative aspect-[1.65] overflow-hidden"><TravelPhoto region={t.region} destination={t.destination} imageKey={t.image_key}/><span className="ri-photo-chip">{t.days} day trip</span></div>
+    <div className="ri-card-body">
+      <p className="ri-eyebrow">{t.region}</p><h3>{t.title}</h3><p className="ri-muted text-sm">{t.route_stops?.join(" → ")||t.place}</p>
+      <div className="ri-card-bottom"><span><strong>{money(t.price)}</strong><small> / person</small></span><span className="ri-arrow" aria-hidden="true">↗</span></div>
+    </div>
+  </a>)}</div>
+}
 
 export default function Home() {
-  return <div className="[&_button]:cursor-pointer [&_a:hover]:underline">
-    <Header/>
-    <main>
-      <section className="mx-auto grid max-w-7xl items-center gap-8 px-5 pt-5 lg:grid-cols-[.9fr_1.1fr] lg:gap-12 lg:px-10">
-        <div className="lg:py-12">
-          <p className="flex items-center gap-3 text-xs font-bold tracking-[.18em] text-brand uppercase">
-            <span className="h-0.5 w-8 bg-accent"/>South India · Demo tours
-          </p>
-          <h1 className="my-5 text-[clamp(2.6rem,5.3vw,4.4rem)] leading-[1.03] font-semibold tracking-[-.055em]">
-            Find your next<br/><span className="text-brand">getaway.</span>
-          </h1>
-          <p className="max-w-sm text-lg leading-relaxed text-muted">{brand.tagline}</p>
-          <form role="search" className="mt-8 flex flex-col gap-2 rounded-xl border border-ink/15 bg-white p-2 shadow-[0_10px_30px_-14px_rgba(16,54,51,.25)] sm:flex-row"
-            action="/packages" method="get">
-            <label className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2">
-              <svg aria-hidden="true" width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M12 24Q3 15 3 10a9 9 0 1 1 18 0q0 5-9 14Z"/><circle cx="12" cy="10" r="3"/>
-              </svg>
-              <span className="min-w-0 flex-1 text-sm font-bold">Destination
-                <input name="q" type="search" maxLength={100}
-                  className="block w-full text-base font-normal placeholder:text-slate-600" placeholder="Try Kerala or Hyderabad"/>
-              </span>
-            </label>
-            <button className="rounded-lg bg-brand px-6 py-4 font-semibold text-white transition-colors hover:bg-ink">Search tours</button>
-          </form>
-        </div>
-        <figure className="relative aspect-[1.6] overflow-hidden rounded-2xl lg:aspect-auto lg:h-full lg:min-h-[460px]">
-          <TravelPhoto region="Kerala" hero/>
-          <figcaption className="absolute inset-x-0 bottom-0 bg-linear-to-t from-black/80 to-transparent px-6 pt-14 pb-5 text-sm font-medium text-white">
-            Kerala backwaters
-          </figcaption>
-        </figure>
+  return <div><Header/><main id="main-content" tabIndex={-1}>
+    <section className="ri-hero">
+      <div className="ri-hero-media"><TravelPhoto region="Kerala" hero/></div>
+      <div className="ri-hero-shade"/>
+      <div className="ri-hero-content">
+        <p className="ri-hero-tag"><span/> EXPLORE SOUTH INDIA</p>
+        <h1>The South is<br/> <em>calling.</em></h1>
+        <p>Sunlit shores, misty hills and centuries of culture. Explore thoughtfully planned journeys across South India.</p>
+        <div className="ri-hero-actions"><a href="/planner" className="ri-btn ri-btn-glass">Not sure where to go? Explore trip finder <span aria-hidden="true">→</span></a></div>
+        <p className="ri-hero-caption">Kerala backwaters · Destination photography</p>
+      </div>
+    </section>
+    <div className="ri-shell ri-home-search">
+      <form role="search" action="/packages" method="get" className="ri-search-card">
+        <label><span>Where to?</span><input name="q" type="search" maxLength={100} placeholder="City, state or destination"/></label>
+        <label><span>Trip duration</span><select name="days" defaultValue=""><option value="">Any duration</option>{[1,2,3,4,5,6,7].map(n=><option value={n} key={n}>{n} {n===1?"day":"days"}</option>)}</select></label>
+        <label><span>Budget per person</span><select name="budget" defaultValue=""><option value="">Any budget</option>{[5000,10000,15000,20000,30000].map(n=><option value={n} key={n}>Up to {money(n)}</option>)}</select></label>
+        <button className="ri-btn ri-btn-primary" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Find my trip</button>
+      </form>
+
+    </div>
+    <div className="ri-shell ri-section-stack ri-home-editorial">
+      <section id="destinations" tabIndex={-1} className="scroll-mt-24">
+        <div className="ri-section-heading"><div><p className="ri-eyebrow">Find your kind of escape</p><h2>Find your next escape</h2><p>From quiet backwaters to hill retreats and city heritage.</p></div><a href="/destinations" className="ri-btn ri-btn-outline">All destinations ↗</a></div>
+        <DestinationGrid preview/>
       </section>
-      <div className="mx-auto max-w-7xl space-y-16 px-5 py-14 lg:space-y-20 lg:py-20 lg:px-10">
-        <section id="destinations" tabIndex={-1} className="scroll-mt-6">
-          <h2 className="text-3xl font-semibold lg:text-4xl tracking-tight">Explore by destination</h2>
-          <DestinationGrid preview/>
-        </section>
-        <section id="guide" tabIndex={-1} className="scroll-mt-6 border-t border-ink/15 pt-12">
-          <h2 className="text-3xl font-semibold lg:text-4xl">How it works</h2>
-          <ol className={grid}>
-            {[
-              ['Discover', 'Enter a city or state, or search with the field empty to see every tour.'],
-              ['Compare', 'Check the number of days, stays and activities included in each trip.'],
-              ['Plan', 'Choose a route that fits your dates and the stops you want to make.'],
-            ].map(([title, detail], index) =>
-              <li key={title} className="flex gap-4">
-                <span aria-hidden="true" className="pt-1 text-sm font-bold text-brand">0{index + 1}</span>
-                <div>
-                  <h3 className="mb-2 text-lg font-semibold">{title}</h3>
-                  <p className="leading-relaxed text-muted">{detail}</p>
-                </div>
-              </li>
-            )}
-          </ol>
-        </section>
-      </div>
-    </main>
-    <footer className="bg-ink px-5 py-12 text-sm leading-7 text-white">
-      <div className="mx-auto grid max-w-7xl gap-8 lg:px-10 sm:grid-cols-3">
-        <p><strong>About</strong><br/>{brand.name} is a local travel prototype.</p>
-        <p><strong>Support</strong><br/><a href="/support" className="underline">Open a local demo support request.</a> No external agent is contacted.</p>
-        <p><strong>Legal</strong><br/>Illustrative tours and simulated bookings only. No real reservations or payments.</p>
-      </div>
-      <details className="mx-auto mt-8 max-w-7xl border-t border-white/20 pt-4 text-xs text-white/80 lg:px-10">
-        <summary className="cursor-pointer font-semibold">Photo credits</summary>
-        <ul className="mt-3 space-y-1">
-          <li>Kerala hero: <a className="underline" href="https://unsplash.com/photos/houseboat-on-palm-lined-kerala-backwaters-GfSRwUeGcc0">Jayanth Muppaneni</a>; Kerala card: <a className="underline" href="https://unsplash.com/photos/brown-wooden-boat-on-body-of-water-near-green-palm-trees-during-daytime-rv5ddI1WyCw">Dileep M</a> on <a className="underline" href="https://unsplash.com/license">Unsplash</a>.</li>
-          <li>Araku: <a className="underline" href="https://commons.wikimedia.org/wiki/File:Beautiful_Eastern_Ghats_02.jpg">Drashokk (Dr. Ashok Kolluru)</a>; Hyderabad: <a className="underline" href="https://commons.wikimedia.org/wiki/File:Charminar_picture.jpg">MusthafaJ</a>, Wikimedia Commons, <a className="underline" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Both resized, converted to WebP and cropped for display.</li>
-        </ul>
-      </details>
-    </footer>
-  </div>
+      <section><div className="ri-section-heading"><div><p className="ri-eyebrow">Start with inspiration</p><h2>Journeys worth taking</h2><p>From coastal escapes to winding hill roads. Compare three travel styles on each itinerary.</p></div><a className="ri-btn ri-btn-outline" href="/packages">View all packages ↗</a></div><Featured/></section>
+      <section className="ri-group-banner"><div><p className="ri-eyebrow">Shared adventures</p><h2>Go solo. Travel together.</h2><p>Join scheduled small-group departures. Each batch is confirmed only when every seat is reserved.</p><a href="/group-departures" className="ri-btn ri-btn-light">Explore group trips <span aria-hidden="true">→</span></a></div><div className="ri-group-banner-media"><TravelPhoto region="Karnataka" imageKey="gokarna"/></div></section><section><div className="ri-section-heading"><div><p className="ri-eyebrow">Make the trip yours</p><h2>More than a tour</h2><p>Explore the services that shape your experience.</p></div><a href="/services" className="ri-btn ri-btn-outline">All services ↗</a></div><div className="ri-services-grid">{services.map(([href,kicker,title,desc])=><a key={href} href={href} className="ri-service-card"><span className="ri-eyebrow">{kicker}</span><h3>{title}</h3><p>{desc}</p><span className="ri-arrow" aria-hidden="true">↗</span></a>)}</div></section>
+      <section id="guide" tabIndex={-1} className="ri-plan-panel scroll-mt-24">
+        <div><p className="ri-eyebrow">A better way to plan</p><h2>Your itinerary, your pace.</h2><p>Choose a route, set your budget, and pick only the services you need. Your custom plan stays separate from curated packages.</p><a href="/planner" className="ri-btn ri-btn-light">Try the trip planner ↗</a></div>
+        <ol>{[['01','Discover','Search by destination, duration and budget.'],['02','Compare','Compare travel tiers and genuinely related routes when available.'],['03','Customize','Choose your dates and preferences before demo checkout.']].map(([n,title,body])=><li key={n}><span>{n}</span><div><h3>{title}</h3><p>{body}</p></div></li>)}</ol>
+      </section>
+    </div>
+
+    </main></div>
 }

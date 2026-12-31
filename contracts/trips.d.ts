@@ -1,16 +1,26 @@
+import type {TourTier} from './catalog'
 export interface PlanInput {
   destination:string
   slug:string | null
+  tier?:TourTier|null
   date:string
   travelers:number
   stay:string
   meals:string
   transport:string
   notes?:string
+  custom_days?:number|null
+  custom_stops?:string[]
+  start_mode?:'meetup'|'door'|null
+  origin_city?:string|null
+  custom_services?:('stay'|'meals'|'transport'|'activities')[]|null
+  transfer_band?:'local'|'regional'|'intercity'|'long'|'unknown'|null
 }
 export interface Trip extends PlanInput {
   id:string
   title:string | null
   price:number | null
   estimate:number | null
+  transfer_estimate?:{low:number;high:number;hoursLow:number;hoursHigh:number}|null
+  custom_estimate?:{low:number;high:number;breakdown:Record<string,number>}|null
 }

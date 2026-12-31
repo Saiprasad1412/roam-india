@@ -1,0 +1,63 @@
+.ri-departures{background:#fff;border:1px solid #dfe4da;border-radius:20px;padding:30px;min-width:0}
+.ri-departures-heading{display:flex;justify-content:space-between;align-items:start;gap:20px;flex-wrap:wrap}
+.ri-departures-heading h2{font:400 clamp(2rem,3.2vw,3rem)/1.08 Georgia,serif;color:#173b32;letter-spacing:-.045em;margin:8px 0 10px}
+.ri-departures-heading p:not(.ri-eyebrow){color:#536660;font-size:14px;max-width:640px}
+.ri-departures-actions{display:flex;flex-direction:column;align-items:end;gap:9px}
+.ri-departures-demo{font-size:10px;letter-spacing:.09em;font-weight:800;padding:6px 9px;border:1px solid #e1dac5;border-radius:6px;color:#785918;background:#fbf6e8}
+.ri-departures-actions button{min-height:38px;font-size:12px}
+.ri-departures-meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;padding:15px 0;border-bottom:1px solid #e1e7dc;margin:9px 0 18px;font-size:13px;color:#536660}
+.ri-departures-meta>span:first-child{display:flex;align-items:center;gap:7px;color:#173b32;font-weight:700}
+.ri-departures-meta a{margin-left:auto;font-weight:650;color:#165b4f;text-decoration:underline;text-underline-offset:3px}
+.ri-departures-status:empty,.ri-departures-feedback:empty{display:none}
+.ri-departures-status{font-size:13px;color:#536660;padding:7px 0}
+.ri-departures-feedback{background:#e9f3e5;border:1px solid #cddfc9;color:#165b4f;border-radius:10px;padding:11px;margin-bottom:14px;font-size:14px;font-weight:650}
+.ri-departures-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(280px,.8fr);gap:22px;align-items:start;min-width:0}
+.ri-departures-dates{min-width:0;border:0;padding:0;margin:0}
+.ri-departures-dates legend{font-size:17px;font-weight:700;color:#193e34;padding:0 0 12px}
+.ri-date-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ri-date-card{position:relative;display:flex;align-items:center;gap:13px;min-width:0;min-height:124px;border:1px solid #dce3d7;border-radius:13px;background:#fbfcf8;padding:13px;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.ri-date-card.selected{border-color:#165b4f;background:#edf4e9;box-shadow:inset 0 0 0 1px #165b4f}
+.ri-date-card:hover:not(.unavailable){border-color:#165b4f}
+.ri-date-card input{position:absolute;right:11px;top:11px;accent-color:#165b4f;width:17px;height:17px}
+.ri-date-calendar{display:grid;flex-shrink:0;justify-items:center;align-content:center;min-width:87px;min-height:88px;border:1px solid #d7e3d4;border-radius:9px;background:#fff;padding:7px 5px;color:#173b32}
+.ri-date-calendar span{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#536660;text-align:center}
+.ri-date-calendar strong{font:400 34px/.98 Georgia,serif;color:#165b4f;margin:7px 0}
+.ri-date-calendar small{font-size:10px;color:#536660}
+.ri-date-availability{display:flex;flex-direction:column;gap:6px;min-width:0;padding-right:6px}
+.ri-seat-status{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#165b4f}
+.ri-seat-status i{display:block;width:7px;height:7px;border-radius:50%;background:#3f8b60;flex-shrink:0}
+.ri-seat-status.limited{color:#946214}.ri-seat-status.limited i{background:#bd882d}
+.ri-seat-status.full{color:#70756e}.ri-seat-status.full i{background:#969c91}
+.ri-date-availability strong{font-size:15px;color:#173b32;line-height:1.15}
+.ri-date-availability small{font-size:10px;color:#536660;line-height:1.2}
+.ri-date-card.unavailable{opacity:.7;cursor:not-allowed}
+.ri-departures-summary{min-width:0;background:#f4f6ee;border:1px solid #dce4d5;border-radius:15px;padding:21px}
+.ri-departures-summary h3{font:400 25px/1.15 Georgia,serif;letter-spacing:-.03em;color:#173b32;margin:7px 0}
+.ri-departures-summary>p:not(.ri-eyebrow){font-size:13px;color:#536660}
+.ri-departure-tier{border-top:1px solid #dce4d5;margin-top:15px;padding-top:13px}
+.ri-departure-tier strong{font-size:13px;font-weight:700;color:#193e34}
+.ri-departure-tier p{font-size:12px;color:#536660;line-height:1.45;margin-top:4px}
+.ri-seat-form{display:grid;gap:10px;margin-top:18px}
+.ri-seat-form>label{font-size:14px;font-weight:700;color:#173b32}
+.ri-seat-stepper{display:grid;grid-template-columns:46px minmax(0,1fr) 46px;min-height:46px;border:1px solid #c9d8c8;border-radius:10px;overflow:hidden;background:#fff}
+.ri-seat-stepper button{background:#fff;border:0;font-size:22px;font-weight:600;color:#165b4f}
+.ri-seat-stepper button:hover:not(:disabled){background:#e7efe4}
+.ri-seat-stepper button:disabled{opacity:.35}
+.ri-seat-stepper input{font-size:19px;font-weight:700;color:#173b32;text-align:center;border-inline:1px solid #e1e7dc;min-width:0;appearance:textfield;-moz-appearance:textfield}
+.ri-seat-stepper input::-webkit-inner-spin-button,.ri-seat-stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.ri-seat-meter-label{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#536660}
+.ri-seat-selection-meter{height:7px;background:#dde8d9;border-radius:99px;overflow:hidden}
+.ri-seat-selection-meter span{display:block;height:100%;background:#2f8264;transition:width .2s ease}
+.ri-seat-form .ri-btn{margin-top:4px;min-height:48px}
+.ri-seat-note,.ri-seat-unavailable{font-size:12px;color:#536660;line-height:1.5}
+.ri-seat-unavailable{background:#fff;padding:14px;border-radius:10px;margin-top:16px}
+.ri-seat-invalid{font-size:12px;color:#9a3d23}
+.ri-departure-notice{display:flex;align-items:start;gap:12px;margin-top:22px;padding:15px 17px;background:#f8f6ec;border:1px solid #e9e1c9;border-radius:12px;color:#665a39}
+.ri-departure-notice svg{flex-shrink:0}
+.ri-departure-notice strong{font-size:13px;font-weight:700}
+.ri-departure-notice p{font-size:12px;line-height:1.5;margin-top:3px}
+.ri-departures-empty,.ri-departures-error{border:1px dashed #dce4d5;border-radius:13px;padding:25px;text-align:center;color:#536660}
+.ri-departures-empty svg{margin:auto;color:#165b4f}.ri-departures-empty h3{font:400 26px Georgia,serif;color:#173b32;margin:10px 0}.ri-departures-empty p,.ri-departures-error p{font-size:14px;margin:8px 0 14px}.ri-departures-empty .ri-btn{margin:4px}.ri-departures-error{background:#fff3ee;border-color:#e8c3b5;color:#9b422a}
+@media(max-width:900px){.ri-departures-grid{grid-template-columns:1fr}.ri-departures-summary{width:100%}.ri-date-cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.ri-departures{padding:17px;border-radius:16px}.ri-departures-heading{gap:12px}.ri-departures-heading h2{font-size:2.2rem}.ri-departures-actions{flex-direction:row;align-items:center;justify-content:space-between;width:100%;gap:6px;flex-wrap:wrap}.ri-departures-demo{font-size:9px}.ri-departures-meta{gap:8px 12px;font-size:12px}.ri-departures-meta a{margin-left:0;flex-basis:100%}.ri-date-cards{grid-template-columns:1fr}.ri-date-card{min-height:104px;padding:10px 13px}.ri-date-calendar{min-height:80px;min-width:78px}.ri-date-calendar strong{font-size:30px}.ri-departures-summary{padding:17px}.ri-departures-heading p:not(.ri-eyebrow){font-size:13px}.ri-departure-notice{padding:12px}}
+@media(prefers-reduced-motion:reduce){.ri-seat-selection-meter span,.ri-date-card{transition:none}}

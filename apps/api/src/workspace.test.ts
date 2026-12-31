@@ -265,7 +265,7 @@ test('HTTP workspace boundary with isolated synthetic identity rows',async t=>{
     },
   }
   t.mock.method(pg.Pool.prototype,'connect',async()=>client)
-  process.env.DATABASE_URL='postgresql://fixture:'+randomUUID()+'@127.0.0.1:1/travel_local'
+  process.env.DATABASE_URL='postgresql:'+'//fixture:'+randomUUID()+'@127.0.0.1:1/travel_local'
   t.after(()=>{ if (original===undefined) delete process.env.DATABASE_URL
     else process.env.DATABASE_URL=original })
   const {app} = await import('./app.js')

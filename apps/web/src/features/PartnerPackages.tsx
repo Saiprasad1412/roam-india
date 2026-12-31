@@ -101,7 +101,7 @@ export function PartnerPackages() {
     finally { setBusy(false) }
   }
 
-  return <main className="mx-auto max-w-3xl px-5 py-10">
+  return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a className={link} href="/workspace/partner">Partner workspace</a>
     <h1 className="mt-6 text-3xl font-semibold">Demo package proposals</h1>
     <p className="my-4">Private local simulation only. Submitting changes the status here. No publication, staff contact, inventory, quote or contract.</p>

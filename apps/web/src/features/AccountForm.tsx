@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { customerReturn, groups } from '@/lib/customerNavigation'
 import { Header } from '@/components/Header'
+import {readCustomerSession} from '@/lib/customerSessionRead'
 
 const messages: Record<number,string> = {
   400: 'Check your name, email and password length.',
@@ -56,7 +57,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
     const controller = new AbortController()
     async function load() {
       try {
-        const response = await fetch('/api/auth/me',{cache:'no-store',signal:controller.signal})
+        const response = await readCustomerSession()
         if (controller.signal.aborted) return
         if (response.status === 401) { location.replace('/login'); return }
         if (response.status===403) {
@@ -93,15 +94,15 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
 
   return <>
     <Header/>
-    <main className="mx-auto max-w-md px-5 py-10">
-      <p className="text-sm text-muted">Local customer account · Use test credentials only</p>
-      <h1 className="my-5 text-3xl font-semibold">{account ? 'Your account' : register ? 'Create account' : 'Sign in'}</h1>
+    <main id="main-content" tabIndex={-1} className={account?'ri-shell ri-account py-10 max-w-4xl':'ri-shell ri-auth-layout py-10'}>{!account&&<aside className="ri-auth-art"><div className="ri-auth-image"/><div><p className="ri-eyebrow">Your journeys, all together</p><h2>Every great escape begins somewhere.</h2><p>Save the places you love, build your itinerary and keep your travel plans in one place.</p></div></aside>}<section className="ri-panel ri-auth-form">
+      <p className="ri-eyebrow">Your Roam India account · Test credentials only</p>
+      <h1 className="my-4 text-4xl font-bold tracking-tight">{account ? 'Your account' : register ? 'Create account' : 'Sign in'}</h1>
       {user && <>
-        <nav aria-label="Account" className="mb-8 divide-y divide-ink/15">
-          {groups.map(([heading,links])=><section key={heading} className="py-4">
-            <h2 className="mb-2 font-semibold">{heading}</h2>
-            <ul className="flex flex-wrap gap-x-5">
-              {links.map(([href,label])=><li key={href}><a href={href} className="inline-block py-2 text-brand underline">{label}</a></li>)}
+        <nav aria-label="Account" className="mb-8 grid gap-4 sm:grid-cols-2">
+          {groups.map(([heading,links])=><section key={heading} className="rounded-xl border border-ink/10 bg-canvas p-4">
+            <h2 className="mb-2 font-bold text-lg">{heading}</h2>
+            <ul className="flex flex-col gap-1">
+              {links.map(([href,label])=><li key={href}><a href={href} className="inline-flex min-h-11 items-center py-2 text-brand font-semibold hover:underline">{label}</a></li>)}
             </ul>
           </section>)}
         </nav>
@@ -122,25 +123,25 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
               autoComplete={register ? 'new-password' : 'current-password'}/>
           </label>
         </>}
-        <button disabled={busy} className="cursor-pointer rounded-lg bg-brand p-3 text-white disabled:opacity-60">
+        <button disabled={busy} className="ri-btn ri-btn-primary disabled:opacity-60">
           {account ? 'Save profile' : register ? 'Create account' : 'Sign in'}
         </button>
       </form>}
       {!account && <>
         <button type="button" disabled={!googleEnabled || busy} onClick={startGoogle}
-          className="mt-4 w-full cursor-pointer rounded-lg border border-brand p-3 font-medium disabled:cursor-default disabled:opacity-60">
+          className="ri-btn ri-btn-outline mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60">
           Continue with Google
         </button>
         {googleEnabled === false && <p className="mt-2 text-sm text-muted">Google sign-in is not configured or unavailable on this site.</p>}
       </>}
       {mode==='login' && <details className="mt-5">
         <summary className="cursor-pointer underline">Forgot password?</summary>
-        <p className="mt-2 text-sm">Password reset is disabled in this local demo. No recovery email or code can be sent. If you know your current password, sign in and open Account → Security to change it.</p>
+        <p className="mt-2 text-sm">Password reset is disabled in this demo. No recovery email or code can be sent. If you know your current password, sign in and open Account → Security to change it.</p>
       </details>}
       <p role="status" className="my-4">{notice}</p>
       {account ? <button className="cursor-pointer underline" disabled={busy} onClick={() => submit('logout',{})}>Sign out</button>
         : <a className="underline" href={(register ? '/login' : '/register')+(back==='/account'?'':'?returnTo='+encodeURIComponent(back))}>{register ? 'Sign in instead' : 'Create an account'}</a>}
       <a className="ml-5 underline" href="/">Home</a>
-    </main>
+    </section></main>
   </>
 }

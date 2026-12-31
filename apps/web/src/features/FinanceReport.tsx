@@ -42,10 +42,10 @@ export function FinanceReport() {
     return ()=>controller.abort()
   },[request])
 
-  return <main className="mx-auto max-w-3xl px-5 py-10">
+  return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a className="text-brand underline" href="/workspace/finance">Finance workspace</a>
     <h1 className="my-5 text-3xl font-semibold">Simulated booking report</h1>
-    <p>Local demo records only. Amounts are hypothetical booking snapshots in whole INR. No money was collected or paid out.</p>
+    <p>Demo records only. Amounts are hypothetical booking snapshots in whole INR. No money was collected or paid out.</p>
     <p className="mt-3 text-muted">Filter by creation date in India (IST), including both dates. Each record appears once under its current status, even if cancelled later.</p>
     <form className="my-6 grid items-end gap-4 sm:grid-cols-3" onSubmit={event=>{
       event.preventDefault()

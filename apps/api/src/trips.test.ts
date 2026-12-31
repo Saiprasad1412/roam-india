@@ -69,8 +69,8 @@ test('trips HTTP boundary',async t => {
       assert.equal((await request(a,{action:'create',plan:{...plan,estimate:1}})).status,400)
       assert.equal((await request(a,{action:'create',plan:{...plan,slug:'unlisted-trip'}})).status,404)
       const [draft] = await read(await request(a,add))
-      assert.equal(draft.estimate,17000)
-      assert.equal(draft.price,8500)
+      assert.equal(draft.estimate,draft.price!*2)
+      assert.equal(draft.price,(await pool.query("SELECT price FROM public_catalog WHERE slug=$1",[plan.slug])).rows[0].price)
       assert.equal(draft.destination,'Alappuzha')
       assert.equal(draft.date,plan.date)
       const path = 'trips?id='+draft.id

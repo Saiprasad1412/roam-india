@@ -1,4 +1,5 @@
 'use client'
+import { Header } from '@/components/Header'
 
 import { useEffect, useState } from 'react'
 
@@ -60,7 +61,7 @@ export default function SecurityPage() {
     finally {setBusy(false)}
   }
 
-  return <main className="mx-auto max-w-xl px-5 py-10">
+  return <><Header/><main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-xl px-5 py-10">
     <a href="/account" className="text-brand underline">Account</a>
     <h1 className="my-5 text-3xl font-semibold">Account security</h1>
     <p role="status">{busy?'Updating…':message}</p>
@@ -89,5 +90,5 @@ export default function SecurityPage() {
       </form>:<p>This account uses Google sign-in. Adding a password is unavailable.</p>}
       <p className="mt-3 text-muted">Password reset and recovery delivery are disabled.</p>
     </>}
-  </main>
+  </main></>
 }

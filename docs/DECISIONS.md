@@ -140,3 +140,8 @@ The /emi route only divides a hypothetical amount in the browser. It stores noth
 ## Customer discovery after 238a370
 
 Group account links by intent. Keep checkout contextual to a draft. Password login and registration preserve one allowlisted customer destination with strict query shapes. Reject external, duplicate, staff and malformed targets to /account. Forgot password is an informational disclosure only. No reset form, token or delivery.
+
+
+## Customer collection state hardening
+
+Private demo holds and reviews must not imply a successful empty result until the API returns a successful collection. Loading, sign-in redirect, unavailability and successful results are separate client states. Expired authentication clears the current collection before navigation; authorization denial clears it and reports unavailability. The customer review editor follows the same sign-in redirect on an expired mutation instead of presenting it as a retryable edit. On a persisted browser history restore, these screens clear their client collection and reload from the API. This is a client-side usability and stale-data mitigation, not an access-control or browser-cache guarantee: server role, ownership and no-store checks remain the boundary. No schema, grants, live accounts or provider changes.

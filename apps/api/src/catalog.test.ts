@@ -10,7 +10,7 @@ import type { Tour, CatalogPage } from '../../../contracts/catalog.js'
 test('catalogue validates before query construction', () => {
   for (const invalid of [{page:'0'},{limit:'25'},{budget:'-1'},{days:'1.2'},
     {q:['a','b']},{q:'x'.repeat(101)},{sort:'price; DROP TABLE users'},
-    {region:'Unknown'},{status:'draft'},{is_public:'false'}]) {
+    {region:'Unknown'},{view:'invalid'},{status:'draft'},{is_public:'false'}]) {
     assert.equal(listing(invalid),undefined)
   }
   const sql = listing({q:"x' OR 1=1 --",sort:'high',page:'2',limit:'3',days:'3',budget:'9800'})
@@ -19,6 +19,8 @@ test('catalogue validates before query construction', () => {
   assert.deepEqual(sql.values,['',3,9800,["x'",'OR','1=1','--'],3,3,''])
   assert.match(sql.text,/ORDER BY price DESC,slug/)
   assert.match(sql.text,/FROM public_catalog/)
+  assert.doesNotMatch(listing({view:'cards'})!.text,/\bitinerary\b|\btiers\b/)
+  assert.match(listing({view:'compare'})!.text,/jsonb_each/)
 })
 
 test('planner bounds, exact party cost, visibility and provider isolation',async()=>{
@@ -62,12 +64,14 @@ test('read-only catalogue HTTP boundary',async t => {
   assert.equal((await fetch(planner,{method:'POST'})).status,404)
   if (!pool) assert.equal((await fetch(planner+criteria+'19600')).status,503)
   await t.test('seeded public planner matches',{skip:process.env.RUN_DB_TESTS!=='1'},async()=>{
-    const exact=await (await fetch(planner+criteria+'19600')).json()
+    assert.ok(pool)
+    const price=(await pool.query("SELECT price FROM public_catalog WHERE slug='coffee-walk'")).rows[0].price
+    const exact=await (await fetch(planner+criteria+String(price*2))).json()
     assert.equal(exact.mode,'local-rules')
     assert.equal(exact.matches.length,1)
     assert.equal(exact.matches[0].slug,'coffee-walk')
-    assert.equal(exact.matches[0].total,19600)
-    assert.deepEqual((await (await fetch(planner+criteria+'19599')).json()).matches,[])
+    assert.equal(exact.matches[0].total,price*2)
+    assert.deepEqual((await (await fetch(planner+criteria+String(price*2-1))).json()).matches,[])
     assert.ok(pool)
     const {rows}=await pool.query("SELECT date FROM public_departures WHERE slug='coffee-walk' AND remaining>=2 ORDER BY date LIMIT 1")
     assert.ok(rows.length,'Seed upcoming demo departures on the disposable database')
@@ -135,10 +139,19 @@ test('read-only catalogue HTTP boundary',async t => {
       assert.equal(response.status,200)
       return response.json()
     }
-    const all = await read('')
-    assert.equal(all.total,6)
+    const all = await read('?limit=24')
+    const compact=await read('?limit=24&view=cards')
+    const compared=await read('?limit=24&view=compare')
+    assert.equal(compact.total,all.total);assert.equal(compared.total,all.total)
+    assert.deepEqual(compact.items.map(t=>t.slug),all.items.map(t=>t.slug))
+    assert.ok(compact.items.every(t=>!('itinerary' in t)&&!('tiers' in t)))
+    assert.ok(compared.items.every(t=>Array.isArray(t.itinerary)&&Object.values(t.tiers||{}).every(o=>o&&!('plan_details' in o))))
+    const detailed=await (await fetch(base+'/'+all.items[0].slug)).json()
+    assert.deepEqual(detailed.tiers,all.items[0].tiers)
+    assert.ok(all.total>=6)
+    assert.equal(all.items.length,all.total)
     const index = await (await fetch(places)).json()
-    assert.equal(index.items.length,3)
+    assert.ok(index.items.length>=3)
     for (const item of index.items) {
       const matching = all.items.filter(t=>t.destination===item.slug)
       assert.equal(item.packages,matching.length)
@@ -149,21 +162,32 @@ test('read-only catalogue HTTP boundary',async t => {
     assert.equal((await fetch(places+'/unknown-destination')).status,404)
     assert.deepEqual(await (await fetch(places+'?page=2')).json(),{items:[],more:false})
     assert.deepEqual(await (await fetch(places+'?limit=1')).json(),{items:index.items.slice(0,1),more:true})
-    assert.equal((await read('?destination=araku&budget=9800')).total,1)
+    assert.equal((await read('?destination=araku&budget='+all.items.find(t=>t.slug==='coffee-walk')!.price)).total,1)
     assert.equal((await read('?destination=araku&q=Kerala')).total,0)
     assert.ok(all.items.every(tour => tour.demo && tour.currency==='INR'))
-    assert.deepEqual((await read('?sort=low&limit=2&page=2')).items.map(t=>t.price),[8900,9800])
-    assert.deepEqual((await read('?q=Araku&region=Andhra%20Pradesh&days=3&budget=9800')).items.map(t=>t.slug),['coffee-walk'])
-    assert.deepEqual((await read('?sort=long')).items.map(t=>t.days),[4,3,3,3,2,2])
+    assert.deepEqual((await read('?sort=low&limit=2&page=2')).items.map(t=>t.price),all.items.map(t=>t.price).sort((a,b)=>a-b).slice(2,4))
+    assert.deepEqual((await read('?destination=araku&q=Araku&region=Andhra%20Pradesh&days=3&budget=9800')).items.map(t=>t.slug),['coffee-walk'])
+    assert.deepEqual((await read('?sort=long&limit=24')).items.map(t=>t.days),all.items.map(t=>t.days).sort((a,b)=>b-a))
     assert.equal((await read('?q='+encodeURIComponent("' OR 1=1 --"))).total,0)
-    assert.equal((await read('?page=2')).total,6)
+    assert.equal((await read('?page=2')).total,all.total)
     assert.equal((await fetch(base+'/unlisted-tour')).status,404)
     const response = await fetch(base+'/lake-cruise')
     assert.equal(response.status,200)
     const detail:Tour = await response.json()
-    assert.equal(detail.price,8500)
+    assert.equal(detail.price,all.items[0].price)
     assert.equal(detail.pickup,'Alappuzha')
     assert.deepEqual(detail,all.items[0])
+    if (all.items.some(t=>t.slug==='south-coastal-karnataka')) {
+      const coastal=(await read('?region=Karnataka&q=Murudeshwar')).items
+      assert.equal(coastal.length,1)
+      assert.deepEqual(coastal[0].route_stops,['Mangaluru','Gokarna','Murudeshwar','Udupi','Mangaluru'])
+      assert.equal(coastal[0].end_city,'Mangaluru')
+      for(const tour of all.items.filter(t=>t.slug.startsWith('south-'))) {
+        assert.equal(tour.itinerary?.length,tour.days)
+        assert.equal(tour.itinerary?.every((d,i)=>d.day===i+1&&d.activities.length>0),true)
+        assert.ok(tour.price_basis?.includes('Illustrative'))
+      }
+    }
   })
 })
 

@@ -2,14 +2,13 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Header } from '@/components/Header'
-import { CompareTray, PackageCard } from '@/components/PackageCard'
+import { PackageCard } from '@/components/PackageCard'
 import { defaults, filters, type CatalogPage, type Criteria, type Tour } from './tours'
 
-const control = 'mt-1 block w-full min-w-0 rounded-lg border border-ink/20 bg-white px-3 py-3 text-base font-normal'
+const control = 'mt-2 block w-full min-w-0 rounded-xl border border-ink/20 bg-canvas px-3 py-3 text-base font-normal'
 
 export function PackageBrowser({ initial }: { initial: Criteria }) {
   const [criteria, setCriteria] = useState(initial)
-  const [selected, setSelected] = useState<Tour[]>([])
   const field = useRef<HTMLInputElement>(null)
   const count = useRef<HTMLHeadingElement>(null)
   const [page,setPage] = useState(1)
@@ -21,7 +20,7 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
   useEffect(() => {
     const controller = new AbortController()
     const {signal} = controller
-    const params = new URLSearchParams({...criteria,page:String(page)})
+    const params = new URLSearchParams({...criteria,page:String(page),view:'cards'})
     const timer = setTimeout(async () => {
       try {
         const response = await fetch('/api/packages?' + params,{signal,cache:'no-store'})
@@ -51,27 +50,18 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
     window.history.replaceState(null, '', params.size ? '?' + params : window.location.pathname)
   }
 
-  function remove(id: string) {
-    setSelected(current => current.filter(t => t.id !== id))
-    const checkbox = document.getElementById('compare-' + id)
-    if (checkbox) checkbox.focus()
-    else count.current?.focus()
-  }
 
   return <div className="[&_button]:cursor-pointer [&_a:hover]:underline [&_:focus]:scroll-mb-40">
     <Header/>
-    <main className="mx-auto max-w-7xl px-5 pt-5 pb-16 lg:px-10">
+    <main id="main-content" tabIndex={-1} className="ri-workflow ri-results mx-auto max-w-7xl px-5 pt-5 pb-16 lg:px-10">
       <nav aria-label="Breadcrumb" className="text-sm text-muted">
         <a href="/" className="text-brand">Home</a> <span aria-hidden="true" className="mx-2">/</span> Tour packages
       </nav>
-      <h1 className="mt-7 text-4xl font-semibold tracking-tight sm:text-5xl">South India tours</h1>
-      <p className="mt-3 max-w-2xl text-muted">
-        <strong className="text-brand">Demo packages.</strong> Sample prices in INR per person exclude taxes and travel to pickup. Availability is unconfirmed.
-      </p>
+      <section className="ri-page-lead"><p className="ri-eyebrow">Find your next adventure</p><h1>Explore South India tours</h1><p>Explore routes, prices and inclusions. Find the getaway that suits your budget and pace. <strong>Demo catalogue · no real reservations.</strong></p></section>
       {criteria.destination && <button className="mt-4 text-brand underline wrap-anywhere"
         onClick={()=>update({...criteria,destination:''})}>Remove destination filter · {criteria.destination}</button>}
       <form role="search" onSubmit={event => { event.preventDefault(); count.current?.focus() }}
-        className="mt-8 grid grid-cols-2 gap-4 border-y border-ink/15 py-5 text-sm font-semibold lg:grid-cols-[1.6fr_repeat(4,1fr)]">
+        className="ri-panel ri-results-filter mt-2 grid grid-cols-2 gap-4 text-sm font-semibold lg:grid-cols-[1.55fr_repeat(4,1fr)]">
         <label className="col-span-2 lg:col-span-1">Search packages
           <input ref={field} type="search" maxLength={100} className={control} placeholder="Place, pickup city or tour"
             value={criteria.q} onChange={event => update({ ...criteria, q: event.target.value })}/>
@@ -84,23 +74,20 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
             </select>
           </label>)}
       </form>
-      <div className="my-5 flex items-center justify-between gap-3">
-        <h2 ref={count} tabIndex={-1} role="status" className="font-semibold">
+      <div className="my-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 ref={count} tabIndex={-1} role="status" className="font-semibold text-lg">
           {error || (result ? result.total + (result.total === 1 ? ' package' : ' packages') : 'Loading packages…')}
         </h2>
-        <button className="py-3 text-sm font-semibold text-brand underline underline-offset-4"
+        <button className="ri-btn ri-btn-outline"
           onClick={() => { update(defaults); field.current?.focus() }}>Clear filters</button>
       </div>
-      {error && <button className="underline" onClick={() => load(page)}>Retry</button>}
-      {result && (matches.length ? <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {matches.map(tour => {
-          const checked = selected.some(t => t.id === tour.id)
-          return <PackageCard key={tour.id} tour={tour} checked={checked} full={selected.length === 2}
-            toggle={() => checked ? remove(tour.id) : setSelected([...selected, tour])}/>
-        })}
-      </div> : <div className="py-10 text-center">
+      {error && <div className="ri-empty"><p role="alert">{error} Please try again.</p><button className="ri-btn ri-btn-outline" onClick={() => load(page)}>Retry</button></div>}
+      {!result&&!error&&<div className="ri-loading" aria-hidden="true">Finding packages…</div>}
+      {result && (matches.length ? <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
+        {matches.map(tour => <PackageCard key={tour.id} tour={tour}/>)}
+      </div> : <div className="ri-empty py-10 text-center">
         <h2 className="text-2xl font-semibold">No matching packages</h2>
-        <p className="mt-2 text-muted">Try a broader search or clear the filters to see all demo tours.</p>
+        <p className="mt-2 text-muted">Try a broader search or clear the filters to see all demo tours.</p><button onClick={()=>{update(defaults);field.current?.focus()}} className="ri-btn ri-btn-outline mt-4">Show all tours</button>
       </div>)}
       {result && (page>1 || result.total>result.limit) && <nav aria-label="Package pages" className="mt-8 flex justify-center gap-5">
         <button disabled={page===1} className="disabled:opacity-50" onClick={() => { load(page-1); count.current?.focus() }}>Previous</button>
@@ -108,6 +95,5 @@ export function PackageBrowser({ initial }: { initial: Criteria }) {
         <button disabled={page*result.limit>=result.total} className="disabled:opacity-50" onClick={() => { load(page+1); count.current?.focus() }}>Next</button>
       </nav>}
     </main>
-    <CompareTray selected={selected} remove={remove}/>
   </div>
 }

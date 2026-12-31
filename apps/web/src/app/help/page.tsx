@@ -1,0 +1,8 @@
+import {LegalPage} from '@/components/LegalPage'
+export default function Page(){return <LegalPage kicker="We’re here to help" title="Help center" intro="A practical guide to exploring and using the Roam India travel planning preview.">
+ <section><h2>How do I find a journey?</h2><p>Explore <a href="/destinations">destination guides</a>, browse <a href="/packages">curated packages</a>, or use the <a href="/planner">Trip Finder</a> for exact days, party size and indicative budget.</p></section>
+ <section><h2>Can I travel on my own or with friends?</h2><p><a href="/group-departures">Group Trips</a> offer fictional fixed-date batches for one or more travelers. A batch is confirmed in the simulation only when the full capacity is reserved before its cutoff. No actual departure is guaranteed.</p></section>
+ <section><h2>Can I build a different route?</h2><p><a href="/customize">Customize a trip</a> to arrange stops and select only the services you need. Save a private draft; estimates are approximate, not supplier quotations.</p></section>
+ <section><h2>What happens after a demo hold?</h2><p>Ordinary holds are time-limited simulated seats. Check and release them in <a href="/holds">My demo holds</a>. Group batch reservations are managed separately in Group Trips. No real payment or reservation is made.</p></section>
+ <section><h2>Need support with your account?</h2><p>Sign in and open <a href="/support">Contact support</a> to create an in-app demo support request. There is no staffed public phone or email for the preview. Do not share sensitive identity, payment or medical information.</p><p>Manage your personal profile and password using <a href="/account">Account</a> and <a href="/account/security">Security</a>.</p></section>
+ </LegalPage>}

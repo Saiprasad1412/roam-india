@@ -1,0 +1,128 @@
+'use client'
+import {useEffect,useMemo,useRef,useState} from 'react'
+import {Header} from '@/components/Header'
+import {TravelPhoto} from '@/components/TravelPhoto'
+import type {Tour} from '../../../../contracts/catalog'
+import {money} from './tours'
+import styles from './GroupDeparturesEditorial.module.css'
+export interface Group {id:string;slug:string;title:string;destination:string;region:Tour['region'];days:number;pickup:string;end_city:string;route_stops:string[];date:string;remaining:number;capacity:number;booked:number;held:number;state:string;confirmation_deadline:string;price:number;price_basis:string;stay:string;demo:true}
+export interface Reservation {id:string;slug:string;title:string;date:string;deadline:string;seats:number;price:number;total:number;held_until:string;state:string;reservation:string}
+export type Action='hold'|'reserve'|'cancel'
+const regions=['Kerala','Andhra Pradesh','Telangana','Karnataka','Tamil Nadu']
+const dateFormat=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+const holdFormat=new Intl.DateTimeFormat('en-IN',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Asia/Kolkata'})
+export function dateLabel(value:string){const d=new Date(value+'T00:00:00Z');return Number.isNaN(d.getTime())?value:dateFormat.format(d)}
+export function holdLabel(value:string){const d=new Date(value);return Number.isNaN(d.getTime())?'See current hold status':holdFormat.format(d)+' IST'}
+export function Icon({name}:{name:'arrow'|'users'|'date'|'pin'|'clock'|'search'|'check'|'info'|'route'|'close'}){
+ const paths:Record<typeof name,string>={arrow:'M4 12h15m-6-6 6 6-6 6',users:'M16 21v-3a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v3m6-10a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm6 3a4 4 0 0 1 4 4v3m-3-10a4 4 0 0 0 0-8',date:'M4 6h16v15H4zM8 3v6m8-6v6M4 11h16',pin:'M12 21s7-5.5 7-11a7 7 0 1 0-14 0c0 5.5 7 11 7 11zm0-8a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',clock:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 5v4l3 2',search:'M10.5 3a7.5 7.5 0 1 0 0 15 7.5 7.5 0 0 0 0-15zm5.5 13 5 5',check:'m5 12 4 4L19 6',info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v1',route:'M6 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 14a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM6 7v3a3 3 0 0 0 3 3h6a3 3 0 0 1 3 3v1',close:'m6 6 12 12M18 6 6 18'}
+ return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>
+}
+function stateClass(state:string){return state==='Confirmed'?styles.confirmed:state==='Cancelled'||state==='Batch cancelled'?styles.cancelled:state==='Completed'?styles.completed:styles.filling}
+export function StateBadge({state}:{state:string}){return <span className={styles.state+' '+stateClass(state)}><span aria-hidden="true"/>{state}</span>}
+export function SeatInventory({row}:{row:Group}){
+ const reserved=Math.min(Math.max(0,row.booked)/Math.max(1,row.capacity)*100,100)
+ const held=Math.min(Math.max(0,row.held)/Math.max(1,row.capacity)*100,100-reserved)
+ return <div className={styles.inventory}>
+   <div className={styles.inventoryTop}><strong>{row.remaining} of {row.capacity} {row.state==='Filling up'?'seats open':'seats unfilled'}</strong><span>{row.booked} reserved</span></div>
+   <div role="meter" aria-label="Seats reserved towards full-batch confirmation" aria-valuemin={0} aria-valuemax={row.capacity} aria-valuenow={row.booked} aria-valuetext={row.booked+' reserved, '+row.held+' held, '+row.remaining+' remaining of '+row.capacity} className={styles.meter}><span className={styles.reservedSegment} style={{width:reserved+'%'}}/><span className={styles.heldSegment} style={{width:held+'%'}}/></div>
+   <div className={styles.legend}><span><i className={styles.reservedDot}/>{row.booked} reserved</span><span><i className={styles.heldDot}/>{row.held} held</span><span><i className={styles.availableDot}/>{row.remaining} remaining</span></div>
+ </div>
+}
+function GroupCard({row,busy,change}:{row:Group;busy:string;change:(action:Action,id:string,seats?:number)=>Promise<void>}){
+ const [quantity,setQuantity]=useState('1')
+ const cap=Math.min(12,row.remaining),units=Number(quantity),valid=Number.isInteger(units)&&units>=1&&units<=cap
+ const eligible=row.state==='Filling up'&&row.remaining>0
+ const dateName=row.state==='Filling up'?'Tentative departure':row.state==='Confirmed'?'Confirmed demo departure':'Scheduled demo date'
+ return <article className={styles.card}>
+   <a className={styles.photo} href={'/group-departures/'+row.id} aria-label={'View itinerary for '+row.title}><TravelPhoto region={row.region} destination={row.destination}/><span className={styles.photoCaption}>Destination area photograph</span><span className={styles.photoBadge}><StateBadge state={row.state}/></span></a>
+   <div className={styles.cardBody}>
+     <div className={styles.cardMeta}><span>{row.region}</span><span><Icon name="clock"/>{row.days} {row.days===1?'day':'days'}{row.days>1?' · '+(row.days-1)+' nights':''}</span></div>
+     <h3><a href={'/group-departures/'+row.id}>{row.title}</a></h3>
+     <p className={styles.route}><Icon name="route"/>{row.route_stops.length?row.route_stops.join(' → '):row.pickup+' → '+row.end_city}</p>
+     <div className={styles.dateRow}><Icon name="date"/><div><span>{dateName}</span><strong>{dateLabel(row.date)}</strong></div><div><span>{row.state==='Filling up'?'Cutoff · 00:00 IST':'Batch cutoff'}</span><strong>{dateLabel(row.confirmation_deadline)}</strong></div></div>
+     <div className={styles.meetup}><Icon name="pin"/><div><span>Fixed meetup: <strong>{row.pickup}</strong></span><span>Return: <strong>{row.end_city}</strong></span></div></div>
+     <SeatInventory row={row}/>
+     <p className={styles.batchNote}>{row.state==='Filling up'?'The batch confirms only when all '+row.capacity+' seats are reserved by the cutoff.':row.state==='Confirmed'?'All seats reserved. Demo batch confirmed; no real travel booking.':row.state==='Cancelled'?'This fictional departure was cancelled. No new reservations.':'Closed demo batch; no proof of actual travel.'}</p>
+     <div className={styles.cardActions}><div className={styles.price}><span>Demo rate</span><strong>{money(row.price)}</strong><small> / person</small></div><a href={'/group-departures/'+row.id} className={styles.details}>View details <Icon name="arrow"/></a></div>
+     {eligible?<form className={styles.holdForm} onSubmit={e=>{e.preventDefault();if(valid)void change('hold',row.id,Number(new FormData(e.currentTarget).get('seats')))}}><label htmlFor={'seats-'+row.id}>Seats<input id={'seats-'+row.id} name="seats" type="number" min={1} max={cap} value={quantity} onChange={e=>setQuantity(e.target.value)} required/></label><div><span className={styles.estimate}>{valid?money(row.price*units)+' total estimate':'Choose 1–'+cap+' seats'}</span><button className={styles.primary} disabled={!!busy||!valid}>{busy===row.id?'Holding…':'Hold seats'} <Icon name="arrow"/></button></div></form>:<div className={styles.closed}>{row.state==='Filling up'?'Temporarily full · held seats can expire':row.state+' · reservations closed'}</div>}
+   </div>
+ </article>
+}
+export function ReservationCard({item,busy,change,batchId}:{item:Reservation;busy:string;batchId?:string;change:(action:Action,id:string,seats?:number)=>Promise<void>}){
+ const held=item.reservation==='Held'&&item.state==='Filling up',cancellable=['Held','Reserved'].includes(item.reservation)&&item.state==='Filling up'
+ return <article className={styles.reservation}>
+   <div><div className={styles.reservationBadges}><StateBadge state={item.state}/><span className={styles.reservationStatus}>{item.reservation}</span></div><h3><a href={batchId?'/group-departures/'+batchId:'/group-departures#departures'}>{item.title}</a></h3><p><Icon name="date"/>{dateLabel(item.date)} <span>·</span> {item.seats} {item.seats===1?'seat':'seats'}</p>{held&&<p className={styles.expiry}>Hold expires: {holdLabel(item.held_until)}</p>}</div>
+   <div className={styles.reservationValue}><span>Demo total</span><strong>{money(item.total)}</strong><small>{money(item.price)} / seat</small></div>
+   {(held||cancellable)&&<div className={styles.reservationActions}>{held&&<button disabled={!!busy} className={styles.primary} onClick={()=>void change('reserve',item.id)}>{busy===item.id?'Updating…':'Confirm demo reservation'}</button>}{cancellable&&<button disabled={!!busy} className={styles.secondary} onClick={()=>void change('cancel',item.id)}>Cancel</button>}</div>}
+ </article>
+}
+export function GroupDepartures(){
+ const [region,setRegion]=useState(''),[q,setQ]=useState(''),[date,setDate]=useState(''),[state,setState]=useState(''),[rows,setRows]=useState<Group[]|null>(null),[error,setError]=useState(''),[retry,setRetry]=useState(0),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[mine,setMine]=useState<Reservation[]>([])
+ const [reservationStatus,setReservationStatus]=useState<'loading'|'ready'|'guest'|'error'>('loading')
+ const keys=useRef(new Map<string,string>()),reservationHeading=useRef<HTMLHeadingElement>(null),focusReservation=useRef(false)
+ useEffect(()=>{
+   const c=new AbortController();setRows(null);setError('')
+   const timer=setTimeout(()=>{
+     fetch('/api/group-departures?'+new URLSearchParams({region,q}),{signal:c.signal,cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data))throw Error();if(!c.signal.aborted)setRows(data)}).catch(()=>{if(!c.signal.aborted)setError('Group departures are currently unavailable.')})
+   },180)
+   return()=>{clearTimeout(timer);c.abort()}
+ },[region,q,retry])
+ useEffect(()=>{
+   const c=new AbortController();setReservationStatus('loading')
+     fetch('/api/auth/group-reservations',{cache:'no-store',signal:c.signal}).then(async r=>{if(c.signal.aborted)return;if(r.status===401||r.status===403){setMine([]);setReservationStatus('guest');return}if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data))throw Error();if(!c.signal.aborted){setMine(data);setReservationStatus('ready')}}).catch(()=>{if(!c.signal.aborted){setMine([]);setReservationStatus('error')}})
+   return()=>c.abort()
+ },[retry])
+ useEffect(()=>{if(mine.length&&focusReservation.current){focusReservation.current=false;reservationHeading.current?.focus();reservationHeading.current?.scrollIntoView({block:'start'})}},[mine])
+ const dates=useMemo(()=>Array.from(new Set(rows?.map(row=>row.date)??[])).sort(),[rows])
+ const states=useMemo(()=>Array.from(new Set(rows?.map(row=>row.state)??[])),[rows])
+ const filtered=useMemo(()=>rows?.filter(row=>(!date||row.date===date)&&(!state||row.state===state))??[],[rows,date,state])
+ const activeFilters=!!(region||q||date||state)
+ function clear(){setRegion('');setQ('');setDate('');setState('')}
+ async function change(action:Action,id:string,seats?:number){
+  if(busy)return
+  setBusy(id);setNotice('');const tag=id+':'+seats,key=keys.current.get(tag)||crypto.randomUUID();keys.current.set(tag,key)
+  try{
+   const res=await fetch('/api/auth/group-reservations',{method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},body:JSON.stringify(action==='hold'?{action,id,seats,key}:{action,id})})
+   if(res.status===401){location.assign('/login?returnTo='+encodeURIComponent(action==='hold'?'/group-departures/'+id:'/group-departures'));return}
+   if(res.status===409){setNotice('Batch or hold is no longer eligible for that action; refreshed inventory.');setRetry(n=>n+1);return}
+   if(!res.ok)throw Error()
+   keys.current.delete(tag)
+   if(action==='hold')focusReservation.current=true
+   setNotice(action==='hold'?'Seats held for up to 10 minutes. Confirm your demo reservation below.':action==='reserve'?'Demo reservation saved. Trip only confirms when the full batch joins.':'Demo reservation cancelled.')
+   setRetry(n=>n+1)
+  }catch{setNotice('Change not confirmed. Check your reservations before retrying.')}finally{setBusy('')}
+ }
+ return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
+   <section className={styles.hero} aria-labelledby="group-title">
+     <div className={styles.heroCopy}><p className={styles.eyebrow}>Fixed-date shared journeys</p><h1 id="group-title">Go somewhere new.<br/><em>Go together.</em></h1><p>Travel solo or with friends. Find a curated South India departure, join a shared group, and watch the batch fill.</p><div className={styles.heroActions}><a href="#departures" className={styles.lightButton}>Find your group <Icon name="arrow"/></a><a className={styles.heroLink} href="#how-it-works">How it works</a></div><p className={styles.heroNotice}><Icon name="info"/> Fictional planning preview · no actual reservations or charges</p></div>
+     <div className={styles.heroMedia}><TravelPhoto region="Karnataka" imageKey="gokarna" hero sizes="(max-width:760px) 100vw, 55vw"/><span className={styles.heroCaption}>Gokarna coastline · destination photograph</span><div className={styles.heroInset}><TravelPhoto region="Kerala" imageKey="munnar"/><span>Munnar tea country</span></div></div>
+   </section>
+   <nav className={styles.orientation} aria-label="How to join a group">
+     <div><span className={styles.stepIcon}><Icon name="date"/></span><div><strong>1. Pick a fixed date</strong><p>Find a route and tentative departure.</p></div></div>
+     <div><span className={styles.stepIcon}><Icon name="users"/></span><div><strong>2. Hold your seats</strong><p>Solo? Choose one. With friends? Add seats.</p></div></div>
+     <div><span className={styles.stepIcon}><Icon name="check"/></span><div><strong>3. Confirm your place</strong><p>Confirm the hold; the batch must fill by its cutoff.</p></div></div>
+   </nav>
+   {notice&&<div className={styles.notice} role="status"><Icon name="info"/>{notice}</div>}
+   <section id="my-reservations" className={styles.myReservations+(mine.length?'' : ' '+styles.reservationCompact)} aria-labelledby="my-reservations-title">
+     <div className={styles.reservationHeader}><div><p className={styles.eyebrowLight}>Your plans</p><h2 id="my-reservations-title" ref={reservationHeading} tabIndex={-1}>My group reservations</h2></div>{reservationStatus==='guest'&&<a className={styles.secondary} href="/login?returnTo=%2Fgroup-departures">Sign in <Icon name="arrow"/></a>}</div>
+     {reservationStatus==='loading'?<p className={styles.subtle}>Checking your reservations…</p>:reservationStatus==='guest'?<p className={styles.subtle}>Sign in to see your holds and reservations. Browsing does not require an account.</p>:reservationStatus==='error'?<p className={styles.subtle}>Could not load your reservations. <button type="button" className={styles.textButton} onClick={()=>setRetry(n=>n+1)}>Try again</button></p>:!mine.length?<p className={styles.subtle}>You haven&apos;t joined any demo batches yet. Start with a departure below.</p>:<div className={styles.reservationList}>{mine.map(item=><ReservationCard key={item.id} item={item} busy={busy} change={change} batchId={rows?.find(row=>row.slug===item.slug&&row.date===item.date)?.id}/>)}</div>}
+   </section>
+   <section id="departures" className={styles.departures} aria-labelledby="departures-title">
+     <header className={styles.sectionHeader}><div><p className={styles.eyebrowLight}>Choose your next adventure</p><h2 id="departures-title">Group departures</h2><p>Shared Essential-tier batches, fixed meetups and exact fictional seat counts.</p></div><a href="#how-it-works" className={styles.textLink}>Before you join <Icon name="arrow"/></a></header>
+     <div className={styles.filters} role="group" aria-label="Filter group departures">
+       <label><span>Search route</span><div className={styles.searchInput}><Icon name="search"/><input type="search" placeholder="City, region or route" value={q} maxLength={100} onChange={e=>setQ(e.target.value)}/></div></label>
+       <label><span>Region</span><select value={region} onChange={e=>setRegion(e.target.value)}>{['',...regions].map(r=><option key={r} value={r}>{r||'All regions'}</option>)}</select></label>
+       <label><span>Departure date</span><select value={date} onChange={e=>setDate(e.target.value)}><option value="">Any date</option>{date&&!dates.includes(date)&&<option value={date}>{dateLabel(date)}</option>}{dates.map(d=><option value={d} key={d}>{dateLabel(d)}</option>)}</select></label>
+       <label><span>Batch status</span><select value={state} onChange={e=>setState(e.target.value)}><option value="">Any status</option>{state&&!states.includes(state)&&<option value={state}>{state}</option>}{states.map(s=><option value={s} key={s}>{s}</option>)}</select></label>
+       {activeFilters&&<button type="button" className={styles.textButton} onClick={clear}>Clear filters <Icon name="close"/></button>}
+     </div>
+     <div className={styles.resultsMeta} role="status"><strong>{error?'Catalogue unavailable':rows?filtered.length+' '+(filtered.length===1?'departure':'departures')+' found':'Loading group departures…'}</strong><span>All dates in India (IST) · indicative per-person rates · no live bookings</span></div>
+     {error?<div className={styles.empty} role="alert"><h3>{error}</h3><p>Check back shortly or retry the catalogue.</p><button className={styles.primary} onClick={()=>setRetry(n=>n+1)}>Try again</button></div>:!rows?<div className={styles.grid} aria-hidden="true">{[1,2,3].map(i=><div key={i} className={styles.skeleton}/>)}</div>:filtered.length===0?<div className={styles.empty}><h3>No matching group departures.</h3><p>Try another region, date or batch status, or clear your search.</p><button className={styles.primary} onClick={clear}>Show all departures</button></div>:<div className={styles.grid}>{filtered.map(row=><GroupCard key={row.id} row={row} busy={busy} change={change}/>)}</div>}
+   </section>
+   <section id="how-it-works" className={styles.policy} aria-labelledby="policy-title"><div><p className={styles.eyebrowLight}>Know before you go</p><h2 id="policy-title">Shared batches, transparent rules.</h2><p>These are fictional demo itineraries. No participant identities, real departures, charges or refunds are provided.</p><a href="/support" className={styles.textLink}>Help and support <Icon name="arrow"/></a></div><div className={styles.policyDetails}>
+     <details><summary>When is a batch confirmed?</summary><p>Filling up means tentative departure. Confirmed appears only when every seat is reserved. If the batch has not filled before its listed confirmation deadline (00:00 IST at the start of that date), it is Cancelled. Completed denotes a full simulated batch past its date, not proof of a real trip.</p></details>
+     <details><summary>How do seat holds and cancellation work?</summary><p>Holds expire within ten minutes or at the batch cutoff, whichever comes first. Confirm a hold in My group reservations. Cancel while the batch is filling; after confirmation contact demo support. No real payment or refund is involved.</p></details>
+     <details><summary>Can I join alone or with friends?</summary><p>Yes. Choose one or more available seats. Shared Essential tier uses scheduled group transport and fixed meetup/return; twin-share lodging applies if overnight. Participant identities and room pairing are not guaranteed. Respect fellow travelers.</p></details>
+   </div></section>
+ </main></>
+}
