@@ -28,3 +28,16 @@ test('cards read ordinary public departure inventory once, preserving date crite
  assert.deepEqual(query.values.slice(-2),[null,0])
  assert.equal((listing({view:'compare'})!.text.match(/FROM public_departures/g)||[]).length,0)
 })
+test('catalogue themes accept only named public itinerary vocabulary and parameterize matching terms',()=>{
+ for(const theme of ['','coast','nature','heritage','food'])assert.ok(listing({theme}))
+ for(const theme of ['family','__proto__','constructor','luxury;SELECT'])assert.equal(listing({theme}),undefined)
+ assert.equal(listing({theme:['coast','heritage']}),undefined)
+ const q=listing({theme:'food',view:'cards',budget:'5000'})!
+ assert.match(q.text,/unnest\(\$11::text\[\]\)/)
+ assert.match(q.text,/c\.itinerary::text/)
+ assert.ok((q.values[10] as readonly string[]).includes('coffee estate'))
+ const plain=listing({theme:'coast'})!
+ assert.match(plain.text,/unnest\(\$9::text\[\]\)/)
+ assert.ok((plain.values[8] as readonly string[]).includes('backwater'))
+ assert.equal(listing({view:'cards'})!.values.length,10)
+})

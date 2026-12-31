@@ -6,7 +6,9 @@ const orders = new Map([
   ['', 'position_no'], ['low','price'], ['high','price DESC'], ['short','days'], ['long','days DESC'],
 ])
 const validSlug = (s:string)=>s.length<=80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)
-const keys = ['destination','q','region','days','budget','sort','page','limit','view','pickup','date','flex']
+const themeTerms={coast:['backwater','beach','coast','boat','canal','lake','gokarna','murudeshwar','udupi','rameswaram','malpe','dhanushkodi'],nature:['valley','coffee estate','tea plantation','tea garden','hills','forest','waterfall','caves','periyar','thekkady','kodaikanal','coorg','madikeri','munnar','araku'],heritage:['temple','heritage','fort','palace','charminar','history','memorial','monastery','mosque','masjid','hanamkonda','rameswaram','madurai','mysuru'],food:['food trail','food walk','food tasting','tasting tour','coffee estate','coffee museum','coffee plantation','tea estate','tea museum','spice garden','street food']} as const
+export type CatalogueTheme=keyof typeof themeTerms
+const keys = ['destination','q','region','days','budget','sort','page','limit','view','pickup','date','flex','theme']
 const integer = (value:string, max:number) => /^[1-9]\d{0,8}$/.test(value) && Number(value)<=max
 
 export function ordinaryDepartureDate(value:string,now=Date.now()){
@@ -18,15 +20,16 @@ export function ordinaryDepartureDate(value:string,now=Date.now()){
 }
 export function parseQuery(input:Record<string,unknown>,now=Date.now()) {
   if (Object.entries(input).some(([key,value]) => !keys.includes(key) || typeof value !== 'string')) return
-  const {destination='',q='',region='',days='',budget='',sort='',page='1',limit='6',view='',pickup='',date='',flex=''} = input as Record<string,string>
+  const {destination='',q='',region='',days='',budget='',sort='',page='1',limit='6',view='',pickup='',date='',flex='',theme=''} = input as Record<string,string>
   const order = orders.get(sort)
+  if(theme&&!Object.prototype.hasOwnProperty.call(themeTerms,theme))return
   if(!ordinaryDepartureDate(date,now)||!['','0','3'].includes(flex)||(!date&&flex==='3'))return
   if (!['','cards','compare'].includes(view) || (destination && !validSlug(destination)) || !order || q.length>100 || pickup.length>100 || /[\u0000-\u001f]/.test(q) || /[\u0000-\u001f]/.test(pickup) ||
       !['','Kerala','Andhra Pradesh','Telangana','Karnataka','Tamil Nadu'].includes(region) ||
       (days && !integer(days,365)) || (budget && !integer(budget,999999999)) ||
       !integer(page,10000) || !integer(limit,24)) return
   return {destination,words:q.trim().split(/\s+/).filter(Boolean), region, days:Number(days)||null,
-    budget:Number(budget)||null, order, page:Number(page), limit:Number(limit),view,pickup:pickup.trim(),date:date||null,flex:date&&flex==='3'?3:0}
+    budget:Number(budget)||null, order, page:Number(page), limit:Number(limit),view,pickup:pickup.trim(),date:date||null,flex:date&&flex==='3'?3:0,theme:theme as CatalogueTheme|''}
 }
 
 const fields = 'id,slug,region,destination,place,title,days,price,currency,demo,operator_name,pickup,includes,exclusions,stay,meals,transport,guide,route_stops,end_city,itinerary,price_basis,tiers,image_key'
@@ -40,6 +43,9 @@ export function listing(input:Record<string,unknown>) {
   const departureCTE=useDepartures? "open_departures AS (SELECT DISTINCT ON (slug) slug,id,date,remaining FROM public_departures WHERE demo AND remaining>0 AND ($9::date IS NULL OR date::date BETWEEN $9::date-$10::int AND $9::date+$10::int) ORDER BY slug,date,id), ":''
   const departureJoin=useDepartures?' LEFT JOIN open_departures d ON d.slug=c.slug':''
   const departureProjection=view==='cards'?",CASE WHEN d.id IS NULL THEN NULL ELSE jsonb_build_object('id',d.id,'date',d.date,'remaining',d.remaining) END AS next_departure":''
+  const themeParameter=useDepartures?'$11':'$9'
+  // A descriptive experience theme, not a promise of activity availability or suitability.
+  const themePredicate=query.theme?` AND EXISTS (SELECT FROM unnest(${themeParameter}::text[]) AS t(term) WHERE strpos(lower(concat_ws(' ',c.title,c.place,array_to_string(c.route_stops,' '),c.itinerary::text)),t.term)>0)`:''
   const departurePredicate=useDepartures?" AND ($9::date IS NULL OR d.id IS NOT NULL)":''
   // Card requests omit large itinerary/tier payloads. Comparison retains route/offer facts but omits detailed plan internals.
   const projection=view==='cards'?fields.split(',').filter(f=>f!=='itinerary'&&f!=='tiers').join(',')+',next_departure':view==='compare'?fields.split(',').filter(f=>f!=='tiers').join(',')+",coalesce((SELECT jsonb_object_agg(name,offer-'plan_details') FROM jsonb_each(coalesce(tiers,'{}'::jsonb)) AS t(name,offer)),'{}'::jsonb) AS tiers":fields
@@ -55,7 +61,7 @@ export function listing(input:Record<string,unknown>) {
   const text = `WITH ${departureCTE}matched AS (
     SELECT c.*${departureProjection} FROM public_catalog c${departureJoin} WHERE ($1='' OR region=$1) AND ($7='' OR destination=$7)
       AND ($2::int IS NULL OR days=$2) AND ($8='' OR lower(btrim(c.pickup))=lower($8))
-      ${departurePredicate} AND NOT EXISTS (
+      ${departurePredicate}${themePredicate} AND NOT EXISTS (
         SELECT FROM unnest($4::text[]) AS w(term)
         WHERE strpos(lower(concat_ws(' ',region,place,aliases,title,pickup,end_city,array_to_string(route_stops,' '),c.itinerary::text)),lower(w.term))=0
       )
@@ -67,7 +73,7 @@ export function listing(input:Record<string,unknown>) {
   SELECT (SELECT count(*)::int FROM filtered) AS total,
     coalesce(jsonb_agg(to_jsonb(slice)-'position_no' ORDER BY ${order},slug),'[]'::jsonb) AS items${cardsExtras}
     FROM slice`
-  return {text,values:[region,days,budget,words,limit,(page-1)*limit,query.destination,query.pickup,...(useDepartures?[query.date,query.flex]:[])],page,limit}
+  return {text,values:[region,days,budget,words,limit,(page-1)*limit,query.destination,query.pickup,...(useDepartures?[query.date,query.flex]:[]),...(query.theme?[themeTerms[query.theme]]:[])],page,limit}
 }
 export const catalog = Router()
 catalog.get('/',async (req,res) => {

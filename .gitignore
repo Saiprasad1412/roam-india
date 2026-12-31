@@ -29,3 +29,4 @@ client_secret*.json
 .next-improvements/
 .next-improvements-fixed/
 .next-improvements-p1/
+.next-improvements-discovery/

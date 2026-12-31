@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Destination } from '../../../../contracts/catalog'
 import { DestinationCard, TravelPhoto } from '../components/TravelPhoto'
+import {CompactState} from '../components/CompactState'
 import { money } from './tours'
 import { destinationGuides, experiences, knownRegion, regions, regionStories, type Experience } from './destinationGuide'
 import styles from '../app/destinations/destination-guide.module.css'
@@ -19,7 +20,8 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
       .then(async response=>{
         if (!response.ok) throw Error()
         const result = await response.json()
-        if (!signal.aborted) setData(result)
+        if(!Array.isArray(result.items)||typeof result.more!=="boolean")throw Error()
+        if (!signal.aborted) {setData(result);setError(false)}
       }).catch(()=>{if (!signal.aborted) setError(true)})
     return ()=>controller.abort()
   },[page,preview,retry])
@@ -28,14 +30,13 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
     const frame=requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}))
     return()=>cancelAnimationFrame(frame)
   },[data,preview])
-  if (error) return <p role="alert">Destinations unavailable. <button className="underline"
-    onClick={()=>{setError(false);refresh(n=>n+1)}}>Retry</button></p>
-  if (!data) return <p role="status">Loading destinations…</p>
+  if(error)return <CompactState kind="error" level={3} title="Destinations unavailable" description="The destination catalogue could not load."><button type="button" onClick={()=>{setError(false);setData(undefined);refresh(n=>n+1)}}>Try again</button></CompactState>
+  if(!data)return <CompactState kind="loading" level={3} title="Loading destinations" description="Fetching current published destination guides."/>
   const visible=preview?data.items.filter((item,i,all)=>all.findIndex(x=>x.region===item.region)===i).slice(0,5):data.items
   if(preview)return <>
     {visible.length ? <div className="ri-home-destinations">
       {visible.map(item=><DestinationCard key={item.slug} item={item}/>)}
-    </div> : <p>No destinations on this page.</p>}
+    </div> : <CompactState kind="empty" level={3} title="No destinations found" description="See the destination catalogue for other published guides."><a href="/destinations">Browse all destinations</a></CompactState>}
     <div className="mt-6 flex gap-6 text-brand underline">
       {page>1 && <a href={'?page='+(page-1)}>Previous destinations</a>}
       {(data.more||data.items.length>visible.length)&&page<10000&&<a href="/destinations">All destinations</a>}
@@ -55,7 +56,7 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
     <nav className={styles.regionNav} aria-label="Jump to a region">
       {chapters.map(({region,items},i)=><a key={region} href={'#region-'+regions.indexOf(region)}><small>Region {String(i+1).padStart(2,'0')}</small>{region}<span>{items.length} {items.length===1?'place':'places'} ↓</span></a>)}
     </nav>
-    {!matching.length&&<div className={styles.empty}><p>No destinations match this experience on this page.</p><button type="button" onClick={()=>setExperience('')}>See all experiences</button></div>}
+    {!matching.length&&<CompactState kind="empty" level={3} title="No destinations match" description="Try another travel experience on this page."><button type="button" onClick={()=>setExperience('')}>See all experiences</button></CompactState>}
     {chapters.map(({region,items})=><section className={styles.chapter} key={region} id={'region-'+regions.indexOf(region)} style={{scrollMarginTop:'92px'}}>
       <div className={styles.chapterIntro}><p className={styles.kicker}>{regionStories[region].subtitle}</p><h2>{region}</h2><p>{regionStories[region].description}</p></div>
       <div className={styles.chapterPlaces}>{items.map(item=>{

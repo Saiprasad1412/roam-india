@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
-import {travelImageSources} from '@/lib/travelImageSources'
+import {CompactState} from '@/components/CompactState'
+import {ServicePhoto as Photo} from './ServicePhoto'
 import { servicePlanHref, servicePlanPreference } from '@/lib/servicePlanPreference'
 import { money } from './tours'
 import type { Kind, Service, ServicePage } from '../../../../contracts/services'
@@ -35,9 +36,6 @@ function Icon({kind}:{kind:Kind|'all'|'pin'|'arrow'|'check'|'cross'|'info'}) {
     info:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 8v5m0-8v1'
   }
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg>
-}
-function Photo({file,caption,priority=false}:{file?:string,caption:string,priority?:boolean}) {
-  return <figure className={styles.photo}>{file&&<img {...travelImageSources(file)} sizes={priority?'(max-width:760px) 100vw, 55vw':'(max-width:640px) 92vw, 33vw'} decoding={priority?'sync':'async'} alt="" loading={priority?'eager':'lazy'} fetchPriority={priority?'high':'auto'} />}<figcaption>{caption}</figcaption></figure>
 }
 function Price({item}:{item:Service}) {
   return <div className={styles.price}><span>Indicative rate</span><strong>{money(item.price)}</strong><small>per {item.unit}</small></div>
@@ -113,7 +111,7 @@ export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
         <div><p className={styles.eyebrowLight}>{kind?'Discover your options':'A little more local'}</p><h2 id="service-results-heading">{kind?categories[kind].title:'Explore local services'}</h2><p>Choose a destination and find ideas for your trip.</p></div>
         <div className={styles.notice}><Icon kind="info"/> Planning preview · fictional catalogue</div>
       </header>
-      {!data ? <div className={styles.empty} role="alert"><h3>Services are unavailable right now.</h3><p>The catalogue couldn&apos;t load. Retry your search or reset filters.</p><a className={styles.primary} href={base+(pageQuery.size?'?'+pageQuery:'')}>Try again</a><a className={styles.secondary} href={base}>Reset filters</a></div> : <>
+      {!data ? <CompactState kind="error" level={3} title="Services are unavailable" description="The catalogue could not load. Retry with your current criteria or reset the filters."><a href={base+(pageQuery.size?'?'+pageQuery:'')}>Try again</a><a href={base}>Reset filters</a></CompactState> : <>
         <form action={base} role="search" className={styles.search}>
           <label><span>What are you looking for?</span><input name="q" type="search" placeholder="Search by service or locality" maxLength={100} defaultValue={query.get('q') ?? ''}/></label>
           <label><span>Destination</span><select name="destination" defaultValue={destination}>
@@ -125,9 +123,9 @@ export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
           <button className={styles.primary}>Find services <Icon kind="arrow"/></button>
           {filtered&&<a className={styles.clear} href={base}>Clear</a>}
         </form>
-        <div className={styles.resultMeta}><strong>{data.items.length ? 'Showing '+data.items.length+' '+(data.items.length===1?'service':'services') : 'No services found'}{data.page>1?' · page '+data.page:''}</strong><span>{notice}</span></div>
+        <div className={styles.resultMeta}><strong>{data.items.length ? 'Showing '+data.items.length+' '+(data.items.length===1?'service':'services') : 'Search results'}{data.page>1?' · page '+data.page:''}</strong><span>{notice}</span></div>
         {!kind && <p className={styles.unitNote}>Want to search within a budget? Choose a category first, since rooms, meals, transfers and guides have different pricing units.</p>}
-        {!data.items.length ? <div className={styles.empty}><span className={styles.emptyIcon}><Icon kind="pin"/></span><h3>No matching services.</h3><p>Try another destination, a broader search{kind?' or a higher budget':''}. You can also build a custom itinerary.</p><a className={styles.primary} href={base}>Show all {kind?categories[kind].short.toLowerCase():'services'}</a><a className={styles.secondary} href="/customize">Customize a trip</a></div> : <>
+        {!data.items.length ? <CompactState kind="empty" level={3} title="No matching services" description={'Try another destination, a broader search'+(kind?' or a higher budget.':'.')}><a href={base}>Show all {kind?categories[kind].short.toLowerCase():'services'}</a><a href="/customize">Customize a trip</a></CompactState> : <>
           {!kind? kinds.filter(k=>data.items.some(item=>item.kind===k)).map(k=><section key={k} className={styles.collection} aria-labelledby={'collection-'+k}>
             <div className={styles.collectionHeading}><h3 id={'collection-'+k}><Icon kind={k}/>{categories[k].title}</h3><a href={'/'+k+(destination?'?destination='+encodeURIComponent(destination):'')}>{categories[k].verb} <Icon kind="arrow"/></a></div>
             <ul className={styles.grid}>{data.items.filter(item=>item.kind===k).map(item=><ServiceCard key={item.slug} item={item}/>)}</ul>
@@ -146,7 +144,7 @@ export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
 export async function ServiceDetail({slug}:{slug:string}) {
   if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound()
   const item = await read<Service>('/'+slug)
-  if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}><div className={styles.empty} role="alert"><h1>Service unavailable</h1><p>It may no longer be listed or the catalogue may be temporarily unavailable.</p><a className={styles.primary} href={'/services/'+slug}>Retry</a><a className={styles.secondary} href="/services">Browse services</a></div></main></>
+  if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}><CompactState kind="error" level={1} title="Service unavailable" description="The catalogue could not load this listing. Retry or browse other services."><a href={'/services/'+slug}>Try again</a><a href="/services">Browse services</a></CompactState></main></>
   const category=categories[item.kind]
   const preference=servicePlanPreference(item)
   const related=await read<ServicePage>('?type='+item.kind+'&destination='+encodeURIComponent(item.destination)+'&limit=6')

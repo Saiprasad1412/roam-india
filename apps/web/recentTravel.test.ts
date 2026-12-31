@@ -55,3 +55,7 @@ test('browser reset removes only the two owned history keys and dispatches local
   assert.equal(count,2)
  }finally{Reflect.deleteProperty(globalThis,'localStorage');Reflect.deleteProperty(globalThis,'window')}
 })
+test('recent search stores only the public enum travel theme and rejects corrupt stored theme',()=>{
+ assert.equal(canonicalRecentSearch(state('theme=food'),now),'theme=food')
+ assert.deepEqual(normalizeRecentSearches(['theme=coast','theme=family','theme=coast&theme=nature','theme=__proto__'],now),['theme=coast'])
+})

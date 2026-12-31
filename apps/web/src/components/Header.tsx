@@ -9,7 +9,7 @@ import './header-navigation.css'
 
 const nav=[['/destinations','Destinations','destinations'],['/packages','Tour Packages','packages'],['/group-departures','Join a Trip',null],['/services','Travel Services',null],['/planner','Trip Finder',null]] as const
 const regions=[['Andhra Pradesh','Andhra Pradesh'],['Telangana','Telangana'],['Karnataka','Karnataka'],['Kerala','Kerala'],['Tamil Nadu','Tamil Nadu']] as const
-const categories=[['Weekend getaways','/packages?days=2'],['Three-day trips','/packages?days=3'],['Under ₹10,000','/packages?budget=10000'],['Shared departures','/group-departures']] as const
+const categories=[['Weekend getaways','/packages?days=2'],['Three-day trips','/packages?days=3'],['Under ₹10,000','/packages?budget=10000'],['Coast & water','/packages?theme=coast'],['Hills & nature','/packages?theme=nature'],['Culture & heritage','/packages?theme=heritage'],['Food & coffee','/packages?theme=food'],['Shared departures','/group-departures']] as const
 const accountLinks=[['My Trips','/trips'],['Wishlist','/wishlist'],['Profile','/account'],['Settings','/account/security'],['Support','/support']] as const
 function Chevron(){return <svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m5 7 5 5 5-5"/></svg>}
 export function Header(){

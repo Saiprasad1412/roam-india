@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import {previewMetadata} from '@/lib/previewMetadata'
 import { Header } from '@/components/Header'
+import {CompactState} from '@/components/CompactState'
 import { TravelPhoto } from '@/components/TravelPhoto'
 import { destinationGuides, destinationPractical, destinationMapUrl, knownRegion, regionStories } from '@/features/destinationGuide'
 import { money } from '@/features/tours'
@@ -17,9 +18,9 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
     fetch('http://127.0.0.1:4000/packages?destination='+slug+'&limit=24&view=cards',{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null)
   ])
   if (response?.status===404) notFound()
-  const item:Destination|null = response?.ok ? await response.json() : null
+  const item:Destination|null = response?.ok ? await response.json().catch(()=>null) : null
   const guides=destinationGuides[slug], region=item?knownRegion(item.region):undefined
-  const routes:CatalogPage|null=catalogue?.ok?await catalogue.json():null
+  const routes:CatalogPage|null=catalogue?.ok?await catalogue.json().catch(()=>null):null
   const practical=destinationPractical[slug]
   const durations=routes?.items.map(tour=>tour.days).filter(days=>Number.isInteger(days)&&days>0)??[]
   const durationText=durations.length&&routes&&routes.total===routes.items.length ? (Math.min(...durations)===Math.max(...durations)?String(durations[0]):Math.min(...durations)+"–"+Math.max(...durations)) : null
@@ -55,8 +56,8 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
   <details className={styles.sources}><summary>Official travel information sources</summary><ul>{practical.sources.map(ref=><li key={ref.url}><a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.label} ↗</a></li>)}</ul><p>Reviewed January 2027. General guidance, not real-time transport, weather or availability.</p></details>
 </section>}
 <section className={styles.routes} id="routes"><p className={styles.kicker}>Actual routes in the catalogue</p><h2 className={styles.sectionTitle}>See how journeys connect.</h2>
-            {!routes&&<div className={styles.error} role="status">Published routes could not be loaded. <a className={styles.guideLink} href={'/destinations/'+slug}>Retry guide</a> or browse packages below.</div>}
-            {routes&&!routes.items.length&&<p className="text-muted my-4">No published itineraries match this destination currently.</p>}
+            {!routes&&<CompactState kind="error" level={3} title="Routes unavailable" description="Published itineraries could not load. Retry or browse matching packages."><a href={'/destinations/'+slug}>Try again</a><a href={'/packages?destination='+slug}>Browse packages</a></CompactState>}
+            {routes&&!routes.items.length&&<CompactState kind="empty" level={3} title="No matching routes" description="There are currently no published itineraries for this destination."><a href="/packages">Browse all packages</a></CompactState>}
             {routes?.items.map(tour=><article className={styles.route} key={tour.slug}>
               <h3>{tour.title}</h3><p className={styles.routeMeta}><strong>From {money(tour.price)} / person</strong> · Demo estimate</p><p className={styles.routeMeta}>{tour.days} {tour.days===1?'day':'days'} · starts in {tour.pickup}</p>
               {tour.route_stops?.length?<ol className={styles.routeTrack} aria-label="Listed itinerary route">{tour.route_stops.map((stop,i)=><li key={i} className={styles.stop}><i aria-hidden="true"/>{stop}</li>)}</ol>:<p className="text-muted my-3">Detailed stops are listed in the tour itinerary.</p>}
@@ -73,6 +74,6 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
           <a className={styles.guideLink} href="/customize">Customize a trip →</a>
         </aside>
       </div>
-    </> : <div className={styles.error} role="alert">Destination unavailable. <a className={styles.guideLink} href={'/destinations/'+slug}>Retry</a></div>}
+    </> : <CompactState kind="error" level={1} title="Destination unavailable" description="This guide could not load. Retry or browse another destination."><a href={'/destinations/'+slug}>Try again</a><a href="/destinations">Browse destinations</a></CompactState>}
   </main></>
 }

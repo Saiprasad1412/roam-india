@@ -1,7 +1,8 @@
 import type { NextConfig } from 'next'
 
 // Alternate API only for isolated local review; normal and hosted builds stay on port 4000.
-const apiBase=process.env.ROAM_HOSTED_DEMO!=='1'&&process.env.TRAVEL_LOCAL_API_4001==='1'?'http://127.0.0.1:4001':'http://127.0.0.1:4000'
+const localApiPort=process.env.TRAVEL_LOCAL_API_PORT==='4002'?'4002':process.env.TRAVEL_LOCAL_API_4001==='1'?'4001':'4000'
+const apiBase='http://127.0.0.1:'+(process.env.ROAM_HOSTED_DEMO==='1'?'4000':localApiPort)
 const config: NextConfig = {
   // Development request URLs may include a one-time authorization code.
   logging: false,

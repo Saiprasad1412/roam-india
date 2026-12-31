@@ -65,7 +65,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 041 [Implemented] Standardize heading sizes across pages. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 042 [Implemented] Improve line height and paragraph spacing. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 043 [Implemented] Reduce unnecessary uppercase text. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 044 [Deferred] Avoid repetitive introductory headings. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 044 [Implemented] Avoid repetitive introductory headings. - Scoped service/destination microcopy and shared state panels; full-site wording audit remains.
 - 045 [Implemented] Standardize capitalization. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 046 [Implemented] Maintain readable text on mobile devices. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 047 [Implemented] Ensure price information has clear visual prominence. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
@@ -80,7 +80,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 054 [Implemented] Maintain consistent modal designs. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 055 [Implemented] Use subtle shadows and borders. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 056 [Implemented] Maintain consistent content widths. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 057 [Deferred] Create reusable loading, error and empty-state components. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 057 [Verified] Create reusable loading, error and empty-state components. - Browser destination Loading resolves to 10 guides; service no-results shared component and Show all restores 12. CompactState rendering assertions.
 - 058 [Implemented] Maintain consistent image aspect ratios. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 059 [Deferred] Avoid unnecessary decorative arrows. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 
@@ -94,7 +94,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 062 [Implemented] Highlight the currently active navigation item. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 063 [Implemented] Make the logo consistently redirect to the homepage. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 064 [Implemented] Add destination dropdowns organized by region. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 065 [Implemented] Add package categories. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
+- 065 [Verified] Add package categories. - Actual browser nav shows four new validated themes, real DB categories and removable chips. No unverified traveler suitability.
 - 066 [Implemented] Add relevant navigation icons where useful. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 067 [Verified] Display wishlist item count. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 068 [Implemented] Make Plan My Trip a prominent action. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
@@ -140,8 +140,8 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 098 [Verified] Search history. - P1 second candidate: browser history/clear/privacy, native filter dialog keyboard/focus, or flexible duration SQL and unit checks as applicable.
 - 099 [Implemented] Clear input button. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 100 [Implemented] Search loading indication. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
-- 101 [Deferred] Invalid destination suggestions. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 102 [Deferred] Typo-tolerant search. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 101 [Verified] Invalid destination suggestions. - Browser Arkau returns zero and explicit Araku suggestion; choosing preserves filters; no automatic edit.
+- 102 [Verified] Typo-tolerant search. - Bounded typo distance tests and actual browser Arkau to Araku result; unknown text not stored.
 - 103 [Verified] Search by attraction names. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
 - 104 [Implemented] Preserve previous searches. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 105 [Verified] Maintain search filters through navigation. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
@@ -249,7 +249,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 181 [Verified] Dynamic result count. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
 - 182 [Deferred] Price range slider. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 183 [Verified] Mobile filter bottom sheet. - P1 second candidate: browser history/clear/privacy, native filter dialog keyboard/focus, or flexible duration SQL and unit checks as applicable.
-- 184 [Deferred] Grid and list view. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 184 [Verified] Grid and list view. - Actual grid/list aria-pressed toggle, one rendering of matching card, desktop split and mobile 390px no overflow.
 - 185 [Verified] Preserve filters after opening package details. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
 - 186 [Deferred] Preserve scroll position when returning. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 187 [Implemented] Sort by price, duration, popularity and departure date. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
@@ -564,7 +564,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 428 [Implemented] Escape-key modal dismissal. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
 - 429 [Implemented] Focus restoration after closing dialogs. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
 - 430 [Implemented] Skeleton loaders. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 431 [Deferred] Image fallback states. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 431 [Implemented] Image fallback states. - ServicePhoto uses correctly attributed real asset or neutral absence/error fallback. Render assertions and actual images loaded; forced error browser not replayed.
 - 432 [Deferred] Smooth price transitions. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 433 [Verified] Search clear buttons. - P1 second candidate: browser history/clear/privacy, native filter dialog keyboard/focus, or flexible duration SQL and unit checks as applicable.
 - 434 [Implemented] Form validation feedback. — Honest preview pricing, shared footer, matching labels and guest Undo/validation.
@@ -751,3 +751,12 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 39/39 combined web tests, 5/5 new API planner/date tests, API typechecks and full web production build 48 static pages. Existing 3100 and 3102 both remain untouched; new candidate http://localhost:3103/ uses isolated loopback API 4001 and exact localhost:3103 origin. Existing production uses 4000, never alternate local BFF. Published ef2f2ab unchanged. Source only, no push/deploy.
 - Remaining priority order: typo/invalid search suggestions and grid/list; verified category taxonomy with actual structured route tags; complete keyboard/contrast/screen-reader and responsive QA and targeted performance; richer guest/account history and saved recommendations; then larger itinerary editing, privacy-controlled collaboration, in-app notifications and translated UX. Operational and financial features remain blocked pending real partner/business approval, verified rates/contact and authorization.
 - Final second-candidate route audit: 113/113 expected routes; 66/66 assets; warm median 15 ms and p90 20 ms; standard API 49/49 runnable tests (14 opt-in DB tests skipped; prior 14/14 targeted rollback checks). Browser candidate homepage visibly loaded. Browser title duplication on some static route metadata remains a minor SEO follow-up.
+
+## Third local discovery / accessibility continuation
+
+- Local safety checkpoint for prior fully verified candidate: 51bd4c4 on roam-improvements-2027, no push/deployment; subsequent edits were excluded.
+- Added actual catalogue category filters (coast/water = 7 matching routes, hills/nature = 6, heritage = 8, food/coffee = 5) from published itinerary descriptions, no invented family/age suitability. Browser Arkau typo yielded explicit Araku suggestion, then Coast & water limited to one actual beach-and-Araku route, south-vizag-araku. Mere Vizag transfer does not make a coastal trip. Invalid theme returned 400. Category filters in header and results with canonical URLs, chips and public guest history.
+- Browser grid/list toggled a single card collection; desktop split layout, mobile 390px no horizontal overflow. Compact shared loading state resolved to ten actual destination guides. Service no results shared panel and Show all restored 12 services. Correct actual photos loaded; fallback tested in SSR render, not forced browser image error. 320px service viewport zero overflow. No user data mutation.
+- Final transient audit 113/113 expected status, 69/69 assets, warm median 14ms/p90 19ms; 43/43 web, 6/6 additional API tests, 49/49 runnable standard API (14 opt-in skipped), build 48 static plus dynamic routes. Auth boundary prior 3103 reaches guard (401 unauthenticated), transient 3104 rejected (403).
+- Promoted verified build to existing localhost:3103; original 3100/4000 and public website unchanged. Retired old 3101, 3102, temporary 3104 and former 4001 API. Only original 3100/4000 and current 3103/4002 remain listening. Browser reload of 3103 confirmed home and new category menu.
+- Metadata suffix helper tightened; direct packages page title still redundantly appends brand, minor next-source follow-up. No assertion this is full-site accessibility certification. Remaining deferred items include larger local features and provider/business requirements, not claimed implemented.
