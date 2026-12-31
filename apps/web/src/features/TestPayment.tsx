@@ -87,8 +87,8 @@ export function TestPayment({booking,cancelled}:{booking:string,cancelled:boolea
     }
   }
   return <section className="my-5 border-y border-ink/15 py-4">
-    <h2 className="font-semibold">Razorpay test mode {enabled?'':'· Disabled'}</h2>
-    <p>No real charge or supplier reservation. Use test data only.</p>
+    <h2 className="font-semibold">{enabled?'Simulated payment test':'Payment not required'}</h2>
+    <p>No real charge or supplier reservation. Use only fictional information.</p>
     <p>Test checkout requires your active hold for the same package, departure date and party size. Linking is permanent and does not extend expiry.</p>
     <a className="underline" href="/holds">My demo holds</a>
     <button className="ml-4 underline" disabled={busy} onClick={()=>refresh(n=>n+1)}>Refresh status</button>

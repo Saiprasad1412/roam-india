@@ -1,0 +1,7 @@
+import {LegalPage} from '@/components/LegalPage'
+export default function Page(){return <LegalPage kicker="Our story" title="Meet Roam India" intro="Roam India brings together travel inspiration, transparent itinerary estimates and tools to explore South India. The current website is a planning demonstration, not a functioning travel operator.">
+ <section><h2>Explore with confidence</h2><p>Discover the landscapes of Andhra Pradesh, Telangana, Karnataka, Kerala and Tamil Nadu. We organize routes around the places you want to see, with clear pickup towns and included services.</p></section>
+ <section><h2>Three ways to travel</h2><p>Compare Essential, Comfort and Luxury for curated itineraries, explore fictional shared departures for solo travellers, or design your own modular travel plan.</p></section>
+ <section><h2>What this preview can and cannot do</h2><p>Browse actual destination photography and sample itineraries, compare indicative costs, and try simulated account and reservation flows. No supplier inventory, verified tour operators, real payments, bookings or emergency travel assistance are connected.</p></section>
+ <section><h2>Questions and feedback</h2><p>Read the <a href="/help">Help Centre</a> or <a href="/support">Contact Support</a>. There is no public staffed phone line, verified business address or assistance SLA for this demonstration. <a href="/become-partner">Explore the partner introduction</a> to learn about the sample partner workflow.</p></section>
+ </LegalPage>}

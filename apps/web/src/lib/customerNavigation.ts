@@ -11,9 +11,11 @@ export function customerReturn(search:string) {
   const path = values[0]
   if (groups.some(([,links])=>links.some(([href])=>href.startsWith('/') && href===path))) return path
   if (/^\/packages\/[a-z0-9][a-z0-9-]{0,79}$/.test(path)) return path
+  if (/^\/packages\/[a-z0-9][a-z0-9-]{0,79}\?tier=(Essential|Comfort|Luxury)&travelers=([1-9]|1[0-2])&departure=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}#departures$/.test(path)) return path
   if (/^\/group-departures\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(path)) return path
-  if (/^\/customize\?package=[a-z0-9][a-z0-9-]{0,79}(&tier=(Essential|Comfort|Luxury))?(&start=(meetup|door))?(&date=[0-9]{4}-[0-9]{2}-[0-9]{2}&travelers=([1-9]|1[0-2]))?$/.test(path)) return path
+  if (/^\/customize\?package=[a-z0-9][a-z0-9-]{0,79}(&tier=(Essential|Comfort|Luxury))?(&start=(meetup|door))?(&date=[0-9]{4}-[0-9]{2}-[0-9]{2})?(&travelers=([1-9]|1[0-2]))?$/.test(path)) return path
   if (/^\/customize\?from=[a-z0-9][a-z0-9-]{0,79}$/.test(path)) return path
+  if (/^\/customize\?service=[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)&&path.length<=99) return path
   if (/^\/(payments\?booking|support\?(id|booking)|bookings\?id|checkout\?draft|customize\?id)=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(path)) return path
   return '/account'
 }

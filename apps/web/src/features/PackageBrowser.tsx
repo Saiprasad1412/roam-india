@@ -1,99 +1,158 @@
 'use client'
+import {useEffect,useRef,useState} from 'react'
+import {Header} from '@/components/Header'
+import {FilterSheet} from '@/components/FilterSheet'
+import {readCustomerSession} from '@/lib/customerSessionRead'
+import {RecentlyViewedTrips} from './RecentlyViewedTrips'
+import {readRecentSearches,recordRecentSearch,clearRecentSearches,RECENT_SEARCH_KEY} from './recentTravel'
+import {PackageCard} from '@/components/PackageCard'
+import {filters,money,type CatalogPage,type Tour} from './tours'
+import {packageDefaults,parsePackageSearch,packageSearchQuery,packageSearchPath,normalizeSearch,validBudget,packageDateBounds,type PackageCriteria,type SearchState} from './packageSearch'
+import styles from './PackageSearch.module.css'
+import {departureDate} from './departureSchedule'
 
-import { useEffect, useRef, useState } from 'react'
-import { Header } from '@/components/Header'
-import { PackageCard } from '@/components/PackageCard'
-import { defaults, filters, type CatalogPage, type Criteria, type Tour } from './tours'
+type CardsPage=CatalogPage&{departureCities?:string[];budgetAlternatives?:Tour[]}
+const control='mt-2 block w-full min-w-0 rounded-xl border border-ink/20 bg-canvas px-3 py-3 text-base font-normal'
+const sortLabel=(v:string)=>filters.sort.options.find(([id])=>id===v)?.[1]??v
+function filterLabel(key:keyof PackageCriteria,value:string){
+ const labels:Record<keyof PackageCriteria,string>={q:'Search: '+value,destination:'Destination: '+value.replace(/-/g,' '),region:'Region: '+value,pickup:'Departure city: '+value,date:'Demo departure: '+departureDate(value).full,flex:'Flexible within 3 days',days:value+(value==='1'?' day':' days'),budget:'Up to '+money(Number(value))+' / person',sort:'Sort: '+sortLabel(value)}
+ return labels[key]
+}
+export function PackageBrowser({initial}:{initial:SearchState}){
+ const [search,setSearch]=useState(initial)
+ const [filtersOpen,setFiltersOpen]=useState(false)
+ const [guestHistory,setGuestHistory]=useState(false),[recent,setRecent]=useState<string[]>([]),[historyNotice,setHistoryNotice]=useState('')
+ const suppressed=useRef('')
+ const searchRef=useRef(initial),field=useRef<HTMLInputElement>(null),count=useRef<HTMLHeadingElement>(null),debounce=useRef<ReturnType<typeof setTimeout>|null>(null)
+ const {criteria,page}=search
+ const [draftQ,setDraftQ]=useState(initial.criteria.q),[draftBudget,setDraftBudget]=useState(initial.criteria.budget)
+ const [retry,setRetry]=useState(0),[result,setResult]=useState<CardsPage>(),[error,setError]=useState(''),[cities,setCities]=useState<string[]>([])
+ const matches=result?.items??[],active=Object.entries(criteria).filter(([,value])=>value) as [keyof PackageCriteria,string][]
+ const budgetInvalid=!validBudget(draftBudget)
+ const budget=criteria.budget?Number(criteria.budget):0
+ const alternatives=(!matches.length&&result?.total===0&&budget>0?(result.budgetAlternatives??[]).filter(t=>t.price>budget):[]).slice(0,3)
 
-const control = 'mt-2 block w-full min-w-0 rounded-xl border border-ink/20 bg-canvas px-3 py-3 text-base font-normal'
+ useEffect(()=>{
+   const controller=new AbortController(),{signal}=controller
+   const params=packageSearchQuery(search);params.set('view','cards');params.set('page',String(page))
+   const timer=setTimeout(async()=>{
+     try{
+       const response=await fetch('/api/packages?'+params,{signal,cache:'no-store'})
+       if(!response.ok){if(!signal.aborted)setError(response.status===400?'Check your search or filters.':'Catalogue unavailable.');return}
+       const data:CardsPage=await response.json()
+       if(!Array.isArray(data.items)||!Number.isInteger(data.total)||!Number.isInteger(data.limit)||data.limit<1)throw Error()
+       if(!signal.aborted){setResult(data);setError('');if(Array.isArray(data.departureCities))setCities(data.departureCities.filter(city=>typeof city==='string'&&city.length>0))}
+     }catch{if(!signal.aborted)setError('Could not load packages.')}
+   },120)
+   return()=>{clearTimeout(timer);controller.abort()}
+ },[search,retry,page])
 
-export function PackageBrowser({ initial }: { initial: Criteria }) {
-  const [criteria, setCriteria] = useState(initial)
-  const field = useRef<HTMLInputElement>(null)
-  const count = useRef<HTMLHeadingElement>(null)
-  const [page,setPage] = useState(1)
-  const [retry,setRetry] = useState(0)
-  const [result,setResult] = useState<CatalogPage>()
-  const [error,setError] = useState('')
-  const matches = result?.items ?? []
-
-  useEffect(() => {
-    const controller = new AbortController()
-    const {signal} = controller
-    const params = new URLSearchParams({...criteria,page:String(page),view:'cards'})
-    const timer = setTimeout(async () => {
-      try {
-        const response = await fetch('/api/packages?' + params,{signal,cache:'no-store'})
-        if (!response.ok) {
-          if (!signal.aborted) setError(response.status === 400 ? 'Check your filters and search length.' : 'Catalogue unavailable.')
-          return
-        }
-        const data: CatalogPage = await response.json()
-        if (!signal.aborted) setResult(data)
-      } catch { if (!signal.aborted) setError('Could not load packages.') }
-    },180)
-    return () => { clearTimeout(timer); controller.abort() }
-  },[criteria,page,retry])
-
-  function load(nextPage:number) {
-    setError('')
-    setResult(undefined)
-    setPage(nextPage)
-    setRetry(value => value+1)
-  }
-
-  function update(next: Criteria) {
-    load(1)
-    setCriteria(next)
-    const params = new URLSearchParams()
-    for (const [key, value] of Object.entries(next)) if (value) params.set(key, value)
-    window.history.replaceState(null, '', params.size ? '?' + params : window.location.pathname)
-  }
-
-
-  return <div className="[&_button]:cursor-pointer [&_a:hover]:underline [&_:focus]:scroll-mb-40">
-    <Header/>
-    <main id="main-content" tabIndex={-1} className="ri-workflow ri-results mx-auto max-w-7xl px-5 pt-5 pb-16 lg:px-10">
-      <nav aria-label="Breadcrumb" className="text-sm text-muted">
-        <a href="/" className="text-brand">Home</a> <span aria-hidden="true" className="mx-2">/</span> Tour packages
-      </nav>
-      <section className="ri-page-lead"><p className="ri-eyebrow">Find your next adventure</p><h1>Explore South India tours</h1><p>Explore routes, prices and inclusions. Find the getaway that suits your budget and pace. <strong>Demo catalogue · no real reservations.</strong></p></section>
-      {criteria.destination && <button className="mt-4 text-brand underline wrap-anywhere"
-        onClick={()=>update({...criteria,destination:''})}>Remove destination filter · {criteria.destination}</button>}
-      <form role="search" onSubmit={event => { event.preventDefault(); count.current?.focus() }}
-        className="ri-panel ri-results-filter mt-2 grid grid-cols-2 gap-4 text-sm font-semibold lg:grid-cols-[1.55fr_repeat(4,1fr)]">
-        <label className="col-span-2 lg:col-span-1">Search packages
-          <input ref={field} type="search" maxLength={100} className={control} placeholder="Place, pickup city or tour"
-            value={criteria.q} onChange={event => update({ ...criteria, q: event.target.value })}/>
-        </label>
-        {(Object.keys(filters) as (keyof typeof filters)[]).map(key =>
-          <label key={key} className="min-w-0">{filters[key].label}
-            <select className={control} value={criteria[key]} onChange={event => update({ ...criteria, [key]: event.target.value })}>
-              <option value="">{key === 'sort' ? 'Featured' : 'Any'}</option>
-              {filters[key].options.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>)}
-      </form>
-      <div className="my-4 flex flex-wrap items-center justify-between gap-3">
-        <h2 ref={count} tabIndex={-1} role="status" className="font-semibold text-lg">
-          {error || (result ? result.total + (result.total === 1 ? ' package' : ' packages') : 'Loading packages…')}
-        </h2>
-        <button className="ri-btn ri-btn-outline"
-          onClick={() => { update(defaults); field.current?.focus() }}>Clear filters</button>
-      </div>
-      {error && <div className="ri-empty"><p role="alert">{error} Please try again.</p><button className="ri-btn ri-btn-outline" onClick={() => load(page)}>Retry</button></div>}
-      {!result&&!error&&<div className="ri-loading" aria-hidden="true">Finding packages…</div>}
-      {result && (matches.length ? <div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">
-        {matches.map(tour => <PackageCard key={tour.id} tour={tour}/>)}
-      </div> : <div className="ri-empty py-10 text-center">
-        <h2 className="text-2xl font-semibold">No matching packages</h2>
-        <p className="mt-2 text-muted">Try a broader search or clear the filters to see all demo tours.</p><button onClick={()=>{update(defaults);field.current?.focus()}} className="ri-btn ri-btn-outline mt-4">Show all tours</button>
-      </div>)}
-      {result && (page>1 || result.total>result.limit) && <nav aria-label="Package pages" className="mt-8 flex justify-center gap-5">
-        <button disabled={page===1} className="disabled:opacity-50" onClick={() => { load(page-1); count.current?.focus() }}>Previous</button>
-        Page {page}
-        <button disabled={page*result.limit>=result.total} className="disabled:opacity-50" onClick={() => { load(page+1); count.current?.focus() }}>Next</button>
-      </nav>}
-    </main>
-  </div>
+ useEffect(()=>{
+   let mounted=true
+   async function check(){
+     try{
+       const session=await readCustomerSession()
+       if(!mounted)return
+       const guest=session.status===401
+       setGuestHistory(guest)
+       setRecent(guest?readRecentSearches():[])
+     }catch{if(mounted){setGuestHistory(false);setRecent([])}}
+   }
+   const restore=(event:PageTransitionEvent)=>{if(event.persisted)void check()}
+   const storage=(event:StorageEvent)=>{if(event.key===RECENT_SEARCH_KEY||event.key===null)void check()}
+   void check()
+   window.addEventListener('pageshow',restore);window.addEventListener('storage',storage)
+   return()=>{mounted=false;window.removeEventListener('pageshow',restore);window.removeEventListener('storage',storage)}
+ },[])
+ useEffect(()=>{
+   if(!guestHistory||!result)return
+   const current=packageSearchPath({criteria:search.criteria,page:1})
+   if(suppressed.current===current)return
+   setRecent(recordRecentSearch(search,result.departureCities))
+ },[guestHistory,result,search])
+ function clearHistory(){
+   suppressed.current=packageSearchPath({criteria:searchRef.current.criteria,page:1})
+   if(clearRecentSearches()){setRecent([]);setHistoryNotice('Recent searches cleared from this browser.')}
+   else setHistoryNotice('Your browser could not clear recent searches.')
+ }
+ function useRecent(value:string){
+   setHistoryNotice('');suppressed.current='';cancelPending()
+   transition(parsePackageSearch(new URLSearchParams(value)),true,true)
+ }
+ function clearSearchText(){
+   cancelPending();setDraftQ('')
+   const budgetValue=validBudget(draftBudget)?draftBudget:searchRef.current.criteria.budget
+   transition({criteria:{...searchRef.current.criteria,q:'',budget:budgetValue},page:1},true,false)
+   field.current?.focus()
+ }
+ function cancelPending(){if(debounce.current!==null){clearTimeout(debounce.current);debounce.current=null}}
+ function transition(next:SearchState,writeHistory=true,syncDraft=true){
+   const canonical=normalizeSearch(next),previousPath=packageSearchPath(searchRef.current),nextPath=packageSearchPath(canonical)
+   if(syncDraft){setDraftQ(canonical.criteria.q);setDraftBudget(canonical.criteria.budget)}
+   if(previousPath===nextPath)return
+    suppressed.current='';setHistoryNotice('')
+   searchRef.current=canonical;setSearch(canonical);setResult(undefined);setError('')
+   if(writeHistory)window.history.pushState(null,'',nextPath)
+ }
+ useEffect(()=>{
+   function restore(){cancelPending();transition(parsePackageSearch(new URLSearchParams(location.search)),false,true)}
+   window.addEventListener('popstate',restore)
+   return()=>{window.removeEventListener('popstate',restore);cancelPending()}
+ },[])
+ function applyInputs(q=draftQ,budgetValue=draftBudget,syncDraft=true){
+   cancelPending()
+   if(!validBudget(budgetValue))return
+   transition({criteria:{...searchRef.current.criteria,q,budget:budgetValue},page:1},true,syncDraft)
+ }
+ function schedule(q:string,budgetValue:string){
+   cancelPending()
+   if(!validBudget(budgetValue))return
+   debounce.current=setTimeout(()=>applyInputs(q,budgetValue,false),350)
+ }
+ function changeFilter<K extends keyof PackageCriteria>(key:K,value:PackageCriteria[K]){
+   cancelPending()
+   const next={...searchRef.current.criteria,q:draftQ,budget:validBudget(draftBudget)?draftBudget:searchRef.current.criteria.budget,[key]:value}
+   transition({criteria:next,page:1})
+ }
+ function clear(){cancelPending();transition({criteria:packageDefaults,page:1});setDraftQ('');setDraftBudget('');field.current?.focus()}
+ function movePage(nextPage:number){cancelPending();transition({criteria:searchRef.current.criteria,page:nextPage});count.current?.focus()}
+ function reload(){setResult(undefined);setError('');setRetry(n=>n+1)}
+ const dateBounds=packageDateBounds()
+ const selectedCity=criteria.pickup&&cities.find(city=>city.toLowerCase()===criteria.pickup.toLowerCase())
+ const cityValue=selectedCity||criteria.pickup
+ return <><Header/><main id="main-content" tabIndex={-1} className="ri-workflow ri-results mx-auto max-w-7xl px-5 pt-5 pb-16 lg:px-10">
+   <nav aria-label="Breadcrumb" className="text-sm text-muted"><a href="/" className="text-brand">Home</a> <span aria-hidden="true" className="mx-2">/</span> Tour packages</nav>
+   <section className="ri-page-lead"><p className="ri-eyebrow">Find your next adventure</p><h1>Explore South India tours</h1><p>Search destinations, attractions, departure cities and routes. <small>Illustrative per-person prices · No real reservations; ordinary demo seats only</small></p></section>
+   <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} activeCount={active.length} description="Adjust your criteria. Changes update your search; close when ready."><form role="search" onSubmit={e=>{e.preventDefault();applyInputs();if(filtersOpen)setFiltersOpen(false);else count.current?.focus()}} className={'ri-panel ri-results-filter '+styles.filters}>
+     <div className={styles.query}><label htmlFor="package-search-text">Find a place or attraction</label><div className={styles.searchInput}><input id="package-search-text" ref={field} type="search" maxLength={100} className={control+(draftQ?' pr-12':'')} placeholder="Araku, Borra Caves, Charminar" value={draftQ} onChange={e=>{setDraftQ(e.target.value);schedule(e.target.value,draftBudget)}}/>{draftQ&&<button type="button" aria-label="Clear search text" title="Clear search text" className={styles.clearInput} onClick={clearSearchText}>×</button>}</div></div>
+     <label>Departure city<select className={control} value={cityValue} onChange={e=>changeFilter('pickup',e.target.value)}><option value="">Any departure city</option>{criteria.pickup&&!selectedCity&&<option value={criteria.pickup}>{criteria.pickup} (not in current options)</option>}{cities.map(city=><option key={city} value={city}>{city}</option>)}</select></label>
+     <label>Region<select className={control} value={criteria.region} onChange={e=>changeFilter('region',e.target.value)}><option value="">Any region</option>{filters.region.options.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+     <label>Departure date<input type="date" className={control} min={dateBounds.min} max={dateBounds.max} aria-label="Ordinary demo departure date" value={criteria.date} onChange={e=>changeFilter('date',e.target.value)}/></label>
+     <label>Flexible dates<select className={control} value={criteria.flex} disabled={!criteria.date} onChange={e=>changeFilter('flex',e.target.value)}><option value="">Exact date</option><option value="3">± 3 days</option></select></label>
+     <label>Duration<select className={control} value={criteria.days} onChange={e=>changeFilter('days',e.target.value)}><option value="">Any duration</option>{criteria.days&&!filters.days.options.some(([id])=>id===criteria.days)&&<option value={criteria.days}>{criteria.days} days</option>}{filters.days.options.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+     <label>Max INR / person<input type="number" min={1} max={999999999} step={1} list="package-budget-ideas" className={control} placeholder="Any budget" value={draftBudget} onChange={e=>{setDraftBudget(e.target.value);schedule(draftQ,e.target.value)}} aria-invalid={budgetInvalid||undefined}/><datalist id="package-budget-ideas">{filters.budget.options.map(([value,label])=><option key={value} value={value} label={label}/>)}</datalist></label>
+     <label>Sort by<select className={control} value={criteria.sort} onChange={e=>changeFilter('sort',e.target.value)}><option value="">Featured</option>{filters.sort.options.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+     <button type="submit" className="ri-btn ri-btn-primary" disabled={budgetInvalid}>Find packages</button>
+     {budgetInvalid&&<p className={styles.validation} role="alert">Enter a whole-rupee budget from 1 to 999,999,999, or leave it blank.</p>}
+   </form></FilterSheet>
+   {guestHistory&&(recent.length>0||historyNotice)&&<section className={styles.recentSearches} aria-label="Recent searches">
+     <div className={styles.recentHeading}><div><h2>Recent searches</h2><p>Public catalogue filters saved only in this browser.</p></div>{recent.length>0&&<button className={styles.clear} type="button" onClick={clearHistory}>Clear history</button>}</div>
+     {historyNotice&&<p role="status">{historyNotice}</p>}
+     <div className={styles.recentChips}>{recent.map(value=>{
+       const item=parsePackageSearch(new URLSearchParams(value)),labels=Object.entries(item.criteria).filter(([,v])=>Boolean(v)).map(([key,v])=>filterLabel(key as keyof PackageCriteria,v))
+       return <button className={styles.recentChip} key={value} type="button" onClick={()=>useRecent(value)}><span aria-hidden="true">↺</span>{labels.join(' · ')}</button>
+     })}</div>
+   </section>}
+   {active.length>0&&<div className={styles.applied} aria-label="Applied filters"><span>Filters applied</span>{active.map(([key,value])=><button key={key} type="button" className={styles.chip} aria-label={'Remove '+filterLabel(key,value)} onClick={()=>changeFilter(key,'')}>{filterLabel(key,value)} <span aria-hidden="true">×</span></button>)}<button type="button" className={styles.clear} onClick={clear}>Clear all</button></div>}
+   <div className={styles.resultsHeader}><h2 ref={count} tabIndex={-1} role="status" className="font-semibold text-lg">{error||(!result?'Loading packages…':result.total+' '+(result.total===1?'package':'packages'))}</h2><span>{result&&matches.length>0?'Showing '+((page-1)*result.limit+1)+'–'+Math.min(page*result.limit,result.total):'All prices are estimates'}</span></div>
+   {error&&<div className="ri-empty"><p role="alert">{error} Please try again.</p><button type="button" className="ri-btn ri-btn-outline" onClick={reload}>Retry</button></div>}
+   {!result&&!error&&<div className="ri-loading" aria-hidden="true">Finding packages.</div>}
+   {result&&(matches.length?<div className="grid items-stretch gap-6 md:grid-cols-2 lg:grid-cols-3">{matches.map(tour=><PackageCard key={tour.id} tour={tour} dateFiltered={Boolean(criteria.date)}/>)}</div>:result.total>0?<div className="ri-empty"><h2 className="text-2xl font-semibold">This results page is empty</h2><p className="mt-2 text-muted">Matching packages exist on another page.</p><button type="button" className="ri-btn ri-btn-primary mt-4" onClick={()=>movePage(1)}>Back to first page</button></div>:<section className={styles.empty} aria-labelledby="empty-title">
+      <p className={styles.eyebrow}>Let's find your next escape</p><h2 id="empty-title">No exact package match</h2>
+      {alternatives.length>0?<><p>None of the published tours match every filter at {money(budget)} or less per person. These closest alternatives match the other filters, but are above your budget.</p><div className={styles.alternativesGrid}>{alternatives.map(tour=><div className={styles.alternative} key={tour.id}><p className={styles.gap}>Above budget by <strong>{money(tour.price-budget)}</strong> / person</p><PackageCard tour={tour} dateFiltered={Boolean(criteria.date)}/></div>)}</div><div className={styles.emptyActions}><button className="ri-btn ri-btn-primary" type="button" onClick={()=>changeFilter('budget',String(alternatives[0].price))}>Increase budget to {money(alternatives[0].price)}</button><button className="ri-btn ri-btn-outline" type="button" onClick={()=>changeFilter('budget','')}>Remove budget limit</button></div></>:<><p>Try adjusting one filter at a time to broaden your search. No alternative meeting all of the remaining filters is currently published.</p><div className={styles.emptyActions}>{criteria.pickup&&<button className="ri-btn ri-btn-outline" type="button" onClick={()=>changeFilter('pickup','')}>Try any departure city</button>}{criteria.date&&<button className="ri-btn ri-btn-outline" type="button" onClick={()=>changeFilter('date','')}>Try any demo departure date</button>}{criteria.days&&<button className="ri-btn ri-btn-outline" type="button" onClick={()=>changeFilter('days','')}>Try any duration</button>}{criteria.budget&&<button className="ri-btn ri-btn-outline" type="button" onClick={()=>changeFilter('budget','')}>Remove budget limit</button>}<button className="ri-btn ri-btn-primary" type="button" onClick={clear}>Show all tours</button></div></>}
+      <p className={styles.readNote}>All displayed prices are illustrative and exclude unlisted extras. Date matching checks only current ordinary demo seat inventory, not group, hotel, private transfer or real-world availability.</p>
+    </section>)}
+    {result&&(page>1||result.total>result.limit)&&<nav aria-label="Package pages" className={styles.pagination}><button disabled={page===1} className="ri-btn ri-btn-outline disabled:opacity-50" onClick={()=>movePage(page-1)}>Previous</button><span>Page {page}</span><button disabled={page*result.limit>=result.total} className="ri-btn ri-btn-outline disabled:opacity-50" onClick={()=>movePage(page+1)}>Next</button></nav>}
+   <RecentlyViewedTrips/>
+ </main></>
 }

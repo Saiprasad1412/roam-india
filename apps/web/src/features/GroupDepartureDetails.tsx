@@ -5,16 +5,19 @@ import {TravelPhoto} from '@/components/TravelPhoto'
 import type {Tour} from '../../../../contracts/catalog'
 import {money} from './tours'
 import {TierDetailedPlan} from './TierDetailedPlan'
-import {type Group,type Reservation,type Action,Icon,StateBadge,SeatInventory,ReservationCard,dateLabel} from './GroupDepartures'
+import {type Group,type Reservation,type Action,Icon,StateBadge,AvailabilityBadge,SeatInventory,ReservationCard,dateLabel} from './GroupDepartures'
 import styles from './GroupDeparturesEditorial.module.css'
+import {groupAvailability,availabilityCheckedLabel} from './groupAvailability'
 
 export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
  const [group,setGroup]=useState(initial),[quantity,setQuantity]=useState('1'),[retry,setRetry]=useState(0),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[reservations,setReservations]=useState<Reservation[]>([])
  const [catalogue,setCatalogue]=useState<'loading'|'ready'|'unavailable'|'error'>('ready')
+ const [lastChecked,setLastChecked]=useState<number|null>(null),[publicRefresh,setPublicRefresh]=useState(0)
  const [auth,setAuth]=useState<'loading'|'guest'|'ready'|'error'>('loading')
  const keys=useRef(new Map<string,string>()),reservationHeading=useRef<HTMLHeadingElement>(null),focusReservation=useRef(false)
  const cap=Math.min(12,group.remaining),units=Number(quantity),valid=Number.isInteger(units)&&units>=1&&units<=cap
- const eligible=group.state==='Filling up'&&group.remaining>0&&catalogue==='ready'
+ const availability=groupAvailability(group)
+ const eligible=availability.canHold&&catalogue==='ready'
  const returnTo='/group-departures/'+group.id
  const selected=useMemo(()=>reservations.filter(item=>item.slug===group.slug&&item.date===group.date),[reservations,group.slug,group.date])
  const offer=tour.tiers?.Essential
@@ -27,10 +30,10 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
     if(!r.ok)throw Error()
     const data=await r.json()
     if(data.id!==initial.id||data.slug!==initial.slug)throw Error()
-    if(!c.signal.aborted){setGroup(data);setCatalogue('ready')}
+    if(!c.signal.aborted){setGroup(data);setLastChecked(Date.now());setCatalogue('ready')}
    }).catch(()=>{if(!c.signal.aborted)setCatalogue('error')})
    return()=>c.abort()
- },[initial.id,initial.slug,retry])
+ },[initial.id,initial.slug,retry,publicRefresh])
  useEffect(()=>{
    const c=new AbortController();setAuth('loading')
    fetch('/api/auth/group-reservations',{signal:c.signal,cache:'no-store'}).then(async r=>{
@@ -49,18 +52,18 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
    try{
     const response=await fetch('/api/auth/group-reservations',{method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},body:JSON.stringify(action==='hold'?{action,id,seats,key}:{action,id})})
     if(response.status===401){location.assign('/login?returnTo='+encodeURIComponent(returnTo));return}
-    if(response.status===409||response.status===404){setNotice('This batch or hold has changed. Inventory is being refreshed.');setRetry(n=>n+1);return}
+    if(response.status===409||response.status===404){setNotice('This batch or hold has changed. Inventory is being refreshed.');setCatalogue('loading');setRetry(n=>n+1);return}
     if(!response.ok)throw Error()
     keys.current.delete(tag)
     if(action==='hold')focusReservation.current=true
     setNotice(action==='hold'?'Seats held for up to 10 minutes. Confirm your demo reservation below.':action==='reserve'?'Demo reservation saved. Batch confirms once every seat is reserved.':'Demo reservation cancelled.')
-    setRetry(n=>n+1)
-   }catch{setNotice('Change not confirmed. Check your reservations before retrying.');setRetry(n=>n+1)}finally{setBusy('')}
+    setCatalogue('loading');setRetry(n=>n+1)
+   }catch{setNotice('Change not confirmed. Check your reservations before retrying.');setCatalogue('loading');setRetry(n=>n+1)}finally{setBusy('')}
  }
  const authLink='/login?returnTo='+encodeURIComponent(returnTo)
  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
-  <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/group-departures">Group trips</a><Icon name="arrow"/><span>Departure details</span></nav>
-  <header className={styles.detailIntro}><div><p className={styles.eyebrowLight}>{group.region} · Essential shared batch</p><h1>{group.title}</h1><p>{group.days} {group.days===1?'day':'days'}{group.days>1?' · '+(group.days-1)+' nights':''} · {dateLabel(group.date)} · Fixed group route</p></div><StateBadge state={group.state}/></header>
+  <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/group-departures">Join a Trip</a><Icon name="arrow"/><span>Departure details</span></nav>
+  <header className={styles.detailIntro}><div><p className={styles.eyebrowLight}>{group.region} · Essential shared batch</p><h1>{group.title}</h1><p>{group.days} {group.days===1?'day':'days'}{group.days>1?' · '+(group.days-1)+' nights':''} · {dateLabel(group.date)} · Fixed group route</p></div><div className={styles.detailBadges}><AvailabilityBadge row={group}/><StateBadge state={group.state}/></div></header>
   <div className={styles.detailHero}><TravelPhoto region={group.region} destination={group.destination} imageKey={tour.image_key??undefined} hero sizes="(max-width:760px) 100vw, 82vw"/><div className={styles.detailHeroShade}/><div className={styles.detailRoute}><span>Published route · destination photograph</span><strong>{group.route_stops.length?group.route_stops.join(' → '):group.pickup+' → '+group.end_city}</strong></div></div>
   {notice&&<div className={styles.notice} role="status"><Icon name="info"/>{notice}</div>}
   {catalogue==='unavailable'||catalogue==='error'?<div className={styles.empty} role="alert"><h3>{catalogue==='unavailable'?'Departure no longer available':'Unable to refresh the departure'}</h3><p>{catalogue==='unavailable'?'The batch may have been withdrawn. Browse current departures.':'Displayed information is the last loaded result. No changes can be made until refreshed.'}</p><button className={styles.secondary} onClick={()=>setRetry(n=>n+1)}>Refresh</button> <a className={styles.primary} href="/group-departures">Browse departures</a></div>:catalogue==='loading'&&<p role="status" className={styles.subtle}>Checking current demo seat inventory…</p>}
@@ -71,11 +74,11 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
      <div><Icon name="clock"/><span>Confirmation cutoff</span><strong>{dateLabel(group.confirmation_deadline)}</strong><small>00:00 IST, start of the listed date</small></div>
      <div><Icon name="pin"/><span>Common meetup</span><strong>{group.pickup}</strong><small>Fixed shared pickup</small></div>
      <div><Icon name="route"/><span>Return point</span><strong>{group.end_city}</strong><small>Independent onward travel</small></div>
-    </div><SeatInventory row={group}/><p className={styles.batchNote}>{group.state==='Filling up'?'Departure confirms only when all '+group.capacity+' seats are reserved by the listed cutoff. Held seats do not count as reserved.':group.state==='Confirmed'?'All seats reserved. This is a confirmed fictional batch, not a travel booking.':group.state==='Cancelled'?'The batch was cancelled before it filled. No new reservations.':'This simulated batch is closed; this is not proof of real travel.'}</p></section>
+    </div><div className={styles.operationalBadge}><AvailabilityBadge row={group}/><StateBadge state={group.state}/></div><SeatInventory row={group}/><p className={styles.batchNote}>{group.state==='Filling up'?'Departure confirms only when all '+group.capacity+' seats are reserved by the listed cutoff. Held seats do not count as reserved.':group.state==='Confirmed'?'All seats reserved. This is a confirmed fictional batch, not a travel booking.':group.state==='Cancelled'?'The batch was cancelled before it filled. No new reservations.':'This simulated batch is closed; this is not proof of real travel.'}</p></section>
     <section className={styles.detailPanel}><p className={styles.eyebrowLight}>Your shared Essential experience</p><h2>What&apos;s included</h2><div className={styles.detailFacts}>
      <div><Icon name="users"/><span>Stay</span><strong>{offer?.stay||group.stay}</strong></div><div><Icon name="check"/><span>Meals</span><strong>{offer?.meals||tour.meals}</strong></div><div><Icon name="route"/><span>Transport</span><strong>{offer?.transport||tour.transport}</strong></div><div><Icon name="clock"/><span>Pacing</span><strong>{offer?.pace||'Fixed itinerary and agreed group schedule'}</strong></div>
     </div><p className={styles.subtle}>Solo or with friends: select one or more available seats. Twin-share lodging applies if overnight; no identities, guaranteed roommate assignment or private transport. Destination photos and room examples are illustrative, not contracted accommodation.</p></section>
-    <section id="batch-reservations" className={styles.myReservations} aria-labelledby="batch-reservations-heading"><div className={styles.reservationHeader}><div><p className={styles.eyebrowLight}>For this departure only</p><h2 id="batch-reservations-heading" ref={reservationHeading} tabIndex={-1}>My group reservations</h2></div>{auth==='guest'&&<a href={authLink} className={styles.secondary}>Sign in <Icon name="arrow"/></a>}</div>
+    <section id="batch-reservations" className={styles.myReservations} aria-labelledby="batch-reservations-heading"><div className={styles.reservationHeader}><div><p className={styles.eyebrowLight}>For this departure only</p><h2 id="batch-reservations-heading" ref={reservationHeading} tabIndex={-1}>My trip reservations</h2></div>{auth==='guest'&&<a href={authLink} className={styles.secondary}>Sign in <Icon name="arrow"/></a>}</div>
      {auth==='loading'?<p className={styles.subtle}>Checking your reservations…</p>:auth==='guest'?<p className={styles.subtle}>Sign in to view holds or reservations for this exact batch.</p>:auth==='error'?<p className={styles.subtle}>Could not load reservations. <button className={styles.textButton} onClick={()=>setRetry(n=>n+1)}>Retry</button></p>:selected.length?<div className={styles.reservationList}>{selected.map(item=><ReservationCard key={item.id} item={item} busy={catalogue==='ready'?busy:'refresh'} change={change} batchId={group.id}/>)}</div>:<p className={styles.subtle}>No current reservation for this batch. Choose seats to start.</p>}
     </section>
     <section className={styles.detailItinerary}><p className={styles.eyebrowLight}>The published itinerary</p><h2>Day-by-day route</h2><TierDetailedPlan tour={batchTour} tier="Essential"/></section>
@@ -85,13 +88,13 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
       <details><summary>Solo and shared room arrangements</summary><p>Join alone with one seat, or choose seats for your party. Modelled lodging is twin-share if overnight. Room pairing, roommate identity, providers, admission and actual trip fulfillment are not guaranteed. Respect fellow travellers.</p></details>
     </div><a href="/support" className={styles.textLink}>Help and support <Icon name="arrow"/></a></section>
    </div>
-   <aside className={styles.detailAside} aria-label="Join this group departure">
-    <p className={styles.eyebrowLight}>Join this exact batch</p><StateBadge state={group.state}/>
+   <aside className={styles.detailAside} aria-label="Join this trip">
+    <p className={styles.eyebrowLight}>Join this exact trip</p><div className={styles.detailBadges}><AvailabilityBadge row={group}/><StateBadge state={group.state}/></div>
     <div className={styles.detailRate}><strong>{money(group.price)}</strong><span> / person</span></div><p className={styles.subtle}>Indicative demo batch rate. Taxes, independent travel to meetup and unlisted items excluded.</p>
     <div className={styles.asideDate}><Icon name="date"/><div><strong>{dateLabel(group.date)}</strong><small>Cutoff: {dateLabel(group.confirmation_deadline)}, 00:00 IST</small></div></div>
-    <SeatInventory row={group}/>
-    {eligible?<form className={styles.detailJoin} onSubmit={e=>{e.preventDefault();if(valid){if(auth==='guest'){location.assign(authLink);return}void change('hold',group.id,Number(new FormData(e.currentTarget).get('seats')))}}}><label htmlFor="batch-seats">Number of seats<input id="batch-seats" type="number" name="seats" min={1} max={cap} value={quantity} onChange={e=>setQuantity(e.target.value)} required/></label><div className={styles.totalLine}><span>Total estimated price</span><strong>{valid?money(group.price*units):'Choose valid seats'}</strong></div><button disabled={!!busy||!valid||auth==='loading'||auth==='error'} className={styles.primary}>{busy===group.id?'Holding…':auth==='guest'?'Sign in to hold seats':'Hold seats'}<Icon name="arrow"/></button><p className={styles.subtle}>Hold for up to 10 minutes, then confirm in My group reservations. No actual charge.</p></form>:<div className={styles.closed}>{catalogue==='loading'?'Refreshing current inventory…':catalogue!=='ready'?'Unavailable until refreshed':group.state==='Filling up'?'Temporarily full · held seats can expire':group.state+' · reservations closed'}</div>}
-    <a href="#batch-reservations" className={styles.secondary}>My batch reservations <Icon name="arrow"/></a>
+    <SeatInventory row={group}/><div className={styles.detailCheck}><span>{lastChecked?'Last checked: '+availabilityCheckedLabel(lastChecked):'Availability not yet checked'}{catalogue==='loading'&&lastChecked?' (refreshing)':catalogue!=='ready'&&lastChecked?' (last loaded result)':''}</span><button type="button" className={styles.textButton} disabled={catalogue==='loading'} onClick={()=>{setCatalogue('loading');setPublicRefresh(n=>n+1)}}>Refresh availability</button></div>
+    {eligible?<form className={styles.detailJoin} onSubmit={e=>{e.preventDefault();if(valid){if(auth==='guest'){location.assign(authLink);return}void change('hold',group.id,Number(new FormData(e.currentTarget).get('seats')))}}}><label htmlFor="batch-seats">Number of seats<input id="batch-seats" type="number" name="seats" min={1} max={cap} value={quantity} onChange={e=>setQuantity(e.target.value)} required/></label><div className={styles.totalLine}><span>Total estimate · {valid?units+' × per-person rate':''}</span><strong>{valid?money(group.price*units):'Choose valid seats'}</strong></div><button disabled={!!busy||!valid||auth==='loading'||auth==='error'} className={styles.primary}>{busy===group.id?'Holding…':auth==='guest'?'Sign in to hold seats':'Hold seats'}<Icon name="arrow"/></button><p className={styles.subtle}>Hold for up to 10 minutes, then confirm in My trip reservations. No actual charge.</p></form>:<div className={styles.closed}>{catalogue==='loading'?'Refreshing current inventory…':catalogue!=='ready'?'Unavailable until refreshed':availability.availability==='Temporarily unavailable'?'Seats temporarily held; check again later':availability.availability+'; reservations closed'}</div>}
+    <a href="#batch-reservations" className={styles.secondary}>My trip reservations <Icon name="arrow"/></a>
     <p className={styles.asideNotice}><Icon name="info"/> Fictional planning preview. Dates, prices and seat counts are demo data; no real-world departure is guaranteed.</p>
    </aside>
   </div>

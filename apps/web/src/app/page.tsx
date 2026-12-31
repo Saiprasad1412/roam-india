@@ -1,74 +1,44 @@
 'use client'
-
-import { useEffect,useState } from 'react'
-import { Header } from '../components/Header'
-import { TravelPhoto } from '../components/TravelPhoto'
-import { DestinationGrid } from '../features/DestinationGrid'
-import { money, type Tour } from '../features/tours'
-
+import {useEffect,useState} from 'react'
+import {Header} from '../components/Header'
+import {TravelPhoto} from '../components/TravelPhoto'
+import {DestinationGrid} from '../features/DestinationGrid'
+import {WishlistProvider,WishlistHeart} from '../features/Wishlist'
+import {money,type Tour} from '../features/tours'
+import {groupAvailability} from '../features/groupAvailability'
+import {departureDate} from '../features/departureSchedule'
+import type {Group} from '../features/GroupDepartures'
+import './home-refinement.css'
 const services=[['/hotels','Stay','Hotels & homestays','Find the right kind of stay.'],['/restaurants','Taste','Food & restaurants','Explore local dining.'],['/transport','Move','Transport','Browse local travel options.'],['/guides','Discover','Local guides','Discover experiences and guides.']] as const
-
-function Featured(){
-  const [items,setItems]=useState<Tour[]>()
-  const [failed,setFailed]=useState(false)
-  const [retry,setRetry]=useState(0)
-  useEffect(()=>{
-    const c=new AbortController()
-    setFailed(false);setItems(undefined)
-    fetch('/api/packages?limit=24&view=cards',{cache:'no-store',signal:c.signal}).then(async r=>{
-      if(!r.ok)throw Error()
-      const data=await r.json()
-      if(!Array.isArray(data.items))throw Error()
-      if(!c.signal.aborted){const list:Tour[]=data.items;const chosen=['south-vizag-araku','south-coastal-karnataka','south-kerala-circuit'].map(slug=>list.find(t=>t.slug===slug)).filter((t):t is Tour=>!!t);setItems([...chosen,...list.filter(t=>!chosen.some(c=>c.id===t.id))].slice(0,3))}
-    }).catch(()=>{if(!c.signal.aborted)setFailed(true)})
-    return()=>c.abort()
-  },[retry])
-  if(failed)return <div className="ri-empty"><p role="alert">Packages are temporarily unavailable.</p><button className="ri-btn ri-btn-outline" onClick={()=>setRetry(x=>x+1)}>Try again</button></div>
-  if(!items)return <p className="ri-loading" role="status">Loading featured packages…</p>
-  if(!items.length)return <div className="ri-empty">No packages are currently listed.</div>
-  return <div className="ri-grid-three">{items.map(t=><a className="ri-feature-card" key={t.id} href={'/packages/'+t.slug}>
-    <div className="relative aspect-[1.65] overflow-hidden"><TravelPhoto region={t.region} destination={t.destination} imageKey={t.image_key}/><span className="ri-photo-chip">{t.days} day trip</span></div>
-    <div className="ri-card-body">
-      <p className="ri-eyebrow">{t.region}</p><h3>{t.title}</h3><p className="ri-muted text-sm">{t.route_stops?.join(" → ")||t.place}</p>
-      <div className="ri-card-bottom"><span><strong>{money(t.price)}</strong><small> / person</small></span><span className="ri-arrow" aria-hidden="true">↗</span></div>
-    </div>
-  </a>)}</div>
+const chosenSlugs=['south-vizag-araku','south-coastal-karnataka','south-kerala-circuit']
+function Featured({items,failed,retry}:{items?:Tour[];failed:boolean;retry:()=>void}){
+ if(failed)return <div className="ri-empty"><p role="alert">Packages are temporarily unavailable.</p><button className="ri-btn ri-btn-outline" onClick={retry}>Try again</button></div>
+ if(!items)return <p className="ri-loading" role="status">Loading featured packages…</p>
+ if(!items.length)return <div className="ri-empty">No packages are currently listed.</div>
+ const chosen=chosenSlugs.map(slug=>items.find(t=>t.slug===slug)).filter((t):t is Tour=>!!t),featured=[...chosen,...items.filter(t=>!chosen.some(c=>c.id===t.id))].slice(0,3)
+ return <div className="ri-grid-three">{featured.map(t=><article className="ri-feature-card" key={t.id}><div className="relative"><a href={'/packages/'+t.slug} className="relative block aspect-[1.65] overflow-hidden" aria-label={'View '+t.title}><TravelPhoto region={t.region} destination={t.destination} imageKey={t.image_key}/><span className="ri-photo-chip">{t.days} day trip</span></a><WishlistHeart tour={t}/></div><a className="ri-card-body block" href={'/packages/'+t.slug}><p className="ri-eyebrow">{t.region}</p><h3>{t.title}</h3><p className="ri-muted text-sm">{t.route_stops?.join(' → ')||t.place}</p><div className="ri-card-bottom"><span><strong>{money(t.price)}</strong><small> / person</small></span><span className="text-sm font-semibold text-brand">View itinerary</span></div></a></article>)}</div>
 }
-
-export default function Home() {
-  return <div><Header/><main id="main-content" tabIndex={-1}>
-    <section className="ri-hero">
-      <div className="ri-hero-media"><TravelPhoto region="Kerala" hero/></div>
-      <div className="ri-hero-shade"/>
-      <div className="ri-hero-content">
-        <p className="ri-hero-tag"><span/> EXPLORE SOUTH INDIA</p>
-        <h1>The South is<br/> <em>calling.</em></h1>
-        <p>Sunlit shores, misty hills and centuries of culture. Explore thoughtfully planned journeys across South India.</p>
-        <div className="ri-hero-actions"><a href="/planner" className="ri-btn ri-btn-glass">Not sure where to go? Explore trip finder <span aria-hidden="true">→</span></a></div>
-        <p className="ri-hero-caption">Kerala backwaters · Destination photography</p>
-      </div>
-    </section>
-    <div className="ri-shell ri-home-search">
-      <form role="search" action="/packages" method="get" className="ri-search-card">
-        <label><span>Where to?</span><input name="q" type="search" maxLength={100} placeholder="City, state or destination"/></label>
-        <label><span>Trip duration</span><select name="days" defaultValue=""><option value="">Any duration</option>{[1,2,3,4,5,6,7].map(n=><option value={n} key={n}>{n} {n===1?"day":"days"}</option>)}</select></label>
-        <label><span>Budget per person</span><select name="budget" defaultValue=""><option value="">Any budget</option>{[5000,10000,15000,20000,30000].map(n=><option value={n} key={n}>Up to {money(n)}</option>)}</select></label>
-        <button className="ri-btn ri-btn-primary" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Find my trip</button>
-      </form>
-
-    </div>
-    <div className="ri-shell ri-section-stack ri-home-editorial">
-      <section id="destinations" tabIndex={-1} className="scroll-mt-24">
-        <div className="ri-section-heading"><div><p className="ri-eyebrow">Find your kind of escape</p><h2>Find your next escape</h2><p>From quiet backwaters to hill retreats and city heritage.</p></div><a href="/destinations" className="ri-btn ri-btn-outline">All destinations ↗</a></div>
-        <DestinationGrid preview/>
-      </section>
-      <section><div className="ri-section-heading"><div><p className="ri-eyebrow">Start with inspiration</p><h2>Journeys worth taking</h2><p>From coastal escapes to winding hill roads. Compare three travel styles on each itinerary.</p></div><a className="ri-btn ri-btn-outline" href="/packages">View all packages ↗</a></div><Featured/></section>
-      <section className="ri-group-banner"><div><p className="ri-eyebrow">Shared adventures</p><h2>Go solo. Travel together.</h2><p>Join scheduled small-group departures. Each batch is confirmed only when every seat is reserved.</p><a href="/group-departures" className="ri-btn ri-btn-light">Explore group trips <span aria-hidden="true">→</span></a></div><div className="ri-group-banner-media"><TravelPhoto region="Karnataka" imageKey="gokarna"/></div></section><section><div className="ri-section-heading"><div><p className="ri-eyebrow">Make the trip yours</p><h2>More than a tour</h2><p>Explore the services that shape your experience.</p></div><a href="/services" className="ri-btn ri-btn-outline">All services ↗</a></div><div className="ri-services-grid">{services.map(([href,kicker,title,desc])=><a key={href} href={href} className="ri-service-card"><span className="ri-eyebrow">{kicker}</span><h3>{title}</h3><p>{desc}</p><span className="ri-arrow" aria-hidden="true">↗</span></a>)}</div></section>
-      <section id="guide" tabIndex={-1} className="ri-plan-panel scroll-mt-24">
-        <div><p className="ri-eyebrow">A better way to plan</p><h2>Your itinerary, your pace.</h2><p>Choose a route, set your budget, and pick only the services you need. Your custom plan stays separate from curated packages.</p><a href="/planner" className="ri-btn ri-btn-light">Try the trip planner ↗</a></div>
-        <ol>{[['01','Discover','Search by destination, duration and budget.'],['02','Compare','Compare travel tiers and genuinely related routes when available.'],['03','Customize','Choose your dates and preferences before demo checkout.']].map(([n,title,body])=><li key={n}><span>{n}</span><div><h3>{title}</h3><p>{body}</p></div></li>)}</ol>
-      </section>
-    </div>
-
-    </main></div>
+function GroupPreview(){
+ const [rows,setRows]=useState<Group[]>()
+ useEffect(()=>{const c=new AbortController();fetch('/api/group-departures',{signal:c.signal,cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json();if(!c.signal.aborted&&Array.isArray(data))setRows(data)}).catch(()=>{});return()=>c.abort()},[])
+ const upcoming=rows?.filter(row=>row.demo&&groupAvailability(row).canHold).slice(0,3)||[]
+ return <section className="ri-home-groups"><div className="ri-group-banner"><div><p className="ri-eyebrow">Shared adventures</p><h2>Go solo. Explore together.</h2><p>Join a shared South India journey. A demo departure confirms only after all seats are reserved.</p><a href="/group-departures" className="ri-btn ri-btn-light">Join a Trip</a></div><div className="ri-group-banner-media"><TravelPhoto region="Karnataka" imageKey="gokarna"/></div></div>{upcoming.length>0&&<div className="ri-home-group-grid">{upcoming.map(row=><a key={row.id} href={'/group-departures/'+row.id} className="ri-home-group-card"><p className="ri-eyebrow">{departureDate(row.date).full}</p><h3>{row.title}</h3><p>{row.booked} of {row.capacity} joined · {row.remaining} demo seats available</p><strong>{money(row.price)} / person</strong><span>{groupAvailability(row).availability}</span></a>)}</div>}</section>
+}
+export default function Home(){
+ const [items,setItems]=useState<Tour[]>(),[failed,setFailed]=useState(false),[retry,setRetry]=useState(0),[cities,setCities]=useState<string[]>([]),[q,setQ]=useState('')
+ useEffect(()=>{const c=new AbortController();setFailed(false);fetch('/api/packages?limit=24&view=cards',{cache:'no-store',signal:c.signal}).then(async r=>{if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();if(!c.signal.aborted){setItems(data.items);setCities(Array.isArray(data.departureCities)?data.departureCities:[...new Set(data.items.map((t:Tour)=>t.pickup))] as string[])}}).catch(()=>{if(!c.signal.aborted)setFailed(true)});return()=>c.abort()},[retry])
+ const suggestions=[...new Set(items?.flatMap(t=>[t.place,t.region,...(t.route_stops||[])])||[])].filter(Boolean).slice(0,80)
+ const weekendCities=cities.filter(city=>items?.some(t=>t.pickup===city&&t.days<=3)).slice(0,5)
+ const budgetOptions=[5000,10000,15000,20000,30000].filter(n=>items?.some(t=>t.price<=n))
+ return <WishlistProvider><Header/><main id="main-content" tabIndex={-1}>
+ <section className="ri-hero ri-hero-v2"><div className="ri-hero-media"><TravelPhoto region="Kerala" hero/></div><div className="ri-hero-shade"/><div className="ri-hero-content"><p className="ri-hero-tag"><span/> EXPLORE SOUTH INDIA</p><h1>The South is<br/> <em>calling.</em></h1><p>Discover South India's beaches, hill stations, backwaters and timeless heritage in one place.</p><div className="ri-hero-actions"><a href="/planner" className="ri-btn ri-btn-glass">Help Me Choose</a></div><p className="ri-hero-caption">Kerala backwaters · Destination photography</p></div></section>
+ <div className="ri-shell ri-home-search ri-home-search-v2"><form role="search" action="/packages" method="get" className="ri-search-card"><label><span>Where to?</span><input name="q" type="search" value={q} onChange={e=>setQ(e.target.value)} maxLength={100} list="destination-suggestions" placeholder="City, attraction or destination"/><datalist id="destination-suggestions">{suggestions.map(value=><option value={value} key={value}/>)}</datalist></label><label><span>Departure city</span><select name="pickup" defaultValue=""><option value="">Any starting city</option>{cities.map(city=><option key={city} value={city}>{city}</option>)}</select></label><label><span>Trip duration</span><select name="days" defaultValue=""><option value="">Any duration</option>{[1,2,3,4,5,6,7].map(n=><option value={n} key={n}>{n} {n===1?'day':'days'}</option>)}</select></label><label><span>Budget per person</span><select name="budget" defaultValue=""><option value="">Any budget</option>{[5000,10000,15000,20000,30000].map(n=><option value={n} key={n}>Up to {money(n)}</option>)}</select></label><button className="ri-btn ri-btn-primary" type="submit"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>Search Trips</button></form><p className="ri-home-preview-note">Travel planning preview · sample prices and fictional departures. <a href="/about">Learn more</a></p></div>
+ <div className="ri-shell ri-section-stack ri-home-editorial"><section id="destinations" tabIndex={-1} className="scroll-mt-24"><div className="ri-section-heading"><div><p className="ri-eyebrow">Find your kind of escape</p><h2>Explore South India</h2><p>From quiet backwaters to hill retreats and city heritage.</p></div><a href="/destinations" className="ri-btn ri-btn-outline">Explore All Destinations</a></div><DestinationGrid preview/></section>
+ {weekendCities.length>0&&<section className="ri-home-discovery-strip"><div><p className="ri-eyebrow">Short breaks</p><h2>Weekend trips from your city</h2><p>Explore published routes starting in supported cities.</p></div><div className="ri-home-city-links">{weekendCities.map(city=>{const days=[...new Set(items!.filter(t=>t.pickup===city&&t.days<=3).map(t=>t.days))].sort((a,b)=>a-b),day=days[0],n=items!.filter(t=>t.pickup===city&&t.days===day).length;return <a key={city} href={'/packages?pickup='+encodeURIComponent(city)+'&days='+day}><strong>{city}</strong><span>{n} {day}-day {n===1?'trip':'trips'}</span></a>})}</div></section>}
+ <section><div className="ri-section-heading"><div><p className="ri-eyebrow">Start with inspiration</p><h2>Journeys worth taking</h2><p>Compare three travel styles on each itinerary.</p></div><a className="ri-btn ri-btn-outline" href="/packages">View all tour packages</a></div><Featured items={items} failed={failed} retry={()=>setRetry(x=>x+1)}/></section>
+ {budgetOptions.length>0&&<section className="ri-home-budget"><div><p className="ri-eyebrow">Plan your spend</p><h2>Trips within your budget</h2><p>Compare estimated package prices per traveller. Additional taxes and expenses are separate.</p></div><div className="ri-home-budget-links">{budgetOptions.slice(0,4).map(n=><a key={n} href={'/packages?budget='+n}><strong>{money(n)}</strong><small>Up to · {items!.filter(t=>t.price<=n).length} published tours</small></a>)}</div></section>}
+ <GroupPreview/><section><div className="ri-section-heading"><div><p className="ri-eyebrow">Make the trip yours</p><h2>More than a tour</h2><p>Explore the services that shape your experience.</p></div><a href="/services" className="ri-btn ri-btn-outline">Travel Services</a></div><div className="ri-services-grid">{services.map(([href,kicker,title,desc])=><a key={href} href={href} className="ri-service-card"><span className="ri-eyebrow">{kicker}</span><h3>{title}</h3><p>{desc}</p></a>)}</div></section>
+ <section id="guide" tabIndex={-1} className="ri-plan-panel scroll-mt-24"><div><p className="ri-eyebrow">A better way to plan</p><h2>Your itinerary, your pace.</h2><p>Choose a route, set your budget, and pick only the services you need. Your custom plan stays separate from curated packages.</p><div className="flex flex-wrap gap-2 mt-4"><a href="/planner" className="ri-btn ri-btn-light">Trip Finder</a><a href="/customize" className="ri-btn ri-btn-glass">Plan My Trip</a></div></div><ol>{[['01','Discover','Search by destination, duration and budget.'],['02','Compare','Compare travel styles and genuinely related routes.'],['03','Plan','Choose your dates and preferences before demo checkout.']].map(([n,title,body])=><li key={n}><span>{n}</span><div><h3>{title}</h3><p>{body}</p></div></li>)}</ol></section>
+ <section className="ri-home-faq"><div><p className="ri-eyebrow">Good to know</p><h2>Frequently asked questions</h2><p>Clarity from your first search to your trip plan.</p></div><div>{[['Can I travel solo?','Yes, explore the fictional shared departure batches for individual travellers and small groups. No actual departure is confirmed.'],['What is included in the price?','Each package lists its stay, meals, transport and activity policies. Additional taxes, travel to the pickup and optional experiences may be separate.'],['Can I change the itinerary?','Use Plan My Trip to build a modular itinerary; regular and shared packages retain their published route.'],['Does Roam India take real bookings?','This is a demonstration. Browse, plan and use simulated holds and bookings; no supplier bookings or charges are made.']].map(([q,a])=><details key={q}><summary>{q}</summary><p>{a}</p></details>)}<a className="text-brand underline font-semibold block mt-4" href="/help">Visit the Help Centre</a></div></section>
+ </div></main></WishlistProvider>
 }

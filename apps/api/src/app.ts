@@ -36,6 +36,8 @@ app.enable('case sensitive routing')
 const hosted = process.env.ROAM_HOSTED_DEMO==='1'
 const origin = hosted ? process.env.RENDER_EXTERNAL_URL || process.env.WEB_ORIGIN || '' : process.env.WEB_ORIGIN || 'http://localhost:3000'
 if (hosted ? !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(origin) : !/^https?:\/\/(localhost|127\.0\.0\.1):\d{1,5}$/.test(origin)) throw new Error('Unexpected web origin')
+// Explicit opt-in isolated loopback browser review; hosted deployment never accepts this origin.
+const reviewOrigin = !hosted && process.env.ROAM_LOCAL_REVIEW_ORIGIN === 'http://localhost:3102' ? 'http://localhost:3102' : undefined
 const secure = origin.startsWith('https:')
 const cookie = secure ? '__Host-travel_sid' : 'travel_local_sid'
 const options = { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' }
@@ -100,7 +102,7 @@ app.use('/auth', (req, res, next) => {
   if ([cookie,'travel_google_state'].some(name=>names.filter(n=>n===name).length>1)) {
     res.sendStatus(400);return
   }
-  if (req.method !== 'GET' && (req.get('origin') !== origin || !req.is('application/json') ||
+  if (req.method !== 'GET' && ((!req.get('origin') || (req.get('origin') !== origin && req.get('origin') !== reviewOrigin)) || !req.is('application/json') ||
       req.get('x-travel-request') !== '1')) {
     res.sendStatus(403)
     return

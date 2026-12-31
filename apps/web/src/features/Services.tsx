@@ -1,6 +1,7 @@
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import {travelImageSources} from '@/lib/travelImageSources'
+import { servicePlanHref, servicePlanPreference } from '@/lib/servicePlanPreference'
 import { money } from './tours'
 import type { Kind, Service, ServicePage } from '../../../../contracts/services'
 import styles from './ServicesEditorial.module.css'
@@ -147,6 +148,7 @@ export async function ServiceDetail({slug}:{slug:string}) {
   const item = await read<Service>('/'+slug)
   if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}><div className={styles.empty} role="alert"><h1>Service unavailable</h1><p>It may no longer be listed or the catalogue may be temporarily unavailable.</p><a className={styles.primary} href={'/services/'+slug}>Retry</a><a className={styles.secondary} href="/services">Browse services</a></div></main></>
   const category=categories[item.kind]
+  const preference=servicePlanPreference(item)
   const related=await read<ServicePage>('?type='+item.kind+'&destination='+encodeURIComponent(item.destination)+'&limit=6')
   return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
     <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/services">Local services</a><span aria-hidden="true">/</span><a href={'/'+item.kind}>{category.short}</a><span aria-hidden="true">/</span><span aria-current="page">{item.label}</span></nav>
@@ -161,7 +163,7 @@ export async function ServiceDetail({slug}:{slug:string}) {
       <aside className={styles.pricePanel} aria-label="Price and planning options">
         <p className={styles.eyebrowLight}>Your trip budget</p><Price item={item}/><p>{notice}</p>
         <div className={styles.priceNote}><Icon kind="info"/><p>This rate is an example, not a booking quote. Plan service allowances in your trip draft.</p></div>
-        <a className={styles.primary} href="/customize">Build a custom trip <Icon kind="arrow"/></a>
+        <a className={styles.primary} href={servicePlanHref(item)}>{preference?'Add service preference to trip':'Build a custom trip'} <Icon kind="arrow"/></a>{preference&&<p className={styles.unitNote}>Prefills the destination and service category only. This is not a reservation or this provider&apos;s quoted price.</p>}
         <a className={styles.secondary} href={'/packages?destination='+encodeURIComponent(item.destination)}>Tours in {item.place} <Icon kind="arrow"/></a>
         <a className={styles.textLink} href={'/'+item.kind+'?destination='+encodeURIComponent(item.destination)}>See more {category.short.toLowerCase()} in {item.place}</a>
       </aside>

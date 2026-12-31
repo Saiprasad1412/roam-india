@@ -10,17 +10,25 @@ import type { Tour, CatalogPage } from '../../../contracts/catalog.js'
 test('catalogue validates before query construction', () => {
   for (const invalid of [{page:'0'},{limit:'25'},{budget:'-1'},{days:'1.2'},
     {q:['a','b']},{q:'x'.repeat(101)},{sort:'price; DROP TABLE users'},
-    {region:'Unknown'},{view:'invalid'},{status:'draft'},{is_public:'false'}]) {
+    {region:'Unknown'},{view:'invalid'},{pickup:'x'.repeat(101)},{pickup:['Hyderabad','Kochi']},{status:'draft'},{is_public:'false'}]) {
     assert.equal(listing(invalid),undefined)
   }
   const sql = listing({q:"x' OR 1=1 --",sort:'high',page:'2',limit:'3',days:'3',budget:'9800'})
   assert.ok(sql)
   assert.ok(!sql.text.includes("x'"))
-  assert.deepEqual(sql.values,['',3,9800,["x'",'OR','1=1','--'],3,3,''])
+  assert.deepEqual(sql.values,['',3,9800,["x'",'OR','1=1','--'],3,3,'',''])
   assert.match(sql.text,/ORDER BY price DESC,slug/)
   assert.match(sql.text,/FROM public_catalog/)
-  assert.doesNotMatch(listing({view:'cards'})!.text,/\bitinerary\b|\btiers\b/)
+  assert.doesNotMatch(listing({view:'cards'})!.text.match(/SELECT ([^\n]+) FROM filtered ORDER BY/)![1],/\bitinerary\b|\btiers\b/)
   assert.match(listing({view:'compare'})!.text,/jsonb_each/)
+  const search=listing({view:'cards',pickup:'Visakhapatnam',q:'Borra Caves',budget:'5000'})!
+  assert.equal(search.values[7],'Visakhapatnam')
+  assert.match(search.text,/c\.itinerary::text/)
+  assert.match(search.text,/lower\(btrim\(c\.pickup\)\)=lower\(\$8\)/)
+  assert.match(search.text,/NOT EXISTS\(SELECT 1 FROM filtered\)/)
+  assert.match(search.text,/price>\$3/)
+  assert.match(search.text,/"budgetAlternatives"/)
+  assert.match(search.text,/"departureCities"/)
 })
 
 test('planner bounds, exact party cost, visibility and provider isolation',async()=>{
@@ -134,7 +142,7 @@ test('read-only catalogue HTTP boundary',async t => {
       has_table_privilege('public_catalog','INSERT,UPDATE,DELETE') AS writable,
       has_table_privilege('catalog_packages','SELECT,INSERT,UPDATE,DELETE') AS raw`)
     assert.deepEqual(grants.rows[0],{visible:true,writable:false,raw:false})
-    async function read(query:string):Promise<CatalogPage> {
+    async function read(query:string):Promise<CatalogPage&{budgetAlternatives?:Tour[];departureCities?:string[]}> {
       const response = await fetch(base+query)
       assert.equal(response.status,200)
       return response.json()
@@ -145,6 +153,19 @@ test('read-only catalogue HTTP boundary',async t => {
     assert.equal(compact.total,all.total);assert.equal(compared.total,all.total)
     assert.deepEqual(compact.items.map(t=>t.slug),all.items.map(t=>t.slug))
     assert.ok(compact.items.every(t=>!('itinerary' in t)&&!('tiers' in t)))
+    assert.deepEqual(compact.departureCities,[...new Set(all.items.map(t=>t.pickup))].sort())
+    const city=await read('?view=cards&pickup=Visakhapatnam&limit=24')
+    assert.ok(city.total>0);assert.ok(city.items.every(t=>t.pickup==='Visakhapatnam'))
+    const attraction=await read('?view=cards&q=Borra%20Caves&limit=24')
+    assert.ok(attraction.items.some(t=>t.slug==='south-vizag-araku'))
+    assert.ok(attraction.items.every(t=>!('itinerary' in t)&&!('tiers' in t)))
+    const over=await read('?view=cards&destination=araku&pickup=Visakhapatnam&budget=5000')
+    assert.equal(over.total,0)
+    assert.ok(over.budgetAlternatives?.length)
+    assert.equal(over.budgetAlternatives![0].price,5999)
+    assert.ok(over.budgetAlternatives!.every(t=>t.price>5000&&t.destination==='araku'&&t.pickup==='Visakhapatnam'&&!('itinerary' in t)&&!('tiers' in t)))
+    assert.deepEqual((await read('?view=cards&destination=araku&pickup=Kochi&budget=5000')).budgetAlternatives,[])
+    assert.deepEqual((await read('?view=cards&destination=araku&budget=100000')).budgetAlternatives,[])
     assert.ok(compared.items.every(t=>Array.isArray(t.itinerary)&&Object.values(t.tiers||{}).every(o=>o&&!('plan_details' in o))))
     const detailed=await (await fetch(base+'/'+all.items[0].slug)).json()
     assert.deepEqual(detailed.tiers,all.items[0].tiers)

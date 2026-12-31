@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { Header } from '@/components/Header'
+import { customerReturn } from '@/lib/customerNavigation'
 import type { Ticket } from '../../../../../contracts/support'
 
 const endpoint = '/api/auth/support'
@@ -19,6 +20,8 @@ function Message() {
 
 export default function Support() {
   const [tickets,setTickets] = useState<Ticket[]>()
+  const [guest,setGuest] = useState(false)
+  const [back,setBack] = useState('/support')
   const [detail,setDetail] = useState(false)
   const [booking,setBooking] = useState<string>()
   const [error,setError] = useState('')
@@ -33,12 +36,14 @@ export default function Support() {
     async function load() {
       setError('')
       const params = new URLSearchParams(location.search)
+      setBack(customerReturn('?returnTo='+encodeURIComponent(location.pathname+location.search)))
       const id = params.get('id')
       const reference = params.get('booking')
       setDetail(!!id)
       try {
         const response = await fetch(endpoint+(id?'?id='+encodeURIComponent(id):''),{signal,cache:'no-store'})
-        if (response.status===401) return login()
+        if(response.status===401){if(!signal.aborted){setGuest(true);setTickets(undefined)}return}
+        setGuest(false)
         if (!response.ok) throw new Error()
         if (reference && !id) {
           const check = await fetch('/api/auth/bookings?id='+encodeURIComponent(reference),{signal,cache:'no-store'})
@@ -86,11 +91,21 @@ export default function Support() {
       <nav className="flex flex-wrap gap-5 text-brand underline">
         <a href="/account">Account</a><a href="/support">All requests</a><a href="/bookings">Demo bookings</a>
       </nav>
-      <h1 className="mt-7 text-3xl font-semibold">Support requests</h1>
+      <h1 className="mt-7 text-3xl font-semibold">{guest?'How can we help?':'Support requests'}</h1>
       <p className="my-4 font-semibold">Demo support, no agent is contacted. Use fictional text only, without numbers, links, names or private details. Claimed cases can receive simulated responses.</p>
-      <p role="status">{busy?'Saving…':notice || (!tickets && !error?'Loading requests…':'')}</p>
+      <p role="status">{busy?'Saving…':notice || (!guest && !tickets && !error?'Loading requests…':'')}</p>
       {error && <p role="alert" className="my-4">{error} <button className="underline"
         onClick={()=>tickets ? location.reload() : setRetry(retry+1)}>Reload</button></p>}
+      {guest&&<section className="space-y-5">
+        <p>Explore common trip-planning questions without signing in. To save an inquiry or access private requests, sign in to your account.</p>
+        <div className="ri-panel space-y-4"><h2 className="text-xl font-semibold">Planning help</h2>
+          <details><summary className="cursor-pointer font-semibold">How do I choose a tour?</summary><p className="mt-3">Use the trip finder for your dates, group and budget, or browse destinations. Each route explains its Essential, Comfort and Luxury inclusions. <a href="/planner" className="text-brand underline">Open trip finder</a>.</p></details>
+          <details><summary className="cursor-pointer font-semibold">Can I design my own route?</summary><p className="mt-3">Yes. Select your stops and only the services you want. Review the estimate as a guest, then sign in to save the draft. <a href="/customize" className="text-brand underline">Customize a trip</a>.</p></details>
+          <details><summary className="cursor-pointer font-semibold">How do reservations and payments work?</summary><p className="mt-3">This catalogue is a demonstration. The estimates, holds and records do not reserve real travel, charge money or confirm pickup or accommodation.</p></details>
+          <details><summary className="cursor-pointer font-semibold">How can I view a saved inquiry?</summary><p className="mt-3">Sign in to your own account to view only your private saved demo requests and booking references.</p></details>
+        </div>
+        <div className="ri-panel"><p className="ri-eyebrow">Still need help?</p><h2 className="text-xl font-semibold mt-2">Create a private inquiry</h2><p className="my-3">Sign in to save fictional demo text. No message is sent to a real agent.</p><a className="ri-btn ri-btn-primary" href={'/login?returnTo='+encodeURIComponent(back)}>Sign in to create a request</a></div>
+      </section>}
       {ticket && <section className="space-y-4">
         <h2 className="text-xl font-semibold wrap-anywhere">{ticket.subject}</h2>
         <p>{ticket.category} · {ticket.status} · Created {date(ticket.created_at)}</p>

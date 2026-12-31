@@ -14,6 +14,7 @@ const labels = {draft:'Draft',submitted:'Submitted for simulated review',withdra
 export default function Page() {
   const [application,setApplication] = useState<PartnerApplication|null>()
   const [editing,setEditing] = useState(false)
+  const [guest,setGuest] = useState(false)
   const [busy,setBusy] = useState(false)
   const [notice,setNotice] = useState('')
   const [error,setError] = useState('')
@@ -23,7 +24,8 @@ export default function Page() {
     async function load() {
       try {
         const response = await fetch(endpoint,{cache:'no-store',signal:controller.signal})
-        if (response.status===401) return login()
+        if(response.status===401){if(!controller.signal.aborted){setGuest(true);setApplication(undefined)}return}
+        setGuest(false)
         if (!response.ok) throw new Error()
         const [item] = await response.json()
         setApplication(item ?? null)
@@ -66,8 +68,12 @@ export default function Page() {
       <a className="text-brand underline" href="/account">Your account</a>
       <h1 className="mt-6 text-3xl font-semibold">Partner application · Demo</h1>
       <p className="my-4">Use a fictional organization only. No reviewer is contacted. This simulation does not verify a business, create a contract or grant workspace access.</p>
-      <p role="status">{busy?'Saving…':notice || (application===undefined && !error?'Loading…':'')}</p>
+      <p role="status">{busy?'Saving…':notice || (!guest && application===undefined && !error?'Loading…':'')}</p>
       {error && <p role="alert" className="my-3">{error} <button className="underline" onClick={()=>location.reload()}>Reload</button></p>}
+      {guest&&<section className="space-y-5">
+        <div className="ri-panel"><p className="ri-eyebrow">Work with Roam India</p><h2 className="text-2xl font-semibold">Bring your local expertise to travellers.</h2><p className="my-3">Explore how a future travel partnership could work, from accommodation and transport to regional tours, guides and dining.</p><div className="grid grid-cols-2 gap-3">{categories.map(item=><div key={item} className="rounded-xl bg-canvas p-3 font-semibold">{item}</div>)}</div></div>
+        <div className="ri-panel"><h2 className="text-xl font-semibold">How the demo application works</h2><ol className="my-4 space-y-3"><li><strong>1. Sign in</strong> to create a private application draft.</li><li><strong>2. Describe</strong> a fictional organization, its region and service categories.</li><li><strong>3. Review</strong> and submit only for simulated assessment. No actual onboarding, approval or contract is created.</li></ol><a href="/login?returnTo=%2Fbecome-partner" className="ri-btn ri-btn-primary">Sign in to create an application</a></div>
+      </section>}
       {application && !editing && <section className="mt-6 space-y-4 wrap-anywhere">
         <h2 className="text-2xl font-semibold">{application.organization}</h2>
         <p className="font-semibold text-brand">{labels[application.status]}</p>

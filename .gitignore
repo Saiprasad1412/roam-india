@@ -24,3 +24,8 @@ dist/
 *.p12
 client_secret*.json
 .next-release/
+
+# Local-only checklist review artifact
+.next-improvements/
+.next-improvements-fixed/
+.next-improvements-p1/

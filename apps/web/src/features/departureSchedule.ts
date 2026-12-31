@@ -19,4 +19,9 @@ export function availabilityLabel(remaining:number){
 export function seatSelectionPercent(remaining:number,quantity:number){
  if(!canHoldSeats(remaining,quantity))return 0
  return Math.min(100,(quantity/remaining)*100)
+}export function holdTimeRemaining(expires:string,now:number){
+ const ms=Date.parse(expires)-now
+ if(!Number.isFinite(ms)||ms<=0)return null
+ const sec=Math.ceil(ms/1000)
+ return `${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`
 }

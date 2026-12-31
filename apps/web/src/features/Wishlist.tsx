@@ -1,66 +1,111 @@
 'use client'
 
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import type { SavedPackage } from '../../../../contracts/catalog'
+import type { SavedPackage, Tour } from '../../../../contracts/catalog'
+import { readGuestWishlist, writeGuestWishlist, nextGuestWishlist, syncGuestWishlist, GUEST_WISHLIST_KEY } from '@/lib/guestWishlist'
 import { Header } from '@/components/Header'
 import { TravelPhoto } from '@/components/TravelPhoto'
 import { money } from './tours'
+import { visibleWishlist, changedWishlistPrices, undoScopeMatches, type WishlistSort } from './wishlistView'
 import styles from '../app/journey-tools.module.css'
 import './wishlist-heart.css'
 
+async function loadGuestItems(slugs:string[],signal:AbortSignal):Promise<SavedPackage[]>{
+ const result=await Promise.all(slugs.map(async slug=>{
+  try{
+   const response=await fetch('/api/packages/'+slug,{cache:'no-store',signal})
+   if(!response.ok)return null
+   const item:Tour=await response.json()
+   if(item.slug!==slug||!item.title)return null
+   return {slug:item.slug,title:item.title,region:item.region,price:item.price,days:item.days,pickup:item.pickup,saved_at:''} satisfies SavedPackage
+  }catch{return null}
+ }))
+ return result.filter((value):value is SavedPackage=>value!==null)
+}
 function useSavedTrips() {
   const [items,setItems] = useState<SavedPackage[]>([])
+  const [guestSlugs,setGuestSlugs]=useState<string[]>([])
   const [status,setStatus] = useState<'loading'|'ready'|'guest'|'error'>('loading')
   const [busy,setBusy] = useState(false)
   const [notice,setNotice] = useState('')
+  const [undo,setUndo]=useState<{slug:string;scope:'guest'|'ready'}>()
+  const [refreshed,setRefreshed]=useState<number>()
+  const [priceChanges,setPriceChanges]=useState<Record<string,number>>({})
+  const previousItems=useRef<SavedPackage[]>([])
+  function receive(latest:SavedPackage[]){
+    setPriceChanges(changedWishlistPrices(previousItems.current,latest))
+    previousItems.current=latest
+    setItems(latest)
+    setRefreshed(Date.now())
+  }
   const active = useRef<AbortController | null>(null)
 
-  async function request(update?:{slug:string,saved:boolean}) {
+  async function request(update?:{slug:string,saved:boolean},expectedScope?:'guest'|'ready') {
+    if(expectedScope&&!undoScopeMatches(expectedScope,status))return
     active.current?.abort()
     const controller = new AbortController()
     active.current = controller
-    if (!update) setStatus('loading')
+    if (!update&&(status==='loading'||status==='error')) setStatus('loading')
+    setUndo(undefined)
     setBusy(true)
     setNotice('')
+    async function guest(){
+     let slugs=readGuestWishlist()
+     if(update){
+      const next=nextGuestWishlist(slugs,update.slug,update.saved)
+      if(update.saved&&!next.includes(update.slug))setNotice('Your browser shortlist is full. Remove a saved journey first.')
+      else if(!writeGuestWishlist(next))setNotice('Your browser could not store this journey. Sign in to save it securely.')
+      else {if(!update.saved&&slugs.includes(update.slug))setUndo({slug:update.slug,scope:'guest'});slugs=next;setNotice(update.saved?'Saved to this browser.':'Removed from this browser.')}
+     }
+     setGuestSlugs(slugs)
+     const local=location.pathname==='/wishlist'?await loadGuestItems(slugs,controller.signal):[]
+     if(controller.signal.aborted)return
+     receive(local)
+     setStatus('guest')
+     if(location.pathname==='/wishlist'&&local.length<slugs.length&&!update)setNotice('Some saved journeys could not be loaded. Try again later.')
+    }
     try {
-      const response = await fetch('/api/auth/wishlist',{
-        signal:controller.signal,cache:'no-store',
-        ...(update && {method:'POST',body:JSON.stringify(update),
-          headers:{'Content-Type':'application/json','X-Travel-Request':'1'}}),
+      if(status==='guest'&&update){await guest();return}
+      const response=await fetch('/api/auth/wishlist',{
+        signal:controller.signal,cache:'no-store',credentials:'same-origin',
+        ...(update&&{method:'POST',body:JSON.stringify(update),headers:{'Content-Type':'application/json','X-Travel-Request':'1'}})
       })
-      if (controller.signal.aborted) return
-      if (response.status === 401) {
-        setItems([])
-        setStatus('guest')
-        if (update) location.assign('/login?returnTo='+encodeURIComponent(location.pathname))
-        return
-      }
-      if (!response.ok) throw new Error()
-      const data:SavedPackage[] = await response.json()
-      if (controller.signal.aborted) return
-      setItems(data)
+      if(controller.signal.aborted)return
+      if(response.status===401){previousItems.current=[];setItems([]);if(expectedScope==='ready'){setStatus('guest');setGuestSlugs(readGuestWishlist());setNotice('Your account session ended. Sign in to update its wishlist.');return}await guest();return}
+      if(!response.ok)throw Error()
+      const data:SavedPackage[]=await response.json()
+      if(controller.signal.aborted)return
+      setGuestSlugs(readGuestWishlist())
+      if(update&&!update.saved&&previousItems.current.some(item=>item.slug===update.slug)&&!data.some(item=>item.slug===update.slug))setUndo({slug:update.slug,scope:'ready'})
+      receive(data)
+      window.dispatchEvent(new CustomEvent('roam:wishlist-count',{detail:{count:data.length}}))
       setStatus('ready')
-      if (update) setNotice(update.saved ? 'Added to wishlist.' : 'Removed from wishlist.')
+      if(update)setNotice(update.saved?'Added to wishlist.':'Removed from wishlist.')
     } catch {
-      if (!controller.signal.aborted) {
+      if(!controller.signal.aborted){
         setItems([])
         setStatus('error')
         setNotice(update?'Wishlist change not confirmed. Use the heart to retry.':'Could not load wishlist. Use the heart to retry.')
       }
-    } finally { if (!controller.signal.aborted) setBusy(false) }
+    } finally {if(!controller.signal.aborted)setBusy(false)}
   }
-
-  useEffect(() => {
-    const refresh = (event:PageTransitionEvent) => { if(event.persisted)void request() }
+  async function mergeBrowser(){
+    setBusy(true)
+    await syncGuestWishlist()
+    await request()
+  }
+  useEffect(()=>{
+    const refresh=(event:PageTransitionEvent)=>{if(event.persisted)void request()}
+    const storage=(event:StorageEvent)=>{if(event.key===GUEST_WISHLIST_KEY||event.key===null)void request()}
     void request()
     window.addEventListener('pageshow',refresh)
-    return () => {
-      window.removeEventListener('pageshow',refresh)
-      active.current?.abort()
-    }
+    window.addEventListener('storage',storage)
+    return()=>{window.removeEventListener('pageshow',refresh);window.removeEventListener('storage',storage);active.current?.abort()}
   },[])
-  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),4500);return()=>clearTimeout(timer)},[notice])
-  return {items,status,busy,notice,request}
+  useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),6500);return()=>clearTimeout(timer)},[notice])
+  useEffect(()=>{if(!undo)return;const timer=setTimeout(()=>setUndo(undefined),6500);return()=>clearTimeout(timer)},[undo])
+  async function undoLast(){if(!undo||busy||!undoScopeMatches(undo.scope,status))return;await request({slug:undo.slug,saved:true},undo.scope)}
+  return {items,guestSlugs,status,busy,notice,request,mergeBrowser,undo,undoLast,refreshed,priceChanges}
 }
 
 const Context = createContext<ReturnType<typeof useSavedTrips> | null>(null)
@@ -69,7 +114,7 @@ export function WishlistProvider({children}:{children:React.ReactNode}) {
   const state = useSavedTrips()
   return <Context.Provider value={state}>
     {children}
-    {state.notice&&<div className={'ri-wishlist-toast '+(state.status==='error'?'error':'okay')} role={state.status==='error'?'alert':'status'}>{state.notice}</div>}
+    {state.notice&&<div className={'ri-wishlist-toast '+(state.status==='error'?'error':'okay')} role={state.status==='error'?'alert':'status'}>{state.notice}{state.undo&&<button className="ri-wishlist-undo" type="button" disabled={state.busy} onClick={state.undoLast}>Undo</button>}</div>}
   </Context.Provider>
 }
 
@@ -79,10 +124,9 @@ function SignIn({path}:{path:string}) {
 }
 
 export function WishlistHeart({tour}:{tour:Pick<SavedPackage,'slug'|'title'>}){
- const {items,status,busy,request}=useContext(Context)!
- const saved=items.some(item=>item.slug===tour.slug)
+ const {items,guestSlugs,status,busy,request}=useContext(Context)!
+ const saved=status==='guest'?guestSlugs.includes(tour.slug):items.some(item=>item.slug===tour.slug)
  const label=saved?'Remove '+tour.title+' from wishlist':'Save '+tour.title+' to wishlist'
- if(status==='guest')return <a className="ri-wishlist-heart" href={'/login?returnTo='+encodeURIComponent('/packages/'+tour.slug)} aria-label={'Sign in to save '+tour.title} title="Sign in to save" onClick={event=>event.stopPropagation()}><Heart/></a>
  return <button type="button" className={'ri-wishlist-heart '+(saved?'is-saved':'')} aria-label={status==='error'?'Retry wishlist':status==='loading'?'Checking wishlist':label} aria-pressed={saved} aria-busy={busy||status==='loading'} title={status==='error'?'Retry wishlist':label} disabled={busy||status==='loading'} onClick={event=>{event.preventDefault();event.stopPropagation();void request(status==='error'?undefined:{slug:tour.slug,saved:!saved})}}><Heart filled={saved}/></button>
 }
 const savedPhotos:Record<string,{destination:string,image?:string}>={
@@ -95,7 +139,12 @@ function Heart({filled=false}:{filled?:boolean}){
   return <svg width="25" height="25" viewBox="0 0 24 24" fill={filled?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 20.5 4.6 13.2A5.4 5.4 0 0 1 12 5.4a5.4 5.4 0 0 1 7.4 7.8Z"/></svg>
 }
 export function SavedTrips() {
-  const {items,status,busy,request,notice} = useContext(Context)!
+  const {items,guestSlugs,status,busy,request,notice,mergeBrowser,refreshed,priceChanges} = useContext(Context)!
+  const [region,setRegion]=useState('')
+  const [duration,setDuration]=useState('')
+  const [sort,setSort]=useState<WishlistSort>('recent')
+  const visible=visibleWishlist(items,region,duration,sort,status==='guest')
+  const activeFilters=Boolean(region||duration)
   const heading=useRef<HTMLHeadingElement>(null)
   useEffect(() => { if (notice) heading.current?.focus() },[notice])
   return <>
@@ -103,18 +152,29 @@ export function SavedTrips() {
     <main id="main-content" tabIndex={-1} className={styles.shell}>
       <div className={styles.breadcrumb}><a href="/">Home</a><span aria-hidden="true">/</span><a href="/account">Your account</a><span aria-hidden="true">/</span><span>Wishlist</span></div>
       <section className={styles.wishHero}><div><p className={styles.kicker}>YOUR TRAVEL COLLECTION</p><h1>Somewhere worth<br/> saving.</h1><p>Keep the journeys that catch your eye together. Pick up when you're ready, review each route and make the right trip yours.</p><a href="/packages" className="ri-btn ri-btn-light">Discover more journeys →</a></div><div className={styles.wishPhoto}><TravelPhoto region="Karnataka" destination="gokarna" hero/><span>Coastal Karnataka · destination reference</span></div></section>
-      <div className={styles.wishHeading}><div><p className={styles.kicker}>YOUR SHORTLIST</p><h2 ref={heading} tabIndex={-1}>Saved journeys</h2></div>{status==='ready'&&<span>{items.length} {items.length===1?'journey':'journeys'} saved</span>}</div>
+      <div className={styles.wishHeading}><div><p className={styles.kicker}>YOUR SHORTLIST</p><h2 ref={heading} tabIndex={-1}>Saved journeys</h2></div>{(status==='ready'||status==='guest')&&<span>{items.length} {items.length===1?'journey':'journeys'} saved</span>}</div>
       {status==='loading'&&<div className={styles.status} role="status">Loading your saved journeys…</div>}
-      {status==='guest'&&<section className={styles.wishEmpty}><div className={styles.emptyHeart}><Heart/></div><h3>Keep the places you love.</h3><p>Sign in to create your personal wishlist. Saved journeys will be available in your account when you return.</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/login?returnTo=%2Fwishlist">Sign in to save trips</a><a className="ri-btn ri-btn-outline" href="/packages">Explore tour packages</a></div></section>}
+      {status==='guest'&&<section className={styles.wishEmpty}><div className={styles.emptyHeart}><Heart/></div><h3>{guestSlugs.length?'Your browser shortlist':'Keep the places you love.'}</h3><p>{guestSlugs.length?'These journeys are saved only in this browser. Sign in when you want them added to your account for later.':'Tap the heart on any package to save it here without an account. Sign in any time to keep your collection across visits.'}</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/login?returnTo=%2Fwishlist">{guestSlugs.length?'Sign in & keep my shortlist':'Sign in'}</a><a className="ri-btn ri-btn-outline" href="/packages">Explore tour packages</a></div></section>}
+      {status==='ready'&&guestSlugs.length>0&&<section className={styles.status}><p>{guestSlugs.length} journeys are still saved only in this browser. Add them to this account?</p><button className="ri-btn ri-btn-primary mt-3" disabled={busy} onClick={mergeBrowser}>Add browser shortlist to my account</button></section>}
       {status==='error'&&<section className={styles.wishEmpty} role="alert"><h3>We couldn't load your wishlist.</h3><p>Your saved trips may still be in your account. Try again.</p><button className="ri-btn ri-btn-primary" disabled={busy} onClick={()=>request()}>Retry wishlist</button></section>}
+      {status==='guest'&&guestSlugs.some(slug=>!items.some(item=>item.slug===slug))&&<div className={styles.status}><p>Some saved journey details are currently unavailable.</p>{guestSlugs.filter(slug=>!items.some(item=>item.slug===slug)).map(slug=><div key={slug} className="flex flex-wrap items-center justify-between gap-3 mt-3"><span>{slug.replaceAll('-',' ')}</span><button className="ri-btn ri-btn-outline" type="button" disabled={busy} onClick={()=>request({slug,saved:false})}>Remove saved journey</button></div>)}</div>}
       {status==='ready'&&!items.length&&<section className={styles.wishEmpty}><div className={styles.emptyHeart}><Heart/></div><h3>Your next adventure awaits.</h3><p>Save a trip from its package page to build a shortlist. Open a saved package to review its tiers and compare genuinely similar trips when available.</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/packages">Explore journeys →</a><a className="ri-btn ri-btn-outline" href="/planner">Find a trip</a></div></section>}
-      {status==='ready'&&items.length>0&&<>
-        <p className={styles.muted}>Your saved journeys are private. Open a package to review tiers and related trips. Rates are illustrative per person; no reservation is made.</p>
-        <ul className={styles.resultGrid}>{items.map(item=>{
+      {(status==='ready'||status==='guest')&&items.length>0&&<>
+        <p className={styles.muted}>{status==='guest'?'This browser shortlist does not create a reservation.':'Your saved journeys are private.'} Open a package to review tiers and related trips. Rates are illustrative per person; no reservation is made.</p>
+        <section className={styles.wishControls} aria-label="Filter and sort saved journeys">
+          <label>Region<select value={region} onChange={e=>setRegion(e.target.value)} className={styles.field}><option value="">All regions</option>{[...new Set(items.map(item=>item.region))].sort().map(r=><option key={r}>{r}</option>)}</select></label>
+          <label>Trip length<select value={duration} onChange={e=>setDuration(e.target.value)} className={styles.field}><option value="">Any duration</option>{[...new Set(items.map(item=>item.days))].sort((a,b)=>a-b).map(days=><option key={days} value={days}>{days} {days===1?'day':'days'}</option>)}</select></label>
+          <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value as WishlistSort)} className={styles.field}><option value="recent">Recently saved</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="shortest">Shortest journeys</option></select></label>
+          <button type="button" className="ri-btn ri-btn-outline" disabled={busy} onClick={()=>request()}>{busy?'Refreshing…':'Refresh prices'}</button>
+        </section>
+        <p className={styles.muted} role="status">{visible.length} of {items.length} saved journeys shown{refreshed?' · Published rates checked '+new Date(refreshed).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'}):''}. Current indicative catalogue estimates, not locked rates.</p>
+        {activeFilters&&<button type="button" className={styles.textButton} onClick={()=>{setRegion('');setDuration('')}}>Clear filters</button>}
+        {!visible.length&&<div className={styles.emptyState}><h3>No saved journeys match these filters.</h3><button className="ri-btn ri-btn-outline mt-3" type="button" onClick={()=>{setRegion('');setDuration('')}}>Show all saved journeys</button></div>}
+        <ul className={styles.resultGrid}>{visible.map(item=>{
           const photo=savedPhotos[item.slug]
           return <li key={item.slug} className={styles.tripCard}>
             <div className={styles.cardPhoto}><a aria-label={'View '+item.title} href={'/packages/'+item.slug}><TravelPhoto region={item.region} destination={photo?.destination} imageKey={photo?.image}/></a><span>{item.days} {item.days===1?'day':'days'}</span><WishlistHeart tour={item}/></div>
-            <div className={styles.cardBody}><p className={styles.kicker}>{item.region}</p><h3><a href={'/packages/'+item.slug}>{item.title}</a></h3><p className={styles.muted}>Starts in {item.pickup}</p><div className={styles.resultPrice}><small>From · indicative per person</small><strong>{money(item.price)}</strong></div><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+item.slug}>Explore tour & tiers →</a></div>
+            <div className={styles.cardBody}><p className={styles.kicker}>{item.region}</p><h3><a href={'/packages/'+item.slug}>{item.title}</a></h3><p className={styles.muted}>Starts in {item.pickup}</p><div className={styles.resultPrice}><small>From · indicative per person</small><strong>{money(item.price)}</strong>{priceChanges[item.slug]!==undefined&&<span role="status">Updated since last check: was {money(priceChanges[item.slug])}</span>}</div><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+item.slug}>Explore tour & tiers →</a></div>
           </li>
         })}</ul>
 

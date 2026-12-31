@@ -1,51 +1,45 @@
 'use client'
-
-import { useEffect,useRef,useState } from 'react'
-import { usePathname } from 'next/navigation'
-import { brand } from '../lib/brand'
+import {useEffect,useRef,useState} from 'react'
+import {usePathname} from 'next/navigation'
+import {brand} from '../lib/brand'
 import {readCustomerSession} from '../lib/customerSessionRead'
+import {GUEST_WISHLIST_EVENT,GUEST_WISHLIST_KEY,readGuestWishlist} from '../lib/guestWishlist'
+import {customerReturn} from '../lib/customerNavigation'
+import './header-navigation.css'
 
-const nav=[['/destinations','Destinations'],['/packages','Packages'],['/group-departures','Group trips'],['/services','Services'],['/planner','Trip finder'],['/customize','Customize']] as const
-
-export function Header() {
-  const [open,setOpen]=useState(false)
-  const [session,setSession]=useState<'checking'|'guest'|'customer'|'staff'>('checking')
-  const toggle=useRef<HTMLButtonElement>(null)
-  const pathname=usePathname()
-  useEffect(()=>{
-    const controller=new AbortController()
-    async function read(){
-      try{
-        const response=await readCustomerSession()
-        if(controller.signal.aborted)return
-        if(response.ok){setSession('customer');return}
-        if(response.status===403){setSession('staff');return}
-        setSession('guest')
-      }catch{if(!controller.signal.aborted)setSession('guest')}
-    }
-    void read()
-    return()=>controller.abort()
-  },[])
-  return <header className="ri-header" onKeyDown={event=>{
-    if(open&&event.key==='Escape'){setOpen(false);toggle.current?.focus()}
-  }} onBlur={event=>{if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget))setOpen(false)}}>
-    <div className="ri-header-inner">
-      <a href="/" className="ri-brand" aria-label={brand.name+' home'}>
-        <span className="ri-brand-mark"><svg width="31" height="31" viewBox="0 0 38 36" aria-hidden="true">
-          <circle cx="23" cy="12" r="9" fill="#efbb80"/><path d="M1 23Q11 1 21 19L28 14L37 23ZM2 27Q11 23 20 27T36 27M7 32Q13 29 20 32T32 32" fill="#fff" stroke="#fff" strokeWidth="2"/>
-        </svg></span>
-        <span>{brand.name}</span>
-      </a>
-      <button ref={toggle} aria-expanded={open} aria-controls="navigation" className="ri-menu" onClick={()=>setOpen(!open)}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{open?<path d="M5 5l14 14M19 5L5 19"/>:<path d="M3 6h18M3 12h18M3 18h18"/>}</svg><span>{open?'Close':'Menu'}</span>
-      </button>
-      <nav id="navigation" aria-label="Main" className={'ri-nav '+(open?'is-open':'')}>
-        {nav.map(([href,label])=><a key={href} href={href} aria-current={pathname===href||pathname.startsWith(href+'/')?'page':undefined} onClick={()=>setOpen(false)}>{label}</a>)}
-        <div className="ri-nav-actions">
-          <a href="/wishlist" className="ri-icon-link" aria-label="Wishlist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M20.8 8.6C20.8 13.5 12 18.7 12 18.7S3.2 13.5 3.2 8.6C3.2 4.5 8.5 3.2 12 7c3.5-3.8 8.8-2.5 8.8 1.6Z"/></svg><span className="lg:sr-only">Wishlist</span></a>
-          <a className="ri-btn ri-btn-primary" href={session==='guest'?'/login':session==='staff'?'/workspace':'/account'}>{session==='guest'?'Sign in':session==='staff'?'Workspace':session==='customer'?'My account':'Account'}<span aria-hidden="true"> ↗</span></a>
-        </div>
-      </nav>
-    </div>
-  </header>
+const nav=[['/destinations','Destinations','destinations'],['/packages','Tour Packages','packages'],['/group-departures','Join a Trip',null],['/services','Travel Services',null],['/planner','Trip Finder',null]] as const
+const regions=[['Andhra Pradesh','Andhra Pradesh'],['Telangana','Telangana'],['Karnataka','Karnataka'],['Kerala','Kerala'],['Tamil Nadu','Tamil Nadu']] as const
+const categories=[['Weekend getaways','/packages?days=2'],['Three-day trips','/packages?days=3'],['Under ₹10,000','/packages?budget=10000'],['Shared departures','/group-departures']] as const
+const accountLinks=[['My Trips','/trips'],['Wishlist','/wishlist'],['Profile','/account'],['Settings','/account/security'],['Support','/support']] as const
+function Chevron(){return <svg aria-hidden="true" width="13" height="13" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="m5 7 5 5 5-5"/></svg>}
+export function Header(){
+ const pathname=usePathname()
+ const [mobile,setMobile]=useState(false),[menu,setMenu]=useState<'destinations'|'packages'|'account'|null>(null)
+ const [session,setSession]=useState<'checking'|'guest'|'customer'|'staff'>('checking'),[count,setCount]=useState<number|null>(null),[guestCount,setGuestCount]=useState(0),[signOutBusy,setSignOutBusy]=useState(false),[signOutError,setSignOutError]=useState(''),[signInHref,setSignInHref]=useState('/login')
+ const header=useRef<HTMLElement>(null),mobileToggle=useRef<HTMLButtonElement>(null),destToggle=useRef<HTMLButtonElement>(null),packageToggle=useRef<HTMLButtonElement>(null),accountToggle=useRef<HTMLButtonElement>(null)
+ const countEventSeen=useRef(false)
+ useEffect(()=>{
+  const controller=new AbortController(),refreshGuest=()=>setGuestCount(readGuestWishlist().length)
+  refreshGuest();setSignInHref('/login?returnTo='+encodeURIComponent(customerReturn('?returnTo='+encodeURIComponent(location.pathname+location.search+location.hash))))
+  const sync=(e:Event)=>{const n=(e as CustomEvent<{count:number}>).detail?.count;if(Number.isSafeInteger(n)&&n>=0){countEventSeen.current=true;setCount(n)}}
+  const storage=(event:StorageEvent)=>{if(event.key===GUEST_WISHLIST_KEY||event.key===null)refreshGuest()}
+  document.addEventListener('pointerdown',outside);window.addEventListener(GUEST_WISHLIST_EVENT,refreshGuest);window.addEventListener('storage',storage);window.addEventListener('roam:wishlist-count',sync)
+  function outside(event:PointerEvent){if(event.target instanceof Node&&!header.current?.contains(event.target)){setMenu(null);setMobile(false)}}
+  async function load(){try{const response=await readCustomerSession();if(controller.signal.aborted)return;if(response.ok){setSession('customer');if(!countEventSeen.current){const r=await fetch('/api/auth/wishlist',{cache:'no-store',signal:controller.signal});if(r.ok&&!controller.signal.aborted&&!countEventSeen.current){const rows=await r.json();if(Array.isArray(rows))setCount(rows.length)}}}else if(response.status===403)setSession('staff');else setSession('guest')}catch{if(!controller.signal.aborted){setSession(previous=>previous==='checking'?'guest':previous)}}}
+  void load();return()=>{controller.abort();document.removeEventListener('pointerdown',outside);window.removeEventListener(GUEST_WISHLIST_EVENT,refreshGuest);window.removeEventListener('storage',storage);window.removeEventListener('roam:wishlist-count',sync)}
+ },[])
+ const total=session==='customer'?count:session==='guest'?guestCount:null
+ const active=(href:string)=>pathname===href||pathname.startsWith(href+'/')
+ function close(){setMenu(null);setMobile(false)}
+ function esc(){if(menu){const ref=menu==='account'?accountToggle:menu==='destinations'?destToggle:packageToggle;setMenu(null);ref.current?.focus()}else if(mobile){setMobile(false);mobileToggle.current?.focus()}}
+ async function signOut(){if(signOutBusy)return;setSignOutBusy(true);setSignOutError('');try{const r=await fetch('/api/auth/logout',{method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},body:'{}'});if(r.status===204||r.status===401){location.assign('/');return}throw Error()}catch{setSignOutError('Sign out not confirmed. Please retry.');setSignOutBusy(false)}}
+ return <header ref={header} className="ri-header ri-navigation-v2" onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();esc()}}} onBlur={event=>{if(event.relatedTarget&&!event.currentTarget.contains(event.relatedTarget)){setMenu(null);setMobile(false)}}}>
+   <div className="ri-header-inner"><a href="/" className="ri-brand" aria-label={brand.name+' home'}><span className="ri-brand-mark"><svg width="31" height="31" viewBox="0 0 38 36" aria-hidden="true"><circle cx="23" cy="12" r="9" fill="#efbb80"/><path d="M1 23Q11 1 21 19L28 14L37 23ZM2 27Q11 23 20 27T36 27M7 32Q13 29 20 32T32 32" fill="#fff" stroke="#fff" strokeWidth="2"/></svg></span><span>{brand.name}</span></a>
+   <button ref={mobileToggle} aria-expanded={mobile} aria-controls="navigation" className="ri-menu" onClick={()=>{setMobile(!mobile);setMenu(null)}}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{mobile?<path d="M5 5l14 14M19 5L5 19"/>:<path d="M3 6h18M3 12h18M3 18h18"/>}</svg><span>{mobile?'Close':'Menu'}</span></button>
+   <nav id="navigation" aria-label="Main" className={'ri-nav '+(mobile?'is-open':'')}>
+    {nav.map(([href,label,key])=><div className="ri-nav-item" key={href}><div className="ri-nav-link-row"><a href={href} aria-current={active(href)?'page':undefined} onClick={close}>{label}</a>{key&&<button type="button" ref={key==='destinations'?destToggle:packageToggle} aria-label={label+' menu'} aria-expanded={menu===key} aria-controls={'nav-'+key} className="ri-nav-dropdown-toggle" onClick={()=>setMenu(menu===key?null:key)}><Chevron/></button>}</div>{key&&menu===key&&<div id={'nav-'+key} className="ri-nav-dropdown" aria-label={label+' options'}><p>{key==='destinations'?'Explore by region':'Find your next trip'}</p>{key==='destinations'?regions.map(([name],index)=><a key={name} href={'/destinations#region-'+index} onClick={close}>{name}</a>):categories.map(([name,url])=><a href={url} key={url} onClick={close}>{name}</a>)}<a href={href} onClick={close} className="ri-nav-all">{key==='destinations'?'All destination guides':'All tour packages'}</a></div>}</div>)}
+    <div className="ri-nav-actions"><a href="/customize" aria-current={active('/customize')?'page':undefined} className="ri-nav-plan" onClick={close}>Plan My Trip</a><a href="/wishlist" className="ri-icon-link ri-nav-wishlist" aria-label={'Wishlist'+(total!==null?' ('+total+' saved)':'')} onClick={close}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M20.8 8.6C20.8 13.5 12 18.7 12 18.7S3.2 13.5 3.2 8.6C3.2 4.5 8.5 3.2 12 7c3.5-3.8 8.8-2.5 8.8 1.6Z"/></svg>{total!==null&&<span className="ri-nav-wishlist-count" aria-hidden="true">{total>99?'99+':total}</span>}<span className="ri-nav-mobile-label">Wishlist</span></a>
+    {session==='customer'||session==='staff'?<div className="ri-account-menu"><button type="button" ref={accountToggle} aria-expanded={menu==='account'} aria-controls="nav-account" className="ri-btn ri-btn-primary" onClick={()=>setMenu(menu==='account'?null:'account')}>{session==='staff'?'Workspace':'My Account'}<Chevron/></button>{menu==='account'&&<div className="ri-nav-dropdown ri-account-dropdown" id="nav-account" aria-label="Account options">{session==='staff'?<a href="/workspace" onClick={close}>Workspace</a>:accountLinks.map(([label,url])=><a href={url} key={url} onClick={close}>{label}</a>)}<button type="button" disabled={signOutBusy} onClick={()=>void signOut()}>{signOutBusy?'Signing out…':'Sign out'}</button>{signOutError&&<p role="alert">{signOutError}</p>}</div>}</div>:<a className="ri-btn ri-btn-primary" href={session==='guest'?signInHref:'/account'} onClick={close}>{session==='guest'?'Sign In':'Account'}</a>}</div>
+   </nav></div>
+ </header>
 }

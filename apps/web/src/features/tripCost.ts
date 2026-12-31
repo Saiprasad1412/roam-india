@@ -1,0 +1,3 @@
+export const costCategories=['Travel to starting city','Additional accommodation','Additional meals','Additional local transport','Entry tickets / activity expenses','Taxes / service charges','Other optional expenses','Return transportation'] as const
+export function amount(value:string){if(value==='')return null;return /^\d{1,8}$/.test(value)?Number(value):null}
+export function tripCost(base:number,values:string[]){if(!Number.isSafeInteger(base)||base<0||values.length!==costCategories.length)return null;const parsed=values.map(amount);if(values.some((value,i)=>value!==''&&parsed[i]===null))return null;const extra=parsed.reduce<number>((sum,value)=>sum+(value??0),0);return {base,extra,total:base+extra,unknown:parsed.filter(value=>value===null).length}}

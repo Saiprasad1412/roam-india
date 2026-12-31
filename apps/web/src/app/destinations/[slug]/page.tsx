@@ -1,10 +1,14 @@
 import { notFound } from 'next/navigation'
+import {previewMetadata} from '@/lib/previewMetadata'
 import { Header } from '@/components/Header'
 import { TravelPhoto } from '@/components/TravelPhoto'
-import { destinationGuides, knownRegion, regionStories } from '@/features/destinationGuide'
+import { destinationGuides, destinationPractical, destinationMapUrl, knownRegion, regionStories } from '@/features/destinationGuide'
+import { money } from '@/features/tours'
 import type { CatalogPage, Destination } from '../../../../../../contracts/catalog'
 import styles from '../destination-guide.module.css'
 
+const destinationNames:Record<string,string>={alappuzha:'Alappuzha',araku:'Araku Valley',hyderabad:'Hyderabad',warangal:'Warangal',gokarna:'Gokarna & coastal Karnataka',mysuru:'Mysuru & Coorg',vizag:'Visakhapatnam & Araku',munnar:'Munnar & Kerala circuit',madurai:'Madurai & Kodaikanal',rameswaram:'Rameswaram'}
+export async function generateMetadata({params}:{params:Promise<{slug:string}>}){const {slug}=await params,guide=destinationGuides[slug];return previewMetadata(destinationNames[slug]||'Destination Guide',guide?.intro||'Explore destination inspiration and related South India routes.',`/destinations/${slug}`,guide?`/images/${guide.image}.webp`:undefined)}
 export default async function Place({params}:{params:Promise<{slug:string}>}) {
   const {slug} = await params
   if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound()
@@ -16,6 +20,9 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
   const item:Destination|null = response?.ok ? await response.json() : null
   const guides=destinationGuides[slug], region=item?knownRegion(item.region):undefined
   const routes:CatalogPage|null=catalogue?.ok?await catalogue.json():null
+  const practical=destinationPractical[slug]
+  const durations=routes?.items.map(tour=>tour.days).filter(days=>Number.isInteger(days)&&days>0)??[]
+  const durationText=durations.length&&routes&&routes.total===routes.items.length ? (Math.min(...durations)===Math.max(...durations)?String(durations[0]):Math.min(...durations)+"–"+Math.max(...durations)) : null
   return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
     <div className={styles.crumb}><a href="/">Home</a><span aria-hidden="true">/</span><a href="/destinations">Destinations</a>{item&&<><span aria-hidden="true">/</span><span>{item.place}</span></>}</div>
     {item ? <>
@@ -35,11 +42,23 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
             </div>
             <p>Highlights describe the region, not guaranteed access or inclusions. Check a specific itinerary's actual visits and local conditions before planning. <a href="/photo-credits" className={styles.guideLink}>Photography credits</a></p>
           </section>
-          <section className={styles.routes} id="routes"><p className={styles.kicker}>Actual routes in the catalogue</p><h2 className={styles.sectionTitle}>See how journeys connect.</h2>
+          {practical&&<section className={styles.practical} aria-labelledby="practical-heading"><p className={styles.kicker}>Before you travel</p><h2 id="practical-heading" className={styles.sectionTitle}>Plan with local knowledge.</h2>
+  <div className={styles.practicalGrid}>
+    <article><h3>When to go</h3><p>{practical.season}</p></article>
+    <article><h3>Getting there</h3><p>{practical.access}</p></article>
+    <article><h3>What to taste</h3><p>{practical.food}</p></article>
+    <article><h3>Travel guidelines</h3><p>{practical.advice}</p></article>
+  </div>
+  <a className={styles.mapLink} href={destinationMapUrl(practical.map)} target="_blank" rel="noopener noreferrer">View {practical.map.split(',')[0]} on Google Maps <span aria-label="opens in a new tab">↗</span></a>
+  {practical.nearby.length>0&&<div className={styles.nearby}><h3>Continue exploring nearby</h3><ul>{practical.nearby.map(place=><li key={place.slug}><a href={'/destinations/'+place.slug}>{place.name} →</a></li>)}</ul></div>}
+  <div className={styles.guideFaq}><h3>Planning FAQs</h3><details><summary>How many days should I allow?</summary><p>{durationText?('The published demo routes here span '+durationText+' '+(durationText==='1'?'day':'days')+'. Use the individual schedules to choose a pace.'):'Explore the detailed itineraries below when available.'} This is a route range, not a universal recommended stay.</p></details><details><summary>Are opening hours, transport or meals guaranteed?</summary><p>No. Check with local authorities and operators before travel. Food suggestions are regional examples; included meals and stops are specified in each demo itinerary.</p></details></div>
+  <details className={styles.sources}><summary>Official travel information sources</summary><ul>{practical.sources.map(ref=><li key={ref.url}><a href={ref.url} target="_blank" rel="noopener noreferrer">{ref.label} ↗</a></li>)}</ul><p>Reviewed January 2027. General guidance, not real-time transport, weather or availability.</p></details>
+</section>}
+<section className={styles.routes} id="routes"><p className={styles.kicker}>Actual routes in the catalogue</p><h2 className={styles.sectionTitle}>See how journeys connect.</h2>
             {!routes&&<div className={styles.error} role="status">Published routes could not be loaded. <a className={styles.guideLink} href={'/destinations/'+slug}>Retry guide</a> or browse packages below.</div>}
             {routes&&!routes.items.length&&<p className="text-muted my-4">No published itineraries match this destination currently.</p>}
             {routes?.items.map(tour=><article className={styles.route} key={tour.slug}>
-              <h3>{tour.title}</h3><p className={styles.routeMeta}>{tour.days} {tour.days===1?'day':'days'} · starts in {tour.pickup}</p>
+              <h3>{tour.title}</h3><p className={styles.routeMeta}><strong>From {money(tour.price)} / person</strong> · Demo estimate</p><p className={styles.routeMeta}>{tour.days} {tour.days===1?'day':'days'} · starts in {tour.pickup}</p>
               {tour.route_stops?.length?<ol className={styles.routeTrack} aria-label="Listed itinerary route">{tour.route_stops.map((stop,i)=><li key={i} className={styles.stop}><i aria-hidden="true"/>{stop}</li>)}</ol>:<p className="text-muted my-3">Detailed stops are listed in the tour itinerary.</p>}
               <a href={'/packages/'+tour.slug}>Read this itinerary and compare tiers →</a>
             </article>)}
@@ -47,7 +66,7 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
           </section>
         </div>
         <aside className={styles.aside}><p className={styles.kicker}>Plan this region</p><h2>Continue your discovery.</h2><p>{item.packages} {item.packages===1?'published demo itinerary':'published demo itineraries'} for this destination in the demo catalogue.</p>
-          <a className="ri-btn ri-btn-primary w-full" href={'/packages?destination='+slug}>Explore matching packages →</a>
+          <dl className={styles.priceBlock}><dt>Starting demo estimate</dt><dd>{money(item.minimum)} <small>/ person</small></dd>{durationText&&<><dt>Published route length</dt><dd>{durationText} {durationText==="1"?"day":"days"}</dd></>}</dl><a className="ri-btn ri-btn-primary w-full" href={'/packages?destination='+slug}>Explore matching packages →</a>
           <a className="ri-btn ri-btn-outline w-full" href={'/services?destination='+slug}>Browse local services</a>
           <a className="ri-btn ri-btn-outline w-full" href="/planner">Find by dates & budget</a>
           <p>Prefer a custom journey? Choose your route and service preferences separately.</p>

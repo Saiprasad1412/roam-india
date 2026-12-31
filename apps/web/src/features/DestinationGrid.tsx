@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Destination } from '../../../../contracts/catalog'
 import { DestinationCard, TravelPhoto } from '../components/TravelPhoto'
+import { money } from './tours'
 import { destinationGuides, experiences, knownRegion, regions, regionStories, type Experience } from './destinationGuide'
 import styles from '../app/destinations/destination-guide.module.css'
 
@@ -22,6 +23,11 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
       }).catch(()=>{if (!signal.aborted) setError(true)})
     return ()=>controller.abort()
   },[page,preview,retry])
+  useEffect(()=>{
+    if(preview||!data||!/^#region-[0-4]$/.test(location.hash))return
+    const frame=requestAnimationFrame(()=>document.getElementById(location.hash.slice(1))?.scrollIntoView({block:'start'}))
+    return()=>cancelAnimationFrame(frame)
+  },[data,preview])
   if (error) return <p role="alert">Destinations unavailable. <button className="underline"
     onClick={()=>{setError(false);refresh(n=>n+1)}}>Retry</button></p>
   if (!data) return <p role="status">Loading destinations…</p>
@@ -50,14 +56,14 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
       {chapters.map(({region,items},i)=><a key={region} href={'#region-'+regions.indexOf(region)}><small>Region {String(i+1).padStart(2,'0')}</small>{region}<span>{items.length} {items.length===1?'place':'places'} ↓</span></a>)}
     </nav>
     {!matching.length&&<div className={styles.empty}><p>No destinations match this experience on this page.</p><button type="button" onClick={()=>setExperience('')}>See all experiences</button></div>}
-    {chapters.map(({region,items})=><section className={styles.chapter} key={region} id={'region-'+regions.indexOf(region)}>
+    {chapters.map(({region,items})=><section className={styles.chapter} key={region} id={'region-'+regions.indexOf(region)} style={{scrollMarginTop:'92px'}}>
       <div className={styles.chapterIntro}><p className={styles.kicker}>{regionStories[region].subtitle}</p><h2>{region}</h2><p>{regionStories[region].description}</p></div>
       <div className={styles.chapterPlaces}>{items.map(item=>{
         const guide=destinationGuides[item.slug], photoRegion=knownRegion(item.region)
         return <article className={styles.guideCard} key={item.slug}>
           {guide&&photoRegion&&<a className={styles.visual} href={'/destinations/'+item.slug} aria-label={'Read the guide to '+item.place}><TravelPhoto region={photoRegion} destination={item.slug} imageKey={guide.image}/><span className={styles.imageCredit}>{guide.caption}</span></a>}
           <div className={styles.guideCardBody}><p className={styles.kicker}>{guide?.headline||item.region}</p><h3><a href={'/destinations/'+item.slug}>{item.place}</a></h3><p>{guide?.intro||'Explore this destination and the published routes in our catalogue.'}</p>
-          <div className={styles.tags}>{guide?.tags.map(tag=><span key={tag}>{tag}</span>)}</div>
+          <div className={styles.tags}>{guide?.tags.map(tag=><span key={tag}>{tag}</span>)}</div><p className={styles.catalogueStat}><strong>{item.packages}</strong> published {item.packages===1?"route":"routes"} · From <strong>{money(item.minimum)}</strong> / person <small>Illustrative demo rates</small></p>
           <a className={styles.guideLink} href={'/destinations/'+item.slug}>Explore the destination →</a></div>
         </article>
       })}</div>

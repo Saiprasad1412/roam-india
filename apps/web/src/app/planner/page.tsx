@@ -5,7 +5,7 @@ import { Header } from '@/components/Header'
 import { TravelPhoto } from '@/components/TravelPhoto'
 import styles from '../journey-tools.module.css'
 import { money } from '@/features/tours'
-import type { Destination } from '../../../../../contracts/catalog'
+import type { Destination, CatalogPage, TourTier } from '../../../../../contracts/catalog'
 import type { Plan } from '../../../../../contracts/planner'
 
 const field=styles.field
@@ -22,8 +22,18 @@ export default function Planner() {
   const [theme,setTheme]=useState('')
   const [destination,setDestination]=useState('')
   const [days,setDays]=useState(3)
+  const [tier,setTier]=useState<TourTier|''>('')
+  const [flexibleDays,setFlexibleDays]=useState<0|1>(0)
   const [travelers,setTravelers]=useState(2)
   const [budget,setBudget]=useState('20000')
+  const [basis,setBasis]=useState<'group'|'person'>('group')
+  const [pickup,setPickup]=useState('')
+  const [date,setDate]=useState('')
+  const [step,setStep]=useState(0)
+  const [departureCities,setDepartureCities]=useState<string[]>([])
+  const [share,setShare]=useState('')
+  const [shareNotice,setShareNotice]=useState('')
+  const stepRef=useRef<HTMLHeadingElement>(null)
   const [places,setPlaces]=useState<Destination[]>([])
   const [failed,setFailed]=useState(false)
   const [attempt,retry]=useState(0)
@@ -35,35 +45,66 @@ export default function Planner() {
     const controller=new AbortController()
     const {signal}=controller
     setFailed(false)
-    fetch('/api/destinations?limit=24',{signal,cache:'no-store',credentials:'omit'})
-      .then(async r=>{
-        if (!r.ok) throw Error()
-        const data=await r.json()
-        if (!signal.aborted) setPlaces(data.items)
-      }).catch(()=>{if (!signal.aborted) setFailed(true)})
+    Promise.all([
+      fetch('/api/destinations?limit=24',{signal,cache:'no-store',credentials:'omit'}),
+      fetch('/api/packages?limit=1&view=cards',{signal,cache:'no-store',credentials:'omit'})
+    ]).then(async([d,c])=>{
+      if(!d.ok||!c.ok)throw Error()
+      const data=await d.json(), cards:CatalogPage & {departureCities?:string[]}=await c.json()
+      if(signal.aborted)return
+      setPlaces(data.items)
+      const cities=Array.isArray(cards.departureCities)?cards.departureCities.filter(x=>typeof x==='string'):[]
+      setDepartureCities(cities)
+      const query=new URLSearchParams(location.search)
+      const selectedRegion=query.get('region')||'', selectedTheme=query.get('experience')||'', selectedDestination=query.get('destination')||'', selectedPickup=query.get('pickup')||''
+      const validatedRegion=['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'].includes(selectedRegion)?selectedRegion:''
+      const selectedExperience=themes.find(theme=>theme.value===selectedTheme)
+      if(['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'].includes(selectedRegion))setRegion(selectedRegion)
+      if(['coast','nature','heritage'].includes(selectedTheme))setTheme(selectedTheme)
+      if(data.items.some((item:Destination)=>item.slug===selectedDestination&&(!validatedRegion||item.region===validatedRegion)&&(!selectedExperience||!('places' in selectedExperience)||(selectedExperience.places as readonly string[]).includes(item.slug))))setDestination(selectedDestination)
+      if(cities.includes(selectedPickup))setPickup(selectedPickup)
+      const style=query.get('tier');if(style==='Essential'||style==='Comfort'||style==='Luxury')setTier(style)
+      if(query.get('flexibleDays')==='1')setFlexibleDays(1)
+      const length=Number(query.get('days')), party=Number(query.get('travelers')), total=Number(query.get('budget')), selectedDate=query.get('date')||''
+      if(Number.isInteger(length)&&length>=1&&length<=30)setDays(length)
+      if(Number.isInteger(party)&&party>=1&&party<=12)setTravelers(party)
+      if(Number.isInteger(total)&&total>0&&total<=999999999)setBudget(String(total))
+      if(/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&selectedDate>=indiaDate(1)&&selectedDate<=indiaDate(365))setDate(selectedDate)
+    }).catch(()=>{if(!signal.aborted)setFailed(true)})
     return ()=>controller.abort()
   },[attempt])
   useEffect(()=>{if (plan) heading.current?.focus()},[plan])
 
-  async function search(form:HTMLFormElement) {
-    if (busy) return
-    const query=new URLSearchParams()
-    new FormData(form).forEach((value,key)=>{if(['destination','date','days','travelers','budget'].includes(key))query.set(key,String(value))})
-    setBusy(true)
-    setError('')
-    setPlan(undefined)
+  const totalBudget=Number(budget)*(basis==='person'?travelers:1)
+  function stepValid(index:number){
+    if(index===1&&(!Number.isInteger(days)||days<1||days>30||!Number.isInteger(travelers)||travelers<1||travelers>12||date&&(date<indiaDate(1)||date>indiaDate(365)))){setError('Choose 1 to 30 days, 1 to 12 travellers and a valid future date if needed.');return false}
+    if(index===2&&(!Number.isSafeInteger(totalBudget)||totalBudget<1||totalBudget>999999999)){setError('Enter a valid whole-rupee budget for your group.');return false}
+    setError('');return true
+  }
+  function goStep(index:number){setStep(index);setError('');setTimeout(()=>stepRef.current?.focus(),0)}
+  async function search() {
+    if(busy||!stepValid(1)||!stepValid(2))return
+    const query=new URLSearchParams({destination,date,days:String(days),travelers:String(travelers),budget:String(totalBudget)})
+    if(region)query.set('region',region)
+    if(pickup)query.set('pickup',pickup)
+    if(theme)query.set('experience',theme)
+    if(tier)query.set('tier',tier)
+    if(flexibleDays)query.set('flexibleDays','1')
+    setBusy(true);setError('');setPlan(undefined);setShare('');setShareNotice('')
     try {
       const response=await fetch('/api/planner?'+query,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)})
-      if (!response.ok) {
-        setError(response.status===400?'Check your inputs and choose a future date within 365 days in India.':
-          response.status===429?'Too many searches. Please wait one minute.':'Planner unavailable. Try again.')
-        return
-      }
+      if(!response.ok){setError(response.status===400?'Check your preferences and future date.':response.status===429?'Too many searches. Please wait one minute.':'Trip finder unavailable. Try again.');return}
       setPlan(await response.json())
-    } catch {setError('Unable to load matches. Try again.')}
-    finally {setBusy(false)}
+      const url=new URL('/planner',location.origin);url.search=query.toString()
+      history.replaceState(null,'',url.pathname+url.search)
+      setShare(url.href)
+    }catch{setError('Unable to load matches. Try again.')}
+    finally{setBusy(false)}
   }
-
+  async function copyShare(){
+    try{await navigator.clipboard.writeText(share);setShareNotice('Trip finder link copied.')}
+    catch{setShareNotice('Select and copy the link below.')}
+  }
   const themed=themes.find(x=>x.value===theme)
   const filtered=places.filter(p=>(!region||p.region===region)&&(!themed||!('places' in themed)||(themed.places as readonly string[]).includes(p.slug)))
   const needsDestination=Boolean(region||theme)
@@ -75,48 +116,53 @@ export default function Planner() {
       <div className={styles.heroPhoto}><TravelPhoto region="Kerala" destination="munnar" hero/></div>
       <div className={styles.heroCopy}><p className={styles.kicker}>ROAM INDIA / TRIP FINDER</p><h1>Find the journey<br/> that fits you.</h1><p>Let your interests, time and budget lead you to a real itinerary from our South India collection.</p><span className={styles.heroCaption}>Munnar, Kerala · destination reference</span></div>
     </section>
-    <form className={styles.finderForm} onChange={()=>{setPlan(undefined);setError('')}} onSubmit={e=>{e.preventDefault();void search(e.currentTarget)}}>
+    <form className={styles.finderForm} noValidate onChange={()=>{setPlan(undefined);setError('');setShare('')}} onSubmit={e=>{e.preventDefault();if(step<2){if(stepValid(step))goStep(step+1)}else void search()}}>
       <div className={styles.finderMain}>
-        <section className={styles.step}><div className={styles.stepHeading}><span>01</span><div><h2>What kind of escape?</h2><p>Choose an inspiration to narrow destination ideas.</p></div></div>
+        <ol className={styles.finderSteps} aria-label="Trip finder steps">{['Destination','Dates & travellers','Budget'].map((item,i)=><li key={item}><button type="button" aria-current={step===i?'step':undefined} disabled={busy||i>step} onClick={()=>goStep(i)}><span>{i+1}</span>{item}</button></li>)}</ol>
+        {step===0&&<section className={styles.step}><div className={styles.stepHeading}><span>01</span><div><h2 ref={stepRef} tabIndex={-1}>What kind of escape?</h2><p>Choose interests and optional regional preferences. You can keep destination open.</p></div></div>
           <fieldset disabled={busy} className={styles.themeGrid}><legend className="sr-only">Travel inspiration</legend>
-          {themes.map(t=><label className={styles.themeOption} key={t.value}><input name="inspiration" type="radio" checked={theme===t.value} onChange={()=>chooseTheme(t.value)}/><span><strong>{t.name}</strong><small>{t.hint}</small></span></label>)}
+            {themes.map(t=><label className={styles.themeOption} key={t.value}><input name="inspiration" type="radio" checked={theme===t.value} onChange={()=>chooseTheme(t.value)}/><span><strong>{t.name}</strong><small>{t.hint}</small></span></label>)}
           </fieldset>
           <div className={styles.fieldGrid}>
             <label>Region<select className={field} value={region} onChange={e=>chooseRegion(e.target.value)} disabled={busy}><option value="">All South India</option>{['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'].map(r=><option key={r}>{r}</option>)}</select></label>
-            <label>Destination<select name="destination" className={field} value={destination} required={needsDestination} onChange={e=>setDestination(e.target.value)} disabled={busy || failed}><option value="">{needsDestination?'Choose a matching destination':'Any destination'}</option>{filtered.map(place=><option key={place.slug} value={place.slug}>{place.place}</option>)}</select></label>
+            <label>Destination<select name="destination" className={field} value={destination} onChange={e=>setDestination(e.target.value)} disabled={busy||failed}><option value="">Any matching destination</option>{filtered.map(place=><option key={place.slug} value={place.slug}>{place.place}</option>)}</select></label>
+            <label className={styles.fullWidth}>Starting city<select className={field} value={pickup} onChange={e=>setPickup(e.target.value)} disabled={busy||failed}><option value="">Any published starting city</option>{departureCities.map(city=><option key={city}>{city}</option>)}</select><small>These are published route starts, not new pickup requests.</small></label>
           </div>
-          {needsDestination&&!filtered.length&&!failed&&<p className={styles.muted}>No destination matches both selections. <button type="button" className={styles.textButton} onClick={()=>{chooseTheme('');chooseRegion('')}}>Clear inspiration and region</button></p>}
+          {needsDestination&&!filtered.length&&!failed&&<p className={styles.muted}>No destination matches these selections. <button type="button" className={styles.textButton} onClick={()=>{chooseTheme('');chooseRegion('')}}>Clear inspiration and region</button></p>}
           {failed&&<p role="alert">Destination options unavailable. <button type="button" className={styles.textButton} onClick={()=>retry(n=>n+1)}>Retry options</button></p>}
-        </section>
-        <section className={styles.step}><div className={styles.stepHeading}><span>02</span><div><h2>Set the pace</h2><p>Find tours with exactly this many days.</p></div></div>
+        </section>}
+        {step===1&&<section className={styles.step}><div className={styles.stepHeading}><span>02</span><div><h2 ref={stepRef} tabIndex={-1}>Set the pace</h2><p>Choose exact trip length or allow one day either side.</p></div></div>
           <div className={styles.fieldGrid}>
             <label>Trip length (days)<input className={field} name="days" type="number" min={1} max={30} value={days} onChange={e=>setDays(e.target.valueAsNumber||0)} required disabled={busy}/></label>
-            <label>Travellers<input name="travelers" className={field} type="number" min={1} max={12} value={travelers} onChange={e=>setTravelers(e.target.valueAsNumber||0)} required disabled={busy}/></label>
-            <label className={styles.fullWidth}>Departure date in India <small>(optional)</small><input type="date" name="date" className={field} onFocus={e=>{e.currentTarget.min=indiaDate(1);e.currentTarget.max=indiaDate(365)}} disabled={busy}/></label>
+            <label>Duration flexibility<select className={field} value={flexibleDays} onChange={e=>setFlexibleDays(e.target.value==='1'?1:0)} disabled={busy}><option value={0}>Exact length</option><option value={1}>One day either side</option></select></label><label>Travellers<input name="travelers" className={field} type="number" min={1} max={12} value={travelers} onChange={e=>setTravelers(e.target.valueAsNumber||0)} required disabled={busy}/></label>
+            <label>Travel style<select className={field} value={tier} disabled={busy} onChange={e=>setTier(e.target.value as TourTier|'')}><option value="">Lowest published package estimate</option><option value="Essential">Essential · shared transport, fixed schedule</option><option value="Comfort">Comfort · private vehicle, upgraded stays</option><option value="Luxury">Luxury · premium private, flexible pacing</option></select><small>Selected tier prices are matched; door transfers require separate quote.</small></label><label className={styles.fullWidth}>Departure date in India <small>(optional)</small><input type="date" name="date" className={field} value={date} onChange={e=>setDate(e.target.value)} min={indiaDate(1)} max={indiaDate(365)} disabled={busy}/></label>
           </div>
           <p className={styles.muted}>If you select a date, only fictional departures with enough demo seats match. No date means seats are not checked.</p>
-        </section>
-        <section className={styles.step}><div className={styles.stepHeading}><span>03</span><div><h2>Make the budget yours</h2><p>Set the total package budget for everyone travelling.</p></div></div>
-          <label>Total group budget (INR)<input className={field} name="budget" type="number" min={1} max={999999999} required value={budget} onChange={e=>setBudget(e.target.value)} disabled={busy}/></label>
-          <div className={styles.quickAmounts}>{[10000,20000,35000,50000].map(v=><button key={v} type="button" onClick={()=>{setBudget(String(v));setPlan(undefined);setError('')}} aria-pressed={budget===String(v)} disabled={busy}>{money(v)}</button>)}</div>
-        </section>
+        </section>}
+        {step===2&&<section className={styles.step}><div className={styles.stepHeading}><span>03</span><div><h2 ref={stepRef} tabIndex={-1}>Make the budget yours</h2><p>Choose your package budget per person or for the whole group.</p></div></div>
+          <div className={styles.filtersBudget}><button type="button" aria-pressed={basis==='group'} onClick={()=>{if(basis==='person')setBudget(String(totalBudget));setBasis('group');setPlan(undefined);setShare('')}}>Total group</button><button type="button" aria-pressed={basis==='person'} onClick={()=>{if(basis==='group'&&travelers>0)setBudget(String(Math.floor(totalBudget/travelers)));setBasis('person');setPlan(undefined);setShare('')}}>Per person</button></div>
+          <label>{basis==='group'?'Total group budget (INR)':'Per person budget (INR)'}<input className={field} name="budget" type="number" min={1} max={999999999} required value={budget} onChange={e=>setBudget(e.target.value)} disabled={busy}/></label>
+          <div className={styles.quickAmounts}>{(basis==='group'?[10000,20000,35000,50000]:[5000,10000,15000,25000]).map(v=><button key={v} type="button" onClick={()=>{setBudget(String(v));setPlan(undefined);setError('');setShare('')}} aria-pressed={budget===String(v)} disabled={busy}>{money(v)}</button>)}</div>
+        </section>}
+        <div className={styles.finderActions}>{step>0&&<button className="ri-btn ri-btn-outline" type="button" disabled={busy} onClick={()=>goStep(step-1)}>← Back</button>}<button className="ri-btn ri-btn-primary" type="submit" disabled={busy}>{step<2?'Continue →':busy?'Finding journeys…':'Find my journeys →'}</button></div>
       </div>
-      <aside className={styles.aside}><p className={styles.kicker}>YOUR TRIP BRIEF</p><h2>Ready to roam?</h2><dl><div><dt>Destination</dt><dd>{places.find(p=>p.slug===destination)?.place||'Any destination'}</dd></div><div><dt>Length</dt><dd>{days||'—'} {days===1?'day':'days'}</dd></div><div><dt>Group</dt><dd>{travelers||'—'} {travelers===1?'traveller':'travellers'}</dd></div><div><dt>Total budget</dt><dd>{Number(budget)>0?money(Number(budget)):'—'}</dd></div></dl><div className={styles.summaryPrice}><small>Budget per traveller</small><strong>{Number(budget)>0&&travelers>0?money(Math.floor(Number(budget)/travelers)):'—'}</strong></div><button className="ri-btn ri-btn-primary w-full" type="submit" disabled={busy||needsDestination&&!destination}>{busy?'Finding tours…':'Find my journeys →'}</button><p>Matches come from our demo catalogue, up to three, lowest total price first. Estimates cover the package only.</p><a href="/customize" className={styles.textButton}>Prefer your own route? Customize a trip</a></aside>
+      <aside className={styles.aside}><p className={styles.kicker}>YOUR TRIP BRIEF</p><h2>Ready to roam?</h2><dl><div><dt>Destination</dt><dd>{places.find(p=>p.slug===destination)?.place||'Any matching destination'}</dd></div><div><dt>Region</dt><dd>{region||'All South India'}</dd></div><div><dt>Starting city</dt><dd>{pickup||'Any published start'}</dd></div><div><dt>Length</dt><dd>{days||'—'} {days===1?'day':'days'}</dd></div><div><dt>Group</dt><dd>{travelers||'—'} {travelers===1?'traveller':'travellers'}</dd></div><div><dt>Total budget</dt><dd>{totalBudget>0?money(totalBudget):'—'}</dd></div></dl><div className={styles.summaryPrice}><small>Budget per traveller</small><strong>{totalBudget>0&&travelers>0?money(Math.floor(totalBudget/travelers)):'—'}</strong></div><button className="ri-btn ri-btn-primary w-full" type="submit" disabled={busy}>{step<2?'Continue →':busy?'Finding tours…':'Find my journeys →'}</button><p>Matches come from our demo catalogue, up to three, lowest total price first. Estimates cover the package only.</p><a href="/customize" className={styles.textButton}>Prefer your own route? Customize a trip</a></aside>
     </form>
     {busy&&<p className={styles.status} role="status">Searching the demo catalogue for eligible packages…</p>}
     {error&&<p className={styles.status} role="alert">{error}</p>}
     {plan&&<section className={styles.resultSection}>
-      <div className={styles.resultHeading}><div><p className={styles.kicker}>YOUR MATCHES</p><h2 ref={heading} tabIndex={-1}>{plan.matches.length?plan.matches.length+' journeys for your brief':'No matches this time'}</h2></div><span>{plan.preferences.days} days · {plan.preferences.travelers} travellers · up to {money(plan.preferences.budget)}</span></div>
+      <div className={styles.resultHeading}><div><p className={styles.kicker}>YOUR MATCHES</p><h2 ref={heading} tabIndex={-1}>{plan.matches.length?plan.matches.length+' journeys for your brief':'No matches this time'}</h2></div><span>{plan.preferences.days} days{plan.preferences.flexibleDays?' ±1':''} · {plan.preferences.travelers} travellers · up to {money(plan.preferences.budget)}</span></div>
       {!plan.matches.length&&<div className={styles.emptyState}><h3>A different route might fit better.</h3><p>Try adjusting your exact trip length or group budget, clear the selected destination, or leave the optional date blank.</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/packages">Browse all tours</a><a className="ri-btn ri-btn-outline" href="/customize">Create my own route</a></div></div>}
+            <div className={styles.resultTools}><button type="button" className="ri-btn ri-btn-outline" onClick={()=>{goStep(0);document.querySelector('form')?.scrollIntoView({block:'start',behavior:'smooth'})}}>Edit preferences</button>{share&&<><button className="ri-btn ri-btn-outline" onClick={copyShare}>Copy trip finder link</button><input aria-label="Share link for these public preferences" readOnly value={share} className={styles.shareField} onClick={e=>e.currentTarget.select()}/></>}<span role="status">{shareNotice}</span></div>
       <div className={styles.resultGrid}>{plan.matches.map(tour=>{
         const place=places.find(p=>p.slug===tour.destination)
-        const matchRegion=(['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'] as const).find(r=>r===place?.region)
+        const matchRegion=tour.region||(['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'] as const).find(r=>r===place?.region)
         return <article key={tour.slug} className={styles.tripCard}>
-          {matchRegion&&<div className={styles.cardPhoto}><TravelPhoto region={matchRegion} destination={tour.destination} imageKey={tour.slug==='canal-stay'?'kerala-hero':undefined}/><span>{tour.days} days</span></div>}
-          <div className={styles.cardBody}><p className={styles.kicker}>{place?.region||tour.place}</p><h3><a href={'/packages/'+tour.slug}>{tour.title}</a></h3><p className={styles.muted}>Start: {tour.pickup}</p><div className={styles.resultPrice}><small>Estimated package total · {plan.preferences.travelers} travellers</small><strong>{money(tour.total)}</strong><span>{money(tour.price)} per person · {money(plan.preferences.budget-tour.total)} under budget</span></div><p className={styles.muted}>{plan.preferences.date?'Demo seats matched on '+plan.preferences.date+' (not reserved).':'Dates and seats not checked.'}</p><details><summary>What's excluded</summary><p>{tour.exclusions}</p></details><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+tour.slug}>View tour & tiers →</a></div>
+          {matchRegion&&<div className={styles.cardPhoto}><TravelPhoto region={matchRegion} destination={tour.destination} imageKey={tour.slug==='canal-stay'?'kerala-hero':tour.image_key}/><span>{tour.days} days</span></div>}
+          <div className={styles.cardBody}><p className={styles.kicker}>{place?.region||tour.place}</p><h3><a href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tour.title}</a></h3><p className={styles.muted}>Start: {tour.pickup}</p>{tour.tier&&<p className={styles.muted}><strong>{tour.tier}</strong> · {tour.stay} · {tour.meals} · {tour.transport}</p>}{tour.route_stops?.length?<p className={styles.muted}>{tour.route_stops.join(' → ')}</p>:null}<div className={styles.matchReasons}><strong>Why this matches</strong><ul><li>{plan.preferences.flexibleDays?tour.days+' days within your flexible duration':'Exactly '+plan.preferences.days+' days'}</li>{tour.tier&&<li>Matches your {tour.tier} travel style</li>}<li>Within your total package budget</li>{plan.preferences.pickup&&<li>Starts in your selected city</li>}{plan.preferences.region&&<li>Matches your region</li>}{plan.preferences.experience&&<li>Destination matches your chosen theme</li>}{plan.preferences.date&&<li>Enough demo seats at search time</li>}</ul></div><div className={styles.resultPrice}><small>Estimated package total · {plan.preferences.travelers} travellers</small><strong>{money(tour.total)}</strong><span>{money(tour.price)} per person · {money(plan.preferences.budget-tour.total)} under budget</span></div><p className={styles.muted}>{plan.preferences.date?'Demo seats matched on '+plan.preferences.date+' (not reserved).':'Dates and seats not checked.'}</p><details><summary>What's excluded</summary><p>{tour.exclusions}</p></details><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>View tour & tiers →</a></div>
         </article>
       })}</div>
-      <p className={styles.muted}>Indicative package prices only. Taxes, travel to the pickup location and listed extras are excluded. There are no real reservations or payments.</p>
+      <p className={styles.muted}>Indicative package prices only. Taxes, travel to the pickup location and listed extras are excluded. Comfort/Luxury door transfers require a separate origin-based quote. There are no real reservations or payments.</p>
     </section>}
     <section className={styles.bottomBanner}><div><p className={styles.kicker}>WANT A DIFFERENT ROUTE?</p><h2>Make it your own journey.</h2><p>Choose your stops and the services you want, even if you're only planning an itinerary.</p></div><a className="ri-btn ri-btn-light" href="/customize">Customize a trip →</a></section>
   </main></>

@@ -11,3 +11,8 @@
 .ri-wishlist-toast.error{background:#8b3025}
 @media(max-width:640px){.ri-wishlist-heart{top:10px;right:10px;width:44px;height:44px}.ri-wishlist-toast{right:16px;bottom:16px}}
 @media(prefers-reduced-motion:reduce){.ri-wishlist-heart{transition:none!important;transform:none!important}}
+.ri-wishlist-undo{color:#fff;text-decoration:underline;text-underline-offset:4px;margin-left:10px;padding:3px 4px;font-weight:750}
+.ri-wishlist-toast{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ri-wishlist-heart.is-saved svg{animation:ri-heart-save .24s ease-out 1}
+@keyframes ri-heart-save{0%{transform:scale(.86)}65%{transform:scale(1.17)}100%{transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.ri-wishlist-heart.is-saved svg{animation:none!important}}

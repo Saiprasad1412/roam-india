@@ -1,5 +1,5 @@
-import { AccountForm } from '@/features/AccountForm'
+import { CustomerDashboard } from '@/features/CustomerDashboard'
 
 export default function Page() {
-  return <AccountForm mode="account"/>
+  return <CustomerDashboard/>
 }

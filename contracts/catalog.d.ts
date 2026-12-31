@@ -26,6 +26,7 @@ export interface Tour {
   itinerary?:{day:number; title:string; activities:string[]; overnight:string;sights?:SightCard[]}[]
   price_basis?:string
   image_key?:string|null
+  next_departure?:{id:string;date:string;remaining:number}|null
   tiers?:Partial<Record<TourTier,TierOffer>>
 }
 export interface CatalogPage { items:Tour[], total:number, page:number, limit:number }
