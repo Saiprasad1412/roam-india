@@ -1,4 +1,5 @@
 'use client'
+import {preferredScrollBehavior} from '@/lib/motionPreference'
 
 import { useEffect, useRef, useState } from 'react'
 import { Header } from '@/components/Header'
@@ -154,7 +155,7 @@ export default function Planner() {
     {plan&&<section className={styles.resultSection}>
       <div className={styles.resultHeading}><div><p className={styles.kicker}>YOUR MATCHES</p><h2 ref={heading} tabIndex={-1}>{plan.matches.length?plan.matches.length+' journeys for your brief':'No matches this time'}</h2></div><span>{plan.preferences.days} days{plan.preferences.flexibleDays?' ±1':''} · {plan.preferences.travelers} travellers · up to {money(plan.preferences.budget)}</span></div>
       {!plan.matches.length&&<div className={styles.emptyState}><h3>A different route might fit better.</h3><p>Try adjusting your exact trip length or group budget, clear the selected destination, or leave the optional date blank.</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/packages">Browse all tours</a><a className="ri-btn ri-btn-outline" href="/customize">Create my own route</a></div></div>}
-            <div className={styles.resultTools}><button type="button" className="ri-btn ri-btn-outline" onClick={()=>{goStep(0);document.querySelector('form')?.scrollIntoView({block:'start',behavior:'smooth'})}}>Edit preferences</button>{share&&<><button className="ri-btn ri-btn-outline" onClick={copyShare}>Copy trip finder link</button><input aria-label="Share link for these public preferences" readOnly value={share} className={styles.shareField} onClick={e=>e.currentTarget.select()}/></>}<span role="status">{shareNotice}</span></div>
+            <div className={styles.resultTools}><button type="button" className="ri-btn ri-btn-outline" onClick={()=>{goStep(0);document.querySelector('form')?.scrollIntoView({block:'start',behavior:preferredScrollBehavior()})}}>Edit preferences</button>{share&&<><button className="ri-btn ri-btn-outline" onClick={copyShare}>Copy trip finder link</button><input aria-label="Share link for these public preferences" readOnly value={share} className={styles.shareField} onClick={e=>e.currentTarget.select()}/></>}<span role="status">{shareNotice}</span></div>
       <div className={styles.resultGrid}>{plan.matches.map(tour=>{
         const place=places.find(p=>p.slug===tour.destination)
         const matchRegion=tour.region||(['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'] as const).find(r=>r===place?.region)

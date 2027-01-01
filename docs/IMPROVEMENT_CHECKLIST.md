@@ -118,7 +118,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 082 [Deferred] Add optional manually controlled destination slides. — Distinct product enhancement or full verification still required; not silently represented as implemented [Optional: current single image hero avoids unnecessary carousel.]
 - 083 [Deferred] Provide carousel navigation controls if implemented. — Distinct product enhancement or full verification still required; not silently represented as implemented [Optional: current single image hero avoids unnecessary carousel.]
 - 084 [Implemented] Optimize images for mobile and desktop separately. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 085 [Deferred] Add image loading placeholders. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 085 [Implemented] Add image loading placeholders. - Dark gradient placeholder behind real local images, existing error fallback preserved; full slow-network visual certification remains.
 - 086 [Implemented] Make the primary search action more prominent. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 
 ### Recommended copy
@@ -198,7 +198,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 ## 9. Tour Package Listing Page — P1
 
 ### 9.1 Package Card Redesign
-- 143 [Deferred] Destination image gallery. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 143 [Verified] Destination image gallery. - Seven multi-image galleries of actual licensed destination/route-area assets; keyboard navigation and Escape focus restoration verified on Gokarna, three single-photo destinations remain truthful.
 - 144 [Implemented] Package title. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 145 [Implemented] Duration and nights. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 146 [Implemented] Starting and ending city. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
@@ -251,7 +251,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 183 [Verified] Mobile filter bottom sheet. - P1 second candidate: browser history/clear/privacy, native filter dialog keyboard/focus, or flexible duration SQL and unit checks as applicable.
 - 184 [Verified] Grid and list view. - Actual grid/list aria-pressed toggle, one rendering of matching card, desktop split and mobile 390px no overflow.
 - 185 [Verified] Preserve filters after opening package details. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
-- 186 [Deferred] Preserve scroll position when returning. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 186 [Verified] Preserve scroll position when returning. - Browser detail/back preserved filtered list layout and same visible Araku card; per-history restoration settles after results, exact pixel position may change due to focus/viewport.
 - 187 [Implemented] Sort by price, duration, popularity and departure date. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 188 [Implemented] Hide unavailable or irrelevant filters. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 
@@ -569,7 +569,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 433 [Verified] Search clear buttons. - P1 second candidate: browser history/clear/privacy, native filter dialog keyboard/focus, or flexible duration SQL and unit checks as applicable.
 - 434 [Implemented] Form validation feedback. — Honest preview pricing, shared footer, matching labels and guest Undo/validation.
 - 435 [Implemented] Back-to-top functionality. — Shared footer back-to-top control present; scroll effect not separately measured.
-- 436 [Deferred] Scroll position restoration. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 436 [Verified] Scroll position restoration. - Same tested detail/back history behavior as 186, no localStorage/query storage; pure tests cover state and clamping.
 - 437 [Implemented] Prevention of duplicate submissions. — Existing backend auth/session validation and new UX; integration/browser login not separately replayed on candidate origin
 - 438 [Implemented] Reduced-motion support. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 
@@ -603,7 +603,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 459 [Implemented] Keyboard-accessible controls. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 460 [Implemented] Screen-reader-friendly labels. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 461 [Implemented] Meaningful image alternative text. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 462 [Deferred] Accessible colour contrast. — Responsive sample passed after fix, complete pixel/contrast WCAG certification remains. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 462 [Implemented] Accessible colour contrast. - 1,063 solid-background text elements sampled across nine routes passed applicable AA contrast thresholds; 39 image/translucent cases skipped, not universal WCAG certification.
 - 463 [Implemented] Visible focus indicators. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 464 [Implemented] Proper heading hierarchy. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 465 [Implemented] Accessible form validation. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
@@ -790,3 +790,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - Additive local migrations 035/036 applied and replayed; runtime uses one scoped function EXECUTE, no direct waitlist table read/write. Owner-only bounded history keeps active records visible. Duplicate same quantity idempotent; insufficient desired seats only, no concurrent group hold with a waitlist request, removable interest. Actual public stock never changes from waitlist actions.
 - Restricted-role rollback test verified join rejection when enough seats, wrong owner/token, duplicate and changed quantity, Waiting → Seats available after synthetic hold release, no auto reservation, manually held status, Removed, closed/date changed, and active records preserved despite 105 removed history rows. All disposable rollback records removed automatically.
 - Actual browser guest list contextual need-more-seats link and sign-in, existing fictional Coastal Karnataka batch had 11/12 available; synthetic account requested 12, saw Waiting, refreshed and viewed owner list, removed, never held/reserved. Mobile 390px no horizontal overflow, no console errors. Exact disposable owner signed out and cleaned; original data 333 users/56 bookings/3 group reservations/117 notices, 0 waitlists and stock still 11. API 61 pass/17 opt-in skipped, web 68 pass, separate rollback fixture pass; final production build 49 generated pages, 114/114 routes, 72/72 assets, warm local median13ms/P90 16ms sample.
+
+## 2027-01-01: Accessible galleries, motion and history
+- Seven real destination galleries reuse licensed local images and explicitly caption nearby route areas. Actual Gokarna gallery opened 3 photos, ArrowRight moved to Murudeshwar with contextual caption, Escape returned focus to View 3 photos. Actual filtered list navigation returned to the same visible Araku card and list layout, no console errors. Exact pixel offset varied as browser click/focus adjusted the card; further mobile/popstate QA was interrupted when the test tab detached. Reduced motion preference applied globally and in explicit smooth scroll; gradient placeholder adds no network requests.
+- Browser contrast probe sampled 1,063 measurable solid-background labels/text nodes across 9 public routes with zero below applicable AA threshold; image/translucent 39 excluded. 74 web tests passed, prior 61 API tests remain unchanged; production build 49 generated pages, 114/114 routes and 72/72 assets. Warm local median 13ms/P90 16ms; no universal claim. No DB mutation.

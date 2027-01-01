@@ -5,6 +5,7 @@ import {previewMetadata} from '@/lib/previewMetadata'
 import { Header } from '@/components/Header'
 import {CompactState} from '@/components/CompactState'
 import { TravelPhoto } from '@/components/TravelPhoto'
+import { DestinationGallery } from '@/features/DestinationGallery'
 import { destinationGuides, destinationPractical, destinationMapUrl, knownRegion, regionStories } from '@/features/destinationGuide'
 import { money } from '@/features/tours'
 import type { CatalogPage, Destination } from '../../../../../../contracts/catalog'
@@ -31,7 +32,7 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
     {item ? <>
       <section className={styles.detailHero}>
         <div className={styles.detailHeroText}><p className={styles.kicker}>{item.region} · DESTINATION GUIDE</p><h1>{item.place}</h1><h2 className={styles.sectionTitle}>{guides?.headline||'Discover this part of South India'}</h2><p className="mt-4">{guides?.intro||'Get to know the destination through the published tour routes in our demo catalogue.'}</p><div className={styles.tags}>{guides?.tags.map(tag=><span key={tag}>{tag}</span>)}</div></div>
-        {guides&&region&&<div className={styles.visual}><TravelPhoto region={region} destination={slug} imageKey={guides.image} hero sizes="(max-width:760px) 90vw, 49vw"/><span className={styles.imageCredit}>{guides.caption}</span></div>}
+        {guides&&region&&<DestinationGallery slug={slug} region={region} place={item.place}/>}
       </section>
       <div className={styles.detailGrid}>
         <div>

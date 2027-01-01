@@ -21,10 +21,11 @@ export function TravelPhoto({ region, destination, imageKey, hero = false, sizes
   const [failed, setFailed] = useState(false)
   const [fallback,crop] = hero && region === 'Kerala' ? ['kerala-hero','object-center'] : scenes[region]
   const file=imageKey || (destination ? destinationImages[destination] : fallback)
-  if (failed||!file) return <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-[#064e45] via-[#397f70] to-[#b4d4c0]"/>
-  return <img {...travelImageSources(file)} sizes={sizes||(hero?"100vw":"(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw")} decoding={hero?"sync":"async"} alt="" loading={hero ? 'eager' : 'lazy'}
+  const placeholder=<div aria-hidden="true" className="absolute inset-0 bg-gradient-to-br from-[#064e45] via-[#397f70] to-[#b4d4c0]"/>
+  if (failed||!file)return placeholder
+  return <>{placeholder}<img {...travelImageSources(file)} sizes={sizes||(hero?"100vw":"(max-width: 640px) 92vw, (max-width: 1024px) 46vw, 33vw")} decoding={hero?"sync":"async"} alt="" loading={hero ? 'eager' : 'lazy'}
     fetchPriority={hero ? 'high' : 'auto'} onError={() => setFailed(true)}
-    className={`absolute inset-0 size-full object-cover ${crop}`}/>
+    className={`absolute inset-0 size-full object-cover ${crop}`}/></>
 }
 
 

@@ -11,6 +11,7 @@ import {filters,money,type CatalogPage,type Tour} from './tours'
 import {packageDefaults,parsePackageSearch,packageSearchQuery,packageSearchPath,normalizeSearch,validBudget,budgetSliderValue,sliderBudget,MAX_QUICK_BUDGET,packageDateBounds,PACKAGE_THEMES,PACKAGE_ACTIVITIES,type PackageActivity,type PackageTheme,type PackageCriteria,type SearchState} from './packageSearch'
 import styles from './PackageSearch.module.css'
 import {departureDate} from './departureSchedule'
+import {captureResultsScroll,readResultsScroll,mergeResultsScroll,restoreResultsY,isResultHistoryReturn,type ResultsLayout,type ResultsScroll} from './packageScroll'
 
 type CardsPage=CatalogPage&{departureCities?:string[];budgetAlternatives?:Tour[]}
 const control='mt-2 block w-full min-w-0 rounded-xl border border-ink/20 bg-canvas px-3 py-3 text-base font-normal'
@@ -22,7 +23,9 @@ function filterLabel(key:keyof PackageCriteria,value:string){
 export function PackageBrowser({initial}:{initial:SearchState}){
  const [search,setSearch]=useState(initial)
  const [filtersOpen,setFiltersOpen]=useState(false)
- const [layout,setLayout]=useState<'grid'|'list'>('grid')
+ const [layout,setLayout]=useState<ResultsLayout>('grid')
+ const layoutRef=useRef<ResultsLayout>('grid'),resultsLoaded=useRef(false),pendingScroll=useRef<{path:string;marker:ResultsScroll}|null>(null),scrollTimer=useRef<ReturnType<typeof setTimeout>|null>(null)
+ const [restoreVersion,setRestoreVersion]=useState(0)
  const [guestHistory,setGuestHistory]=useState(false),[recent,setRecent]=useState<string[]>([]),[historyNotice,setHistoryNotice]=useState('')
  const suppressed=useRef('')
  const searchRef=useRef(initial),field=useRef<HTMLInputElement>(null),count=useRef<HTMLHeadingElement>(null),debounce=useRef<ReturnType<typeof setTimeout>|null>(null)
@@ -75,6 +78,66 @@ export function PackageBrowser({initial}:{initial:SearchState}){
    if(suppressed.current===current)return
    setRecent(recordRecentSearch(search,result.departureCities))
  },[guestHistory,result,search])
+ // Only current session-history entries carry this public scroll marker; never
+ // persist query text or any coordinate in application storage.
+ function resultDocumentTop(){
+   const node=document.getElementById('package-results')
+   return node?node.getBoundingClientRect().top+window.scrollY:null
+ }
+ function clearScrollTimer(){if(scrollTimer.current!==null){clearTimeout(scrollTimer.current);scrollTimer.current=null}}
+ function saveScroll(){
+   if(!resultsLoaded.current||pendingScroll.current||location.pathname!=='/packages')return
+   const marker=captureResultsScroll(window.scrollY,resultDocumentTop(),layoutRef.current)
+   if(!marker)return
+   const before=readResultsScroll(history.state)
+   if(before&&before.layout===marker.layout&&before.mode===marker.mode&&before.offset===marker.offset)return
+   try{history.replaceState(mergeResultsScroll(history.state,marker),'')}catch{/* native browser history may be unavailable */}
+ }
+ function queueScrollRestore(state:unknown,path:string){
+   const marker=readResultsScroll(state)
+   pendingScroll.current=marker?{path,marker}:null
+   if(marker){layoutRef.current=marker.layout;setLayout(marker.layout)}
+   setRestoreVersion(v=>v+1)
+ }
+ function cancelScrollRestore(){if(pendingScroll.current){pendingScroll.current=null;setRestoreVersion(v=>v+1)}}
+ function chooseLayout(next:ResultsLayout){cancelScrollRestore();layoutRef.current=next;setLayout(next)}
+ useEffect(()=>{
+   resultsLoaded.current=Boolean(result&&!error)
+   const wanted=pendingScroll.current
+   if(!wanted||!resultsLoaded.current||wanted.path!==packageSearchPath(search)||wanted.marker.layout!==layout)return
+   // Let the resolved result collection and its selected grid/list layout paint.
+   let inner=0
+   const frame=requestAnimationFrame(()=>{inner=requestAnimationFrame(()=>{
+     if(pendingScroll.current!==wanted||wanted.path!==packageSearchPath(searchRef.current))return
+     const maxY=Math.max(0,document.documentElement.scrollHeight-window.innerHeight)
+     const y=restoreResultsY(wanted.marker,resultDocumentTop(),maxY)
+     pendingScroll.current=null
+     if(y!==null)window.scrollTo({top:y,behavior:'instant'})
+   })})
+   return()=>{cancelAnimationFrame(frame);if(inner)cancelAnimationFrame(inner)}
+ },[result,error,search,layout,restoreVersion])
+ useEffect(()=>{
+   const navigation=performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming|undefined
+   if(isResultHistoryReturn(navigation?.type))queueScrollRestore(history.state,packageSearchPath(searchRef.current))
+   const onScroll=()=>{
+     if(scrollTimer.current!==null||pendingScroll.current||!resultsLoaded.current)return
+     scrollTimer.current=setTimeout(()=>{scrollTimer.current=null;saveScroll()},500)
+   }
+   const onPageHide=()=>{clearScrollTimer();saveScroll()}
+   const onPageShow=(event:PageTransitionEvent)=>{if(event.persisted)queueScrollRestore(history.state,packageSearchPath(searchRef.current))}
+   const onClick=(event:MouseEvent)=>{
+     if(event.button!==0||event.ctrlKey||event.metaKey||event.altKey||event.shiftKey)return
+     const link=event.target instanceof Element?event.target.closest('a[href]'):null
+     if(!(link instanceof HTMLAnchorElement)||link.target&&link.target!=='_self')return
+     const url=new URL(link.href,location.origin)
+     if(url.origin===location.origin&&/^\/packages\/[a-z0-9-]+$/.test(url.pathname)){clearScrollTimer();saveScroll()}
+   }
+   const onKey=(event:KeyboardEvent)=>{if(['ArrowDown','ArrowUp','PageUp','PageDown','Home','End',' ','Tab','Enter'].includes(event.key))cancelScrollRestore()}
+   window.addEventListener('scroll',onScroll,{passive:true});window.addEventListener('pagehide',onPageHide);window.addEventListener('pageshow',onPageShow)
+   window.addEventListener('wheel',cancelScrollRestore,{passive:true});window.addEventListener('touchstart',cancelScrollRestore,{passive:true});window.addEventListener('pointerdown',cancelScrollRestore,{passive:true});window.addEventListener('keydown',onKey)
+   document.addEventListener('click',onClick,true)
+   return()=>{clearScrollTimer();window.removeEventListener('scroll',onScroll);window.removeEventListener('pagehide',onPageHide);window.removeEventListener('pageshow',onPageShow);window.removeEventListener('wheel',cancelScrollRestore);window.removeEventListener('touchstart',cancelScrollRestore);window.removeEventListener('pointerdown',cancelScrollRestore);window.removeEventListener('keydown',onKey);document.removeEventListener('click',onClick,true)}
+ },[])
  function clearHistory(){
    suppressed.current=packageSearchPath({criteria:searchRef.current.criteria,page:1})
    if(clearRecentSearches()){setRecent([]);setHistoryNotice('Recent searches cleared from this browser.')}
@@ -96,11 +159,18 @@ export function PackageBrowser({initial}:{initial:SearchState}){
    if(syncDraft){setDraftQ(canonical.criteria.q);setDraftBudget(canonical.criteria.budget)}
    if(previousPath===nextPath)return
     suppressed.current='';setHistoryNotice('')
-   searchRef.current=canonical;setSearch(canonical);setResult(undefined);setError('')
+   if(writeHistory){clearScrollTimer();saveScroll();cancelScrollRestore()}
+   resultsLoaded.current=false;searchRef.current=canonical;setSearch(canonical);setResult(undefined);setError('')
    if(writeHistory){window.history.pushState(null,'',nextPath);window.dispatchEvent(new Event('roam:package-search-change'))}
  }
  useEffect(()=>{
-   function restore(){cancelPending();transition(parsePackageSearch(new URLSearchParams(location.search)),false,true)}
+   function restore(event:PopStateEvent){
+     if(location.pathname!=='/packages')return
+     cancelPending();clearScrollTimer()
+     const next=parsePackageSearch(new URLSearchParams(location.search))
+     queueScrollRestore(event.state,packageSearchPath(next))
+     transition(next,false,true)
+   }
    window.addEventListener('popstate',restore)
    return()=>{window.removeEventListener('popstate',restore);cancelPending()}
  },[])
@@ -121,7 +191,7 @@ export function PackageBrowser({initial}:{initial:SearchState}){
  }
  function clear(){cancelPending();transition({criteria:packageDefaults,page:1});setDraftQ('');setDraftBudget('');field.current?.focus()}
  function movePage(nextPage:number){cancelPending();transition({criteria:searchRef.current.criteria,page:nextPage});count.current?.focus()}
- function reload(){setResult(undefined);setError('');setRetry(n=>n+1)}
+ function reload(){resultsLoaded.current=false;setResult(undefined);setError('');setRetry(n=>n+1)}
  const dateBounds=packageDateBounds()
  const selectedCity=criteria.pickup&&cities.find(city=>city.toLowerCase()===criteria.pickup.toLowerCase())
  const cityValue=selectedCity||criteria.pickup
@@ -151,7 +221,7 @@ export function PackageBrowser({initial}:{initial:SearchState}){
      })}</div>
    </section>}
    {active.length>0&&<div className={styles.applied} aria-label="Applied filters"><span>Filters applied</span>{active.map(([key,value])=><button key={key} type="button" className={styles.chip} aria-label={'Remove '+filterLabel(key,value)} onClick={()=>changeFilter(key,'')}>{filterLabel(key,value)} <span aria-hidden="true">×</span></button>)}<button type="button" className={styles.clear} onClick={clear}>Clear all</button></div>}
-   <div className={styles.resultsHeader}><h2 ref={count} tabIndex={-1} role="status" className="font-semibold text-lg">{error||(!result?'Loading packages…':result.total+' '+(result.total===1?'package':'packages'))}</h2><div className={styles.resultsTools}><span>{result&&matches.length>0?'Showing '+((page-1)*result.limit+1)+'–'+Math.min(page*result.limit,result.total):'All prices are estimates'}</span><div className={styles.viewToggle} role="group" aria-label="Package display"><button type="button" aria-pressed={layout==='grid'} aria-controls={matches.length?"package-results":undefined} onClick={()=>setLayout('grid')}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Grid</button><button type="button" aria-pressed={layout==='list'} aria-controls={matches.length?"package-results":undefined} onClick={()=>setLayout('list')}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14"/></svg>List</button></div></div></div>
+   <div className={styles.resultsHeader}><h2 ref={count} tabIndex={-1} role="status" className="font-semibold text-lg">{error||(!result?'Loading packages…':result.total+' '+(result.total===1?'package':'packages'))}</h2><div className={styles.resultsTools}><span>{result&&matches.length>0?'Showing '+((page-1)*result.limit+1)+'–'+Math.min(page*result.limit,result.total):'All prices are estimates'}</span><div className={styles.viewToggle} role="group" aria-label="Package display"><button type="button" aria-pressed={layout==='grid'} aria-controls={matches.length?"package-results":undefined} onClick={()=>chooseLayout('grid')}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="11" y="3" width="6" height="6" rx="1"/><rect x="3" y="11" width="6" height="6" rx="1"/><rect x="11" y="11" width="6" height="6" rx="1"/></svg>Grid</button><button type="button" aria-pressed={layout==='list'} aria-controls={matches.length?"package-results":undefined} onClick={()=>chooseLayout('list')}><svg aria-hidden="true" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14"/></svg>List</button></div></div></div>
    {error&&<div className="ri-empty"><p role="alert">{error} Please try again.</p><button type="button" className="ri-btn ri-btn-outline" onClick={reload}>Retry</button></div>}
    {!result&&!error&&<div className="ri-loading" aria-hidden="true">Finding packages.</div>}
    {result&&(matches.length?<div id="package-results" className={layout==="grid"?styles.resultsGrid:styles.resultsList}>{matches.map(tour=><PackageCard key={tour.id} tour={tour} dateFiltered={Boolean(criteria.date)}/>)}</div>:result.total>0?<div className="ri-empty"><h2 className="text-2xl font-semibold">This results page is empty</h2><p className="mt-2 text-muted">Matching packages exist on another page.</p><button type="button" className="ri-btn ri-btn-primary mt-4" onClick={()=>movePage(1)}>Back to first page</button></div>:<section className={styles.empty} aria-labelledby="empty-title">
