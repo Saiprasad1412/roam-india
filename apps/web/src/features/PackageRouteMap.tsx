@@ -33,7 +33,7 @@ export function PackageRouteMap({tour}:{tour:Tour}){
  const segmentSelected=(fromIndex:number,toIndex:number)=>fromIndex===index||(index===stops.length-1&&toIndex===index)
  const labelGroups=groups.slice().sort((a,b)=>Number(b.some(m=>m.id===active?.id))-Number(a.some(m=>m.id===active?.id)))
  const labelIds=new Set<string>();const boxes:{left:number;right:number;top:number;bottom:number}[]=[]
- for(const group of labelGroups){const m=group.find(x=>x.id===active?.id)??group.find(x=>x.kind==='stop');if(!m?.point)continue;const [x,y]=projectMap(m.point.lon,m.point.lat,frame);if(x<15||x>MAP_WIDTH-15||y<25||y>MAP_HEIGHT-15)continue;const width=m.name.length*8+12;const right=x>MAP_WIDTH*.68;const box={left:right?x-23-width:x+18,right:right?x-18:x+23+width,top:y-39,bottom:y-11};if(box.left<0||box.right>MAP_WIDTH||boxes.some(b=>b.left<box.right&&b.right>box.left&&b.top<box.bottom&&b.bottom>box.top))continue;boxes.push(box);labelIds.add(group[0].id)}
+ for(const group of labelGroups){const m=group.find(x=>x.id===active?.id)??group.find(x=>x.kind==='stop');if(!m?.point)continue;const [x,y]=projectMap(m.point.lon,m.point.lat,frame);if(x<15||x>MAP_WIDTH-15||y<25||y>MAP_HEIGHT-15)continue;const width=m.name.length*10+12;const right=x>MAP_WIDTH*.68;const box={left:right?x-23-width:x+18,right:right?x-18:x+23+width,top:y-39,bottom:y-11};if(box.left<0||box.right>MAP_WIDTH||boxes.some(b=>b.left<box.right&&b.right>box.left&&b.top<box.bottom&&b.bottom>box.top))continue;boxes.push(box);labelIds.add(group[0].id)}
  function choose(item:MapItem,recenter=true){
   halt();setSelectedId(item.id);setHover(undefined)
   if(recenter&&item.point){

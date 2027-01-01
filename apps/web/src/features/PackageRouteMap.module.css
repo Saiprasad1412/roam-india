@@ -87,3 +87,6 @@
 .days li small{letter-spacing:0;white-space:nowrap;text-transform:none}
 .leg{padding:8px 0;margin:8px 0;border-top:1px solid #d0e0d5;border-bottom:1px solid #d0e0d5}
 .leg small,.leg span{display:block}.leg span{font-weight:750;color:#124b41}
+
+/* Keep route labels legible on small screens; the ordered stop list remains the larger touch target. */
+@media(max-width:480px){.marker text.markerLabel{font-size:21px;stroke-width:5px}.marker>text:not(.markerLabel){font-size:17px}.marker circle{r:19px}.scaleBar text,.compass text{font-size:17px}}
