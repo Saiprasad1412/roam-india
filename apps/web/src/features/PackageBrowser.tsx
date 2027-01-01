@@ -5,11 +5,9 @@ import {discoveryText} from '@/features/discoveryLocale'
 import {useEffect,useRef,useState} from 'react'
 import {Header} from '@/components/Header'
 import {FilterSheet} from '@/components/FilterSheet'
-import {readCustomerSession} from '@/lib/customerSessionRead'
 import {deadlineRead} from '@/lib/deadlineRead'
 import {RecentlyViewedTrips} from './RecentlyViewedTrips'
 import {searchSuggestions} from './searchSuggestions'
-import {readRecentSearches,recordRecentSearch,clearRecentSearches,RECENT_SEARCH_KEY} from './recentTravel'
 import {PackageCard} from '@/components/PackageCard'
 import {filters,money,type CatalogPage,type Tour} from './tours'
 import {packageDefaults,parsePackageSearch,packageSearchQuery,packageSearchPath,normalizeSearch,validBudget,budgetSliderValue,sliderBudget,MAX_QUICK_BUDGET,packageDateBounds,parseDestinationChoices,mergeDestinationChoices,changeDiscoveryLocation,type DestinationChoice,PACKAGE_THEMES,PACKAGE_ACTIVITIES,type PackageActivity,type PackageTheme,type PackageCriteria,type SearchState} from './packageSearch'
@@ -32,8 +30,6 @@ export function PackageBrowser({initial}:{initial:SearchState}){
  const [layout,setLayout]=useState<ResultsLayout>('grid')
  const layoutRef=useRef<ResultsLayout>('grid'),resultsLoaded=useRef(false),pendingScroll=useRef<{path:string;marker:ResultsScroll}|null>(null),scrollTimer=useRef<ReturnType<typeof setTimeout>|null>(null)
  const [restoreVersion,setRestoreVersion]=useState(0)
- const [guestHistory,setGuestHistory]=useState(false),[recent,setRecent]=useState<string[]>([]),[historyNotice,setHistoryNotice]=useState('')
- const suppressed=useRef('')
  const searchRef=useRef(initial),field=useRef<HTMLInputElement>(null),count=useRef<HTMLHeadingElement>(null),debounce=useRef<ReturnType<typeof setTimeout>|null>(null)
  const {criteria,page}=search
  const [draftQ,setDraftQ]=useState(initial.criteria.q),[draftBudget,setDraftBudget]=useState(initial.criteria.budget)
@@ -78,29 +74,6 @@ export function PackageBrowser({initial}:{initial:SearchState}){
      .finally(()=>{if(!controller.signal.aborted)setDestinationLoading(false)})
    return()=>controller.abort()
  },[destinationPage,destinationRetry])
- useEffect(()=>{
-   let mounted=true
-   async function check(){
-     try{
-       const session=await readCustomerSession()
-       if(!mounted)return
-       const guest=session.status===401
-       setGuestHistory(guest)
-       setRecent(guest?readRecentSearches():[])
-     }catch{if(mounted){setGuestHistory(false);setRecent([])}}
-   }
-   const restore=(event:PageTransitionEvent)=>{if(event.persisted)void check()}
-   const storage=(event:StorageEvent)=>{if(event.key===RECENT_SEARCH_KEY||event.key===null)void check()}
-   void check()
-   window.addEventListener('pageshow',restore);window.addEventListener('storage',storage)
-   return()=>{mounted=false;window.removeEventListener('pageshow',restore);window.removeEventListener('storage',storage)}
- },[])
- useEffect(()=>{
-   if(!guestHistory||!result)return
-   const current=packageSearchPath({criteria:search.criteria,page:1})
-   if(suppressed.current===current)return
-   setRecent(recordRecentSearch(search,result.departureCities))
- },[guestHistory,result,search])
  // Only current session-history entries carry this public scroll marker; never
  // persist query text or any coordinate in application storage.
  function resultDocumentTop(){
@@ -161,15 +134,6 @@ export function PackageBrowser({initial}:{initial:SearchState}){
    document.addEventListener('click',onClick,true)
    return()=>{clearScrollTimer();window.removeEventListener('scroll',onScroll);window.removeEventListener('pagehide',onPageHide);window.removeEventListener('pageshow',onPageShow);window.removeEventListener('wheel',cancelScrollRestore);window.removeEventListener('touchstart',cancelScrollRestore);window.removeEventListener('pointerdown',cancelScrollRestore);window.removeEventListener('keydown',onKey);document.removeEventListener('click',onClick,true)}
  },[])
- function clearHistory(){
-   suppressed.current=packageSearchPath({criteria:searchRef.current.criteria,page:1})
-   if(clearRecentSearches()){setRecent([]);setHistoryNotice('Recent searches cleared from this browser.')}
-   else setHistoryNotice('Your browser could not clear recent searches.')
- }
- function useRecent(value:string){
-   setHistoryNotice('');suppressed.current='';cancelPending()
-   transition(parsePackageSearch(new URLSearchParams(value)),true,true)
- }
  function clearSearchText(){
    cancelPending();setDraftQ('')
    const budgetValue=validBudget(draftBudget)?draftBudget:searchRef.current.criteria.budget
@@ -181,7 +145,6 @@ export function PackageBrowser({initial}:{initial:SearchState}){
    const canonical=normalizeSearch(next),previousPath=packageSearchPath(searchRef.current),nextPath=packageSearchPath(canonical)
    if(syncDraft){setDraftQ(canonical.criteria.q);setDraftBudget(canonical.criteria.budget)}
    if(previousPath===nextPath)return
-    suppressed.current='';setHistoryNotice('')
    if(writeHistory){clearScrollTimer();saveScroll();cancelScrollRestore()}
    resultsLoaded.current=false;searchRef.current=canonical;setSearch(canonical);setResult(undefined);setError('')
    if(writeHistory){window.history.pushState(null,'',nextPath);window.dispatchEvent(new Event('roam:package-search-change'))}
@@ -222,7 +185,8 @@ export function PackageBrowser({initial}:{initial:SearchState}){
  return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow ri-results mx-auto max-w-7xl px-5 pt-5 pb-16 lg:px-10">
    <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted"><a href="/" className="text-brand">{tx("Home")}</a> <span aria-hidden="true" className="mx-2">/</span> {tx("Tour packages")}</nav>
    <section className="ri-page-lead"><h1>{t("Explore tours & destinations","టూర్లు, గమ్యస్థానాలు చూడండి")}</h1><p>{t("Compare routes and travel tiers, then review demo dates or plan independently.","మార్గాలు, ప్రయాణ స్థాయిలను పోల్చి డెమో తేదీలను చూడండి లేదా స్వతంత్రంగా ప్లాన్ చేయండి.")} <small>{t("Illustrative per-person rates; no real booking or charge.","ఉదాహరణ వ్యక్తిగత ధరలు; నిజమైన బుకింగ్ లేదా ఛార్జీ లేదు.")}</small></p>{locale==="te"&&<p lang="te">పేర్లు, ప్రయాణ వివరాలు ప్రస్తుతం ఇంగ్లీష్‌లో ఉంటాయి. ప్రదేశాలను ఇంగ్లీష్‌లో వెతకండి.</p>}</section>
-   <section id="destination-choices" className={styles.discoveryChooser} aria-labelledby="destination-heading">
+   <div className={styles.exploreLayout}><aside id="destination-choices" className={styles.filterSidebar} aria-label={tx("Filter packages")}><FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} activeCount={active.length} title={tx("Filter packages")} triggerLabel={tx("Filters")} description={tx("Adjust your criteria. Changes update your search; close when ready.")}><form role="search" onSubmit={e=>{e.preventDefault();applyInputs();if(filtersOpen)setFiltersOpen(false);else count.current?.focus()}} className={'ri-panel ri-results-filter '+styles.filters}>
+   <section className={styles.discoveryChooser} aria-labelledby="destination-heading">
      <h2 id="destination-heading" className={styles.discoveryCompactTitle}>{tx("Explore by destination")}</h2>
      <div className={styles.discoveryControls}>
        <label>{tx("Region")}<select className={control} value={criteria.region} onChange={e=>changeFilter('region',e.target.value)}><option value="">{tx("Any region")}</option>{filters.region.options.map(([value,label])=><option key={value} value={value}>{tx(label)}</option>)}</select></label>
@@ -233,7 +197,7 @@ export function PackageBrowser({initial}:{initial:SearchState}){
      {destinationError&&<p role="status" className={styles.discoveryStatus}>{tx("Destination choices could not load. Package search is still available.")} <button type="button" onClick={()=>setDestinationRetry(n=>n+1)}>{tx("Retry")}</button></p>}
      {destinationMore&&!destinationLoading&&!destinationError&&destinationPage<10000&&<button type="button" className={styles.moreDestinations} onClick={()=>setDestinationPage(n=>n+1)}>{tx("Load more destinations")}</button>}
    </section>
-   <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} activeCount={active.length} title={tx("Filter packages")} triggerLabel={tx("Filters")} description={tx("Adjust your criteria. Changes update your search; close when ready.")}><form role="search" onSubmit={e=>{e.preventDefault();applyInputs();if(filtersOpen)setFiltersOpen(false);else count.current?.focus()}} className={'ri-panel ri-results-filter '+styles.filters}>
+
      <div className={styles.query}><label htmlFor="package-search-text">{tx("Find a place or attraction")}</label><div className={styles.searchInput}><input id="package-search-text" ref={field} type="search" maxLength={100} className={control+(draftQ?' pr-12':'')} placeholder="Araku, Borra Caves, Charminar" value={draftQ} onChange={e=>{setDraftQ(e.target.value);schedule(e.target.value,draftBudget)}}/>{draftQ&&<button type="button" aria-label={tx("Clear search text")} title={tx("Clear search text")} className={styles.clearInput} onClick={clearSearchText}>×</button>}</div></div>
      <label>{tx("Departure city")}<select className={control} value={cityValue} onChange={e=>changeFilter('pickup',e.target.value)}><option value="">{tx("Any departure city")}</option>{criteria.pickup&&!selectedCity&&<option value={criteria.pickup}>{criteria.pickup} {t("(not in current options)","(ప్రస్తుత ఎంపికల్లో లేదు)")}</option>}{cities.map(city=><option key={city} value={city}>{city}</option>)}</select></label>
      <label>{tx("Duration")}<select className={control} value={criteria.days} onChange={e=>changeFilter('days',e.target.value)}><option value="">{tx("Any duration")}</option><option value="long-weekend">{tx("Long-weekend length (3-4 days)")}</option>{criteria.days&&criteria.days!=='long-weekend'&&!filters.days.options.some(([id])=>id===criteria.days)&&<option value={criteria.days}>{criteria.days} {tx("days")}</option>}{filters.days.options.map(([value,label])=><option key={value} value={value}>{tx(label)}</option>)}</select></label>
@@ -247,15 +211,7 @@ export function PackageBrowser({initial}:{initial:SearchState}){
      </div></details>
      <button type="submit" className="ri-btn ri-btn-primary" disabled={budgetInvalid}>{tx("Find packages")}</button>
      {budgetInvalid&&<p className={styles.validation} role="alert">{tx("Enter a whole-rupee budget from 1 to 999,999,999, or leave it blank.")}</p>}
-   </form></FilterSheet>
-   {guestHistory&&(recent.length>0||historyNotice)&&<details className={styles.recentSearches} aria-label={tx("Recent searches")}><summary className={styles.recentSummary}>{tx("Recent searches")} ({recent.length})</summary>
-     <div className={styles.recentHeading}><div><p>{tx("Public catalogue filters saved only in this browser.")}</p></div>{recent.length>0&&<button className={styles.clear} type="button" onClick={clearHistory}>{tx("Clear history")}</button>}</div>
-     {historyNotice&&<p role="status">{tx(historyNotice)}</p>}
-     <div className={styles.recentChips}>{recent.map(value=>{
-       const item=parsePackageSearch(new URLSearchParams(value)),labels=Object.entries(item.criteria).filter(([,v])=>Boolean(v)).map(([key,v])=>filterLabel(key as keyof PackageCriteria,v,tx))
-       return <button className={styles.recentChip} key={value} type="button" onClick={()=>useRecent(value)}><span aria-hidden="true">↺</span>{labels.join(' · ')}</button>
-     })}</div>
-   </details>}
+   </form></FilterSheet></aside><div className={styles.resultsColumn}>
    {active.length>0&&<div className={styles.applied} aria-label={tx("Applied filters")}><span>{tx("Filters applied")}</span>{active.map(([key,value])=><button key={key} type="button" className={styles.chip} aria-label={tx('Remove')+' '+filterLabel(key,value,tx)} onClick={()=>changeFilter(key,'')}>{filterLabel(key,value,tx)} <span aria-hidden="true">×</span></button>)}<button type="button" className={styles.clear} onClick={clear}>{tx("Clear all")}</button></div>}
    <div className={styles.resultsHeader}><h2 ref={count} tabIndex={-1} role="status" className="font-semibold text-lg">{error||(!result?'Loading packages…':result.total+' '+(result.total===1?'package':'packages'))}</h2><div className={styles.resultsTools}><span>{result&&matches.length>0?'Showing '+((page-1)*result.limit+1)+'–'+Math.min(page*result.limit,result.total):'All prices are estimates'}</span><div className={styles.viewToggle} role="group" aria-label={tx("Package display")}><button type="button" aria-pressed={layout==='grid'} aria-controls={matches.length?"package-results":undefined} onClick={()=>chooseLayout('grid')}><LineIcon name="grid" size={18}/>{tx("Grid")}</button><button type="button" aria-pressed={layout==='list'} aria-controls={matches.length?"package-results":undefined} onClick={()=>chooseLayout('list')}><LineIcon name="list" size={18}/>{tx("List")}</button></div></div></div>
    {error&&<div className="ri-empty"><p role="alert">{tx(error)} {tx('Please try again.')}</p><button type="button" className="ri-btn ri-btn-outline" onClick={reload}>{tx("Retry")}</button></div>}
@@ -267,6 +223,6 @@ export function PackageBrowser({initial}:{initial:SearchState}){
       <p className={styles.readNote}>{tx("All displayed prices are illustrative and exclude unlisted extras. Date matching checks only current ordinary demo seat inventory, not group, hotel, private transfer or real-world availability.")}</p>
     </section>)}
     {result&&(page>1||result.total>result.limit)&&<nav aria-label={tx("Package pages")} className={styles.pagination}><button disabled={page===1} className="ri-btn ri-btn-outline disabled:opacity-50" onClick={()=>movePage(page-1)}>{tx("Previous")}</button><span>{tx("Page")} {page}</span><button disabled={page*result.limit>=result.total} className="ri-btn ri-btn-outline disabled:opacity-50" onClick={()=>movePage(page+1)}>{tx("Next")}</button></nav>}
-   <RecentlyViewedTrips/>
+   </div></div><RecentlyViewedTrips/>
  </main></>
 }

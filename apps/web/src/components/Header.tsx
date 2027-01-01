@@ -11,7 +11,7 @@ import {shellText} from '@/lib/shellLocale'
 import './header-navigation.css'
 
 const nav=[['/packages','Explore',null],['/group-departures','Solo Trips',null],['/planner','Plan','packages']] as const
-const planLinks=[['Trip Finder','/planner','Get recommendations from existing tours'],['Build a custom trip','/customize','Choose your own route and services'],['Travel Services','/services','Explore stays, transport, food and guides'],['Trip Cost Calculator','/cost-calculator','Estimate your travel budget']] as const
+const planLinks=[['Trip Finder','/planner','Get recommendations from existing tours'],['Plan a Trip','/customize','Choose your own route and services'],['Travel Services','/services','Explore stays, transport, food and guides'],['Trip Cost Calculator','/cost-calculator','Estimate your travel budget']] as const
 const accountLinks=[['Trip dashboard','/account'],['Saved trip plans','/trips'],['My reservations','/bookings'],['Temporary holds','/holds'],['Settings','/account/security'],['Support','/support']] as const
 export function Header(){
  const pathname=usePathname()
