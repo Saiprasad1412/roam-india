@@ -19,7 +19,8 @@ try{
  await db.query('REVOKE CREATE ON SCHEMA public FROM PUBLIC')
  const dir=new URL('../database/migrations/',import.meta.url)
  await db.query('CREATE TABLE schema_versions(name text PRIMARY KEY, checksum text NOT NULL, applied_at timestamptz DEFAULT now())')
- for(const name of (await readdir(dir)).filter(n=>/^\d{3}_\w+\.sql$/.test(n)).sort()){
+ const migrations=(await readdir(dir)).filter(n=>/^\d{3}_\w+\.sql$/.test(n)).sort()
+ for(const name of migrations){
   stage=name;const sql=(await readFile(new URL(name,dir),'utf8')).replace(/\r\n/g,'\n');await db.query(sql);await db.query('INSERT INTO schema_versions(name,checksum) VALUES($1,$2)',[name,createHash('sha256').update(sql).digest('hex')])
  }
  const files=['catalog','south_india_itineraries','tour_tiers','legacy_itineraries','group_departures','tour_pacing','private_tier_transport','detailed_plans','sight_card_labels','detailed_assets','per_day_tier_schedule','verified_sight_images','tier_day_logistics','services','departures']
@@ -27,6 +28,6 @@ try{
  stage='role/grants'; await db.query(`CREATE ROLE travel_app LOGIN PASSWORD '${password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`)
  await db.query(await readFile(new URL('../database/hosted-runtime-grants.sql',import.meta.url),'utf8'))
  stage='synthetic counts'; const result=await db.query('SELECT (SELECT count(*) FROM users)::int users,(SELECT count(*) FROM demo_bookings)::int bookings,(SELECT count(*) FROM public_catalog)::int tours,(SELECT count(*) FROM public_group_departures)::int batches,(SELECT count(*) FROM schema_versions)::int migrations')
- const counts=result.rows[0];if(counts.users!==0||counts.bookings!==0||counts.tours!==13||counts.batches!==14||counts.migrations!==39)throw new Error('Unexpected synthetic fixture counts')
+ const counts=result.rows[0];if(counts.users!==0||counts.bookings!==0||counts.tours!==13||counts.batches!==14||counts.migrations!==migrations.length)throw new Error('Unexpected synthetic fixture counts')
  await db.query('COMMIT');console.log(JSON.stringify(counts))
 }catch(e){try{await db.query('ROLLBACK')}catch{};console.error('Hosted bootstrap stopped at '+stage+'; '+(e.code||'scope or validation')+'; do not retry until inspected. Runtime secret remains local.');process.exitCode=1}finally{await db.end()}
