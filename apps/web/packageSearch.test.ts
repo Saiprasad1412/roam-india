@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {parsePackageSearch,packageSearchPath,packageSearchQuery,packageDefaults,validBudget,normalizeSearch} from './src/features/packageSearch'
+import {parsePackageSearch,packageSearchPath,packageSearchQuery,packageDefaults,validBudget,normalizeSearch,budgetSliderValue,sliderBudget,MAX_QUICK_BUDGET} from './src/features/packageSearch'
 test('shareable URL keeps real pickup and all filters, including pagination',()=>{
  const url=new URL('http://localhost/packages?q=Borra+Caves&pickup=Visakhapatnam&region=Andhra+Pradesh&destination=araku&days=3&budget=5000&sort=low&page=2')
  const state=parsePackageSearch(url.searchParams)
@@ -24,4 +24,16 @@ test('travel style filters accept only the fixed published-text theme labels and
   assert.equal(packageSearchQuery(state).get('theme'),theme)
  }
  for(const query of ['theme=family','theme=Nature','theme=__proto__','theme=coast&theme=nature','theme=%00'])assert.equal(parsePackageSearch(new URLSearchParams(query)).criteria.theme,'')
+})
+
+test('quick budget slider uses bounded steps without narrowing exact input validation',()=>{
+ assert.equal(budgetSliderValue(''),MAX_QUICK_BUDGET)
+ assert.equal(budgetSliderValue('6100'),6000)
+ assert.equal(budgetSliderValue('167000'),MAX_QUICK_BUDGET)
+ assert.equal(budgetSliderValue('1'),500)
+ assert.equal(sliderBudget(6500),'6500')
+ assert.equal(sliderBudget(MAX_QUICK_BUDGET),'')
+ assert.equal(sliderBudget(6501),undefined)
+ assert.equal(sliderBudget(999999999),undefined)
+ assert(validBudget('167000'))
 })

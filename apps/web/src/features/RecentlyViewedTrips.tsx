@@ -12,7 +12,7 @@ function validPublished(item:unknown,slug:string):item is Tour{
  const t=item as Tour
  return t.slug===slug&&t.demo===true&&t.currency==='INR'&&Number.isSafeInteger(t.price)&&t.price>0&&Number.isSafeInteger(t.days)&&t.days>0&&typeof t.title==='string'&&['Kerala','Andhra Pradesh','Telangana','Karnataka','Tamil Nadu'].includes(t.region)
 }
-export function RecentlyViewedTrips({currentSlug}:{currentSlug?:string}){
+export function RecentlyViewedTrips({currentSlug,accountPanel=false}:{currentSlug?:string;accountPanel?:boolean}){
  const [guest,setGuest]=useState(false),[slugs,setSlugs]=useState<string[]>([]),[rows,setRows]=useState<Tour[]>([]),[loading,setLoading]=useState(false),[failed,setFailed]=useState(false),[notice,setNotice]=useState(''),[attempt,setAttempt]=useState(0)
  useEffect(()=>{
   let mounted=true
@@ -20,9 +20,11 @@ export function RecentlyViewedTrips({currentSlug}:{currentSlug?:string}){
    try{
     const session=await readCustomerSession()
     if(!mounted)return
-    if(session.status!==401){setGuest(false);setSlugs([]);setRows([]);return}
+    const eligible=accountPanel?session.ok&&(await session.json())?.role==="customer":session.status===401
+    if(!mounted)return
+    if(!eligible){setGuest(false);setSlugs([]);setRows([]);return}
     setGuest(true)
-    setSlugs(record&&currentSlug?recordRecentView(currentSlug):readRecentViews())
+    setSlugs(record&&!accountPanel&&currentSlug?recordRecentView(currentSlug):readRecentViews())
    }catch{if(mounted){setGuest(false);setSlugs([]);setRows([])}}
   }
   void check(true)
@@ -30,7 +32,7 @@ export function RecentlyViewedTrips({currentSlug}:{currentSlug?:string}){
   const restore=(event:PageTransitionEvent)=>{if(event.persisted)void check()}
   window.addEventListener('storage',storage);window.addEventListener('pageshow',restore)
   return()=>{mounted=false;window.removeEventListener('storage',storage);window.removeEventListener('pageshow',restore)}
- },[currentSlug])
+ },[currentSlug,accountPanel])
  const key=slugs.filter(slug=>slug!==currentSlug).slice(0,4).join(',')
  useEffect(()=>{
   if(!guest||!key){setRows([]);setLoading(false);setFailed(false);return}
@@ -59,10 +61,10 @@ export function RecentlyViewedTrips({currentSlug}:{currentSlug?:string}){
   if(clearRecentViews()){setSlugs([]);setRows([]);setNotice('Recently viewed journeys cleared from this browser.')}
   else setNotice('This browser could not clear the recent view list.')
  }
- if(!guest||(!slugs.length&&!notice))return null
+ if(!guest||(!accountPanel&&!slugs.length&&!notice))return null
  return <section className={styles.recentViews} aria-label="Recently viewed journeys">
-   <div className={styles.recentHeading}><div><p className="ri-eyebrow">Continue exploring</p><h2>Recently viewed journeys</h2><p>Only the public journeys viewed in this browser. Prices checked from the current catalogue.</p></div>{slugs.length>0&&<button type="button" className={styles.clear} onClick={clear}>Clear recently viewed</button>}</div>
-   {notice&&<p role="status">{notice}</p>}
+   <div className={styles.recentHeading}><div><p className="ri-eyebrow">Continue exploring</p><h2>Recently viewed journeys</h2><p>{accountPanel?'Public journeys previously viewed while signed out on this browser. Not private account history or synced to other devices.':'Only the public journeys viewed in this browser. Prices checked from the current catalogue.'}</p></div>{slugs.length>0&&<button type="button" className={styles.clear} onClick={clear}>Clear recently viewed</button>}</div>
+   {notice&&<p role="status">{notice}</p>}{accountPanel&&!slugs.length&&<p className="text-sm text-muted">No public guest browsing history on this device. <a className="text-brand underline" href="/packages">Explore tour packages</a>.</p>}
    {loading&&<p role="status">Checking current catalogue prices…</p>}
    {failed&&<p role="alert">Recently viewed journey details could not load. <button className={styles.clear} onClick={()=>setAttempt(n=>n+1)}>Retry</button></p>}
    {!loading&&!failed&&slugs.length>0&&!rows.length&&<p className="text-sm text-muted">{key?'No other recently viewed journey is currently published.':'Your next viewed journey will appear here.'}</p>}

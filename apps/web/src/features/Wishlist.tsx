@@ -6,7 +6,7 @@ import { readGuestWishlist, writeGuestWishlist, nextGuestWishlist, syncGuestWish
 import { Header } from '@/components/Header'
 import { TravelPhoto } from '@/components/TravelPhoto'
 import { money } from './tours'
-import { visibleWishlist, changedWishlistPrices, undoScopeMatches, type WishlistSort } from './wishlistView'
+import { visibleWishlist, changedWishlistPrices, undoScopeMatches, confirmedWishlistUndo, type WishlistSort } from './wishlistView'
 import styles from '../app/journey-tools.module.css'
 import './wishlist-heart.css'
 
@@ -28,7 +28,7 @@ function useSavedTrips() {
   const [status,setStatus] = useState<'loading'|'ready'|'guest'|'error'>('loading')
   const [busy,setBusy] = useState(false)
   const [notice,setNotice] = useState('')
-  const [undo,setUndo]=useState<{slug:string;scope:'guest'|'ready'}>()
+  const [undo,setUndo]=useState<{slug:string;scope:'guest'|'ready';saved:boolean}>()
   const [refreshed,setRefreshed]=useState<number>()
   const [priceChanges,setPriceChanges]=useState<Record<string,number>>({})
   const previousItems=useRef<SavedPackage[]>([])
@@ -55,7 +55,7 @@ function useSavedTrips() {
       const next=nextGuestWishlist(slugs,update.slug,update.saved)
       if(update.saved&&!next.includes(update.slug))setNotice('Your browser shortlist is full. Remove a saved journey first.')
       else if(!writeGuestWishlist(next))setNotice('Your browser could not store this journey. Sign in to save it securely.')
-      else {if(!update.saved&&slugs.includes(update.slug))setUndo({slug:update.slug,scope:'guest'});slugs=next;setNotice(update.saved?'Saved to this browser.':'Removed from this browser.')}
+      else {if(!expectedScope){const inverse=confirmedWishlistUndo(slugs.includes(update.slug),next.includes(update.slug),update.saved);if(inverse!==null)setUndo({slug:update.slug,scope:'guest',saved:inverse})}slugs=next;setNotice(update.saved?'Saved to this browser.':'Removed from this browser.')}
      }
      setGuestSlugs(slugs)
      const local=location.pathname==='/wishlist'?await loadGuestItems(slugs,controller.signal):[]
@@ -71,16 +71,16 @@ function useSavedTrips() {
         ...(update&&{method:'POST',body:JSON.stringify(update),headers:{'Content-Type':'application/json','X-Travel-Request':'1'}})
       })
       if(controller.signal.aborted)return
-      if(response.status===401){previousItems.current=[];setItems([]);if(expectedScope==='ready'){setStatus('guest');setGuestSlugs(readGuestWishlist());setNotice('Your account session ended. Sign in to update its wishlist.');return}await guest();return}
+      if(response.status===401){previousItems.current=[];setItems([]);if(update&&(status==='ready'||expectedScope==='ready')){setStatus('guest');setGuestSlugs(readGuestWishlist());setNotice('Your account session ended. Sign in to update its wishlist.');return}await guest();return}
       if(!response.ok)throw Error()
       const data:SavedPackage[]=await response.json()
       if(controller.signal.aborted)return
       setGuestSlugs(readGuestWishlist())
-      if(update&&!update.saved&&previousItems.current.some(item=>item.slug===update.slug)&&!data.some(item=>item.slug===update.slug))setUndo({slug:update.slug,scope:'ready'})
+      if(update&&!expectedScope){const inverse=confirmedWishlistUndo(previousItems.current.some(item=>item.slug===update.slug),data.some(item=>item.slug===update.slug),update.saved);if(inverse!==null)setUndo({slug:update.slug,scope:'ready',saved:inverse})}
       receive(data)
       window.dispatchEvent(new CustomEvent('roam:wishlist-count',{detail:{count:data.length}}))
       setStatus('ready')
-      if(update)setNotice(update.saved?'Added to wishlist.':'Removed from wishlist.')
+      if(update)setNotice(data.some(item=>item.slug===update.slug)===update.saved?(update.saved?'Added to wishlist.':'Removed from wishlist.'):'Wishlist change not confirmed. Check your saved journeys.')
     } catch {
       if(!controller.signal.aborted){
         setItems([])
@@ -104,7 +104,7 @@ function useSavedTrips() {
   },[])
   useEffect(()=>{if(!notice)return;const timer=setTimeout(()=>setNotice(''),6500);return()=>clearTimeout(timer)},[notice])
   useEffect(()=>{if(!undo)return;const timer=setTimeout(()=>setUndo(undefined),6500);return()=>clearTimeout(timer)},[undo])
-  async function undoLast(){if(!undo||busy||!undoScopeMatches(undo.scope,status))return;await request({slug:undo.slug,saved:true},undo.scope)}
+  async function undoLast(){if(!undo||busy||!undoScopeMatches(undo.scope,status))return;await request({slug:undo.slug,saved:undo.saved},undo.scope)}
   return {items,guestSlugs,status,busy,notice,request,mergeBrowser,undo,undoLast,refreshed,priceChanges}
 }
 
@@ -123,11 +123,11 @@ function SignIn({path}:{path:string}) {
     href={'/login?returnTo='+encodeURIComponent(path)}>Sign in to save trips</a>
 }
 
-export function WishlistHeart({tour}:{tour:Pick<SavedPackage,'slug'|'title'>}){
+export function WishlistHeart({tour,inline=false}:{tour:Pick<SavedPackage,'slug'|'title'>;inline?:boolean}){
  const {items,guestSlugs,status,busy,request}=useContext(Context)!
  const saved=status==='guest'?guestSlugs.includes(tour.slug):items.some(item=>item.slug===tour.slug)
  const label=saved?'Remove '+tour.title+' from wishlist':'Save '+tour.title+' to wishlist'
- return <button type="button" className={'ri-wishlist-heart '+(saved?'is-saved':'')} aria-label={status==='error'?'Retry wishlist':status==='loading'?'Checking wishlist':label} aria-pressed={saved} aria-busy={busy||status==='loading'} title={status==='error'?'Retry wishlist':label} disabled={busy||status==='loading'} onClick={event=>{event.preventDefault();event.stopPropagation();void request(status==='error'?undefined:{slug:tour.slug,saved:!saved})}}><Heart filled={saved}/></button>
+ return <button type="button" className={'ri-wishlist-heart '+(inline?'ri-wishlist-inline ':'')+(saved?'is-saved':'')} aria-label={status==='error'?'Retry wishlist':status==='loading'?'Checking wishlist':label} aria-pressed={saved} aria-busy={busy||status==='loading'} title={status==='error'?'Retry wishlist':label} disabled={busy||status==='loading'} onClick={event=>{event.preventDefault();event.stopPropagation();void request(status==='error'?undefined:{slug:tour.slug,saved:!saved})}}><Heart filled={saved}/>{inline&&<span>{status==="error"?"Retry":status==="loading"?"Checking":saved?"Saved":"Save"}</span>}</button>
 }
 const savedPhotos:Record<string,{destination:string,image?:string}>={
   'lake-cruise':{destination:'alappuzha',image:'kerala'},'canal-stay':{destination:'alappuzha',image:'kerala-hero'},

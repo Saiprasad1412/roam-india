@@ -1,3 +1,4 @@
+import { accountSummary } from './modules/accountSummary.js'
 import { paymentHistory } from './modules/paymentHistory.js'
 import { planTrips } from './modules/planner.js'
 import { privateReviews } from './modules/privateReviews.js'
@@ -77,7 +78,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='033_custom_day_itinerary.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='034_group_inbox.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -214,7 +215,7 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/group-reservations','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/workspace/admin/catalog','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/account-summary','/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/group-reservations','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/workspace/admin/catalog','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
   const moderation = req.path==='/auth/workspace/support/reviews'
   const feedback = req.path==='/auth/reviews'
@@ -238,7 +239,8 @@ app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/au
   const sandbox = req.path === '/auth/bookings'
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
-  const read = history || finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || group || sandbox || tickets || applying || reviews || catalogueAdmin || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
+  const summary=req.path==='/auth/account-summary'
+  const read = summary || history || finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || group || sandbox || tickets || applying || reviews || catalogueAdmin || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -268,6 +270,7 @@ app.all(['/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/au
       return {status:200,user:{name:user.name,email:user.email,role,capability:capabilities[role]}}
     }
     if (!logout && access(user.role) !== 200) return {status:403}
+    if(summary)return accountSummary(db,user,hash,req.query)
     if (security) {
       const settings=await accountSecurity(db,user.id,hash,read,req.body)
       return {...settings,deadline:user.expires_at}

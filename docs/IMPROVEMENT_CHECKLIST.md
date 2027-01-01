@@ -176,7 +176,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 124 [Implemented] Destination highlights. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 125 [Implemented] Consistent card heights. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 126 [Implemented] Subtle hover effects. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 127 [Deferred] Wishlist functionality. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 127 [Verified] Wishlist functionality. - Araku destination guide actual browser saved and undid published route; guest count 0 to 1 to 0; no account data mutation. Existing owner-scoped wishlist retained.
 - 128 [Implemented] Clear Explore Destination action. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 
 ### Destination Details
@@ -247,7 +247,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 179 [Verified] Individual filter removal. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
 - 180 [Verified] Clear all filters. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
 - 181 [Verified] Dynamic result count. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
-- 182 [Deferred] Price range slider. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 182 [Verified] Price range slider. - Exact rupee field retained, quick native keyboard slider tested at 6,500; six matching returned prices were at or below 6,500, clear restored unlimited; 390px filter dialog fit viewport.
 - 183 [Verified] Mobile filter bottom sheet. - P1 second candidate: browser history/clear/privacy, native filter dialog keyboard/focus, or flexible duration SQL and unit checks as applicable.
 - 184 [Verified] Grid and list view. - Actual grid/list aria-pressed toggle, one rendering of matching card, desktop split and mobile 390px no overflow.
 - 185 [Verified] Preserve filters after opening package details. — Search/date/URL tests; browser ₹999 budget gap and increase control; SQL checked actual ordinary departures.
@@ -348,7 +348,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 254 [Verified] Separate confirmed departures from fully booked departures. — Browser 12 of 12 available, zero held/reserved, timestamp; group and transactional rollback tests; full-capacity rule retained.
 - 255 [Verified] Explain what happens when the minimum is not reached. — Browser 12 of 12 available, zero held/reserved, timestamp; group and transactional rollback tests; full-capacity rule retained.
 - 256 [Implemented] Provide clear cancellation and refund conditions. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
-- 257 [Deferred] Implement departure status notifications. — Dedicated saved recommendations, attraction/day editing, notification/toast or privacy deletion workflow not implemented. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 257 [Verified] Implement departure status notifications. - Seven owner-only in-app observed group reservation states; actual HTTP hold/cancel/read and isolated-owner denial; rollback fixture verifies confirmed/completed/expired/batch cancellation, repeat refresh idempotent. No external messages.
 - 258 [Deferred] Introduce waitlists. — No business rule, contracted provider or real validated price/availability; keep clearly labelled illustrative planning only [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 259 [Verified] Prevent artificial scarcity. — Browser 12 of 12 available, zero held/reserved, timestamp; group and transactional rollback tests; full-capacity rule retained.
 - 260 [Verified] Validate the operational model before changing confirmation rules. — Browser 12 of 12 available, zero held/reserved, timestamp; group and transactional rollback tests; full-capacity rule retained.
@@ -374,7 +374,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 276 [Verified] Use a neutral outline heart for unsaved items. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 277 [Verified] Use a filled red heart for saved items. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 278 [Implemented] Add a subtle animation when saving. — Wishlist save pulse and reduced-motion override.
-- 279 [Deferred] Display a confirmation toast. — Dedicated saved recommendations, attraction/day editing, notification/toast or privacy deletion workflow not implemented. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 279 [Verified] Display a confirmation toast. - Actual save confirmation and Undo on destination and Trip Finder; guest shortlist restored, scoped error/retry preserved.
 - 280 [Verified] Provide Undo after removing an item. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 281 [Verified] Support guest wishlist storage. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 282 [Implemented] Synchronize guest wishlist items after authentication. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
@@ -405,7 +405,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 305 [Verified] Relevant package recommendations. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
 - 306 [Verified] Explanation of recommendation reasons. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
 - 307 [Verified] Edit preferences without restarting. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
-- 308 [Deferred] Save recommendations. — Dedicated saved recommendations, attraction/day editing, notification/toast or privacy deletion workflow not implemented. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 308 [Verified] Save recommendations. - Trip Finder actual three matches, individual save heart, confirmation/Undo restored guest shortlist. No separate recommendation storage required.
 - 309 [Implemented] Share recommendations. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 310 [Deferred] Compare recommended trips. — Superseded by user's prior related-only package comparison decision; no arbitrary catalogue or wishlist compare [Superseded by prior explicit user direction.]
 
@@ -469,7 +469,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 357 [Verified] Pending reservations. — Browser: disposable customer registration/session (separate existing-account login form not replayed), 2-seat hold, saved Essential draft, server-reviewed ₹11,998, explicit simulated consent, booking reference and linked hold, dashboard 1 draft/1 booking. The sole test account and its records were transactionally removed.
 - 358 [Verified] Saved itineraries. — Browser: disposable customer registration/session (separate existing-account login form not replayed), 2-seat hold, saved Essential draft, server-reviewed ₹11,998, explicit simulated consent, booking reference and linked hold, dashboard 1 draft/1 booking. The sole test account and its records were transactionally removed.
 - 359 [Implemented] Wishlist. — Authorized account and staff workspace reads and empty states; no real payments or externally delivered documents
-- 360 [Deferred] Recently viewed packages. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 360 [Implemented] Recently viewed packages. - Account view displays only public prior signed-out journeys from this browser, with Clear; no recording of authenticated history or account sync. Account-synced history remains deferred.
 - 361 [Implemented] Payment history. — Authorized account and staff workspace reads and empty states; no real payments or externally delivered documents
 - 362 [Deferred] Refund status. — No business rule, contracted provider or real validated price/availability; keep clearly labelled illustrative planning only [Business/provider: requires validated business terms, contracted services or reliable source/configuration.]
 - 363 [Deferred] Downloadable invoices. — No business rule, contracted provider or real validated price/availability; keep clearly labelled illustrative planning only [Business/provider: requires validated business terms, contracted services or reliable source/configuration.]
@@ -480,7 +480,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 368 [Implemented] Notification preferences. — Authorized account and staff workspace reads and empty states; no real payments or externally delivered documents
 - 369 [Implemented] Support tickets. — Authorized account and staff workspace reads and empty states; no real payments or externally delivered documents
 - 370 [Implemented] Reviews and feedback. — Authorized account and staff workspace reads and empty states; no real payments or externally delivered documents
-- 371 [Deferred] Account deletion and privacy controls. — Dedicated saved recommendations, attraction/day editing, notification/toast or privacy deletion workflow not implemented. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 371 [Deferred] Account deletion and privacy controls. - Privacy controls implemented: single authenticated limited JSON account summary, owner-bound queries and field allowlist; actual isolated HTTP test passed. Permanent deletion remains disabled until retention and reauthentication rules are confirmed; no destructive API. [Business/provider: retention policy and secure reauthentication must be decided before destructive action.]
 
 ## 22. Booking and Checkout Experience — P0
 
@@ -631,7 +631,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 485 [Deferred] Remove unused dependencies. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 486 [Deferred] Minimize unnecessary component rerenders. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 487 [Deferred] Improve server startup experience. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 488 [Deferred] Handle API timeouts gracefully. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 488 [Implemented] Handle API timeouts gracefully. - Package search uses abortable 10-second deadline and clear retry; core server reads and owner export already bounded. Other routes still need systematic low-network verification.
 - 489 [Implemented] Implement retry options. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 490 [Deferred] Test low-bandwidth connections. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 
@@ -764,3 +764,9 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 
 ## 2027-01-01: Editable custom day itinerary
 - Optional day-level destination/attraction notes, bounded validation, reorder controls, persisted create/update and private resume. No route-time or opening-hour feasibility claim. Local migration 033 and restricted column INSERT/UPDATE grant; existing snapshots untouched. Browser tested genuine account draft, saved, reopened, reordered, saved again; itinerary-only zero-service estimate retained. Scoped synthetic fixture removed; 333 users and 56 bookings restored. 48 web tests, 56 standard API tests, 1 opt-in itinerary rollback fixture passed (15 DB tests skipped in standard suite).
+
+## 2027-01-01: Private account summary, in-app group notices and search controls
+- Migration 034 applied/replayed locally without modifying original group reservations, bookings or notices. Existing restricted EXECUTE retained; direct notice SELECT remains denied. Rollback fixture validates seven group state labels, deduplication, wrong-token denial and owner-scoped read/mark. Actual separate HTTP synthetic accounts verified group hold, cancellation, read isolation, private custom draft, wishlist and support metadata. Account summary uses a single authenticated owner-locked request, four capped SQL lists and capped group history, excludes notices because reading them can create observations, excludes free text/credentials, and rejects mismatched profile or query injection. Not a complete data archive. Permanent deletion disabled. Browser download not invoked to avoid writing to C drive or replacing user session; actual returned data and browser serialization helper verified through local BFF.
+- Original local data restored exactly: 333 users, 56 bookings, 3 group reservations, 117 notices. No hosted changes. API tests 57 passed, 16 opt-in skipped; web tests 56 passed; both isolated rollout rollback fixtures separately passed. SSR and API rewrite target unified across local candidate and hosted mode; no credentials or remote URL override. Browser keyboard slider/filter/clear and 390px sheet passed.
+
+- Actual destination and Trip Finder browser checks found missing shared wishlist provider; fixed both segment layouts, rebuilt and rechecked: destination guide rendered with routes, save and Undo returned 0 saved; Trip Finder 3 actual matching journeys, save and Undo returned 0 saved; no console errors. Guest /account/privacy correctly returned to sign-in with exact safe return path. Final production build 49 generated pages; 114/114 route audit, 71/71 assets, warm local median 30ms/P90 47ms (environment-dependent; not a claim of universal speedup).

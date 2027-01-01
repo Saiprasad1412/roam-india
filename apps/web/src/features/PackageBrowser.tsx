@@ -8,7 +8,7 @@ import {searchSuggestions} from './searchSuggestions'
 import {readRecentSearches,recordRecentSearch,clearRecentSearches,RECENT_SEARCH_KEY} from './recentTravel'
 import {PackageCard} from '@/components/PackageCard'
 import {filters,money,type CatalogPage,type Tour} from './tours'
-import {packageDefaults,parsePackageSearch,packageSearchQuery,packageSearchPath,normalizeSearch,validBudget,packageDateBounds,PACKAGE_THEMES,type PackageTheme,type PackageCriteria,type SearchState} from './packageSearch'
+import {packageDefaults,parsePackageSearch,packageSearchQuery,packageSearchPath,normalizeSearch,validBudget,budgetSliderValue,sliderBudget,MAX_QUICK_BUDGET,packageDateBounds,PACKAGE_THEMES,type PackageTheme,type PackageCriteria,type SearchState} from './packageSearch'
 import styles from './PackageSearch.module.css'
 import {departureDate} from './departureSchedule'
 
@@ -38,16 +38,18 @@ export function PackageBrowser({initial}:{initial:SearchState}){
  useEffect(()=>{
    const controller=new AbortController(),{signal}=controller
    const params=packageSearchQuery(search);params.set('view','cards');params.set('page',String(page))
+   let timedOut=false;let timeout:ReturnType<typeof setTimeout>|undefined
    const timer=setTimeout(async()=>{
+     timeout=setTimeout(()=>{timedOut=true;controller.abort();setError("Catalogue request timed out. Try again.")},10000)
      try{
        const response=await fetch('/api/packages?'+params,{signal,cache:'no-store'})
        if(!response.ok){if(!signal.aborted)setError(response.status===400?'Check your search or filters.':'Catalogue unavailable.');return}
        const data:CardsPage=await response.json()
        if(!Array.isArray(data.items)||!Number.isInteger(data.total)||!Number.isInteger(data.limit)||data.limit<1)throw Error()
        if(!signal.aborted){setResult(data);setError('');if(Array.isArray(data.departureCities))setCities(data.departureCities.filter(city=>typeof city==='string'&&city.length>0))}
-     }catch{if(!signal.aborted)setError('Could not load packages.')}
+     }catch{if(!signal.aborted&&!timedOut)setError('Could not load packages.')}finally{if(timeout)clearTimeout(timeout)}
    },120)
-   return()=>{clearTimeout(timer);controller.abort()}
+   return()=>{clearTimeout(timer);if(timeout)clearTimeout(timeout);controller.abort()}
  },[search,retry,page])
 
  useEffect(()=>{
@@ -134,7 +136,7 @@ export function PackageBrowser({initial}:{initial:SearchState}){
      <label>Departure date<input type="date" className={control} min={dateBounds.min} max={dateBounds.max} aria-label="Ordinary demo departure date" value={criteria.date} onChange={e=>changeFilter('date',e.target.value)}/></label>
      <label>Flexible dates<select className={control} value={criteria.flex} disabled={!criteria.date} onChange={e=>changeFilter('flex',e.target.value)}><option value="">Exact date</option><option value="3">± 3 days</option></select></label>
      <label>Duration<select className={control} value={criteria.days} onChange={e=>changeFilter('days',e.target.value)}><option value="">Any duration</option>{criteria.days&&!filters.days.options.some(([id])=>id===criteria.days)&&<option value={criteria.days}>{criteria.days} days</option>}{filters.days.options.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
-     <label>Max INR / person<input type="number" min={1} max={999999999} step={1} list="package-budget-ideas" className={control} placeholder="Any budget" value={draftBudget} onChange={e=>{setDraftBudget(e.target.value);schedule(draftQ,e.target.value)}} aria-invalid={budgetInvalid||undefined}/><datalist id="package-budget-ideas">{filters.budget.options.map(([value,label])=><option key={value} value={value} label={label}/>)}</datalist></label>
+     <div className={styles.budgetControl}><label htmlFor="package-budget">Max INR / person</label><input id="package-budget" type="number" min={1} max={999999999} step={1} list="package-budget-ideas" className={control} placeholder="Any budget" value={draftBudget} onChange={e=>{setDraftBudget(e.target.value);schedule(draftQ,e.target.value)}} aria-invalid={budgetInvalid||undefined}/><datalist id="package-budget-ideas">{filters.budget.options.map(([value,label])=><option key={value} value={value} label={label}/>)}</datalist><label className={styles.budgetSliderLabel} htmlFor="quick-budget">Quick budget <span>{budgetInvalid?'Enter exact amount':draftBudget&&Number(draftBudget)>50000?'Custom amount':draftBudget?money(Number(draftBudget)):'Any budget'}</span></label><input id="quick-budget" className={styles.budgetSlider} type="range" min={500} max={MAX_QUICK_BUDGET} step={500} value={budgetSliderValue(draftBudget)} aria-valuetext={draftBudget&&validBudget(draftBudget)&&Number(draftBudget)>50000?'Custom amount in field':draftBudget&&validBudget(draftBudget)?money(Number(draftBudget)):'Any budget'} onChange={e=>{const value=sliderBudget(Number(e.target.value));if(value!==undefined){setDraftBudget(value);schedule(draftQ,value)}}}/></div>
      <label>Sort by<select className={control} value={criteria.sort} onChange={e=>changeFilter('sort',e.target.value)}><option value="">Featured</option>{filters.sort.options.map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
      <button type="submit" className="ri-btn ri-btn-primary" disabled={budgetInvalid}>Find packages</button>
      {budgetInvalid&&<p className={styles.validation} role="alert">Enter a whole-rupee budget from 1 to 999,999,999, or leave it blank.</p>}

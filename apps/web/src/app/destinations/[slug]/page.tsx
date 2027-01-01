@@ -1,3 +1,5 @@
+import {localApiBase} from '@/lib/localApiBase'
+import {WishlistHeart} from '@/features/Wishlist'
 import { notFound } from 'next/navigation'
 import {previewMetadata} from '@/lib/previewMetadata'
 import { Header } from '@/components/Header'
@@ -14,8 +16,8 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
   const {slug} = await params
   if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound()
   const [response,catalogue]=await Promise.all([
-    fetch('http://127.0.0.1:4000/destinations/'+slug,{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null),
-    fetch('http://127.0.0.1:4000/packages?destination='+slug+'&limit=24&view=cards',{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null)
+    fetch(localApiBase()+'/destinations/'+slug,{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null),
+    fetch(localApiBase()+'/packages?destination='+slug+'&limit=24&view=cards',{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null)
   ])
   if (response?.status===404) notFound()
   const item:Destination|null = response?.ok ? await response.json().catch(()=>null) : null
@@ -59,7 +61,7 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
             {!routes&&<CompactState kind="error" level={3} title="Routes unavailable" description="Published itineraries could not load. Retry or browse matching packages."><a href={'/destinations/'+slug}>Try again</a><a href={'/packages?destination='+slug}>Browse packages</a></CompactState>}
             {routes&&!routes.items.length&&<CompactState kind="empty" level={3} title="No matching routes" description="There are currently no published itineraries for this destination."><a href="/packages">Browse all packages</a></CompactState>}
             {routes?.items.map(tour=><article className={styles.route} key={tour.slug}>
-              <h3>{tour.title}</h3><p className={styles.routeMeta}><strong>From {money(tour.price)} / person</strong> · Demo estimate</p><p className={styles.routeMeta}>{tour.days} {tour.days===1?'day':'days'} · starts in {tour.pickup}</p>
+              <div className="ri-wishlist-card-heading"><h3>{tour.title}</h3><WishlistHeart tour={tour} inline/></div><p className={styles.routeMeta}><strong>From {money(tour.price)} / person</strong> · Demo estimate</p><p className={styles.routeMeta}>{tour.days} {tour.days===1?'day':'days'} · starts in {tour.pickup}</p>
               {tour.route_stops?.length?<ol className={styles.routeTrack} aria-label="Listed itinerary route">{tour.route_stops.map((stop,i)=><li key={i} className={styles.stop}><i aria-hidden="true"/>{stop}</li>)}</ol>:<p className="text-muted my-3">Detailed stops are listed in the tour itinerary.</p>}
               <a href={'/packages/'+tour.slug}>Read this itinerary and compare tiers →</a>
             </article>)}

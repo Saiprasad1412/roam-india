@@ -47,3 +47,13 @@ export function packageSearchPath(state:SearchState){
 export function normalizeSearch(state:SearchState){
  return parsePackageSearch(packageSearchQuery(state))
 }
+/** Quick control complements, never replaces, the exact whole-rupee field. */
+export const MAX_QUICK_BUDGET=50500
+export function budgetSliderValue(value:string){
+ if(!value||!validBudget(value)||Number(value)>50000)return MAX_QUICK_BUDGET
+ return Math.min(50000,Math.max(500,Math.round(Number(value)/500)*500))
+}
+export function sliderBudget(value:number){
+ if(!Number.isInteger(value)||value<500||value>MAX_QUICK_BUDGET||value%500!==0)return undefined
+ return value===MAX_QUICK_BUDGET?'':String(value)
+}

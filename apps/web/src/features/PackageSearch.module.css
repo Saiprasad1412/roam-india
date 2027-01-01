@@ -49,3 +49,9 @@
 @media(max-width:760px){.resultsGrid{grid-template-columns:minmax(0,1fr);gap:16px}.resultsTools{gap:8px;justify-content:flex-start}.viewToggle button{min-height:44px}.resultsList>:global(.ri-listing-card){grid-template-columns:minmax(0,1fr)}.resultsList :global(.ri-listing-image),.resultsList :global(.ri-listing-image)>a{height:auto;min-height:0;aspect-ratio:2.65}.resultsList :global(.ri-result-content){display:flex;gap:1px}.resultsList :global(.ri-result-content)>dl{margin-top:0}}
 
 .styleNote{display:block;font-size:10px;font-weight:400;line-height:1.2;margin-top:4px;color:#526758}
+
+.budgetControl{min-width:0;display:flex;flex-direction:column;align-self:stretch}
+.filters .budgetSliderLabel{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;align-items:center;font-size:11px;margin-top:8px;color:#42624a}
+.budgetSliderLabel span{font-weight:650;color:#20543e}
+.filters input.budgetSlider{width:100%;min-height:30px;accent-color:#20543e;padding:0!important;background:transparent;cursor:pointer}
+.filters input.budgetSlider:focus-visible{outline:2px solid #28654a;outline-offset:2px;border-radius:6px}

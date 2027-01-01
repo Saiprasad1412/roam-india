@@ -1,3 +1,4 @@
+import {localApiBase} from '@/lib/localApiBase'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
 import {CompactState} from '@/components/CompactState'
@@ -19,7 +20,7 @@ const notice = 'Illustrative prices exclude taxes. Fictional listings for planni
 export type BrowseProps = {searchParams:Promise<Record<string,string|string[]|undefined>>}
 
 async function read<T>(path:string):Promise<T|null> {
-  const response = await fetch('http://127.0.0.1:4000/services'+path,{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null)
+  const response = await fetch(localApiBase()+'/services'+path,{cache:'no-store',signal:AbortSignal.timeout(6000)}).catch(()=>null)
   if (response?.status===404) notFound()
   if (!response?.ok) return null
   try { return await response.json() as T } catch { return null }

@@ -2,7 +2,7 @@ export const groups = [
   ['Explore and plan', [['/packages','Tour packages'],['/group-departures','Group trips'],['/services','Local services'],['/planner','Trip planner'],['/emi','Savings planner'],['/wishlist','Wishlist']]],
   ['Organize a trip', [['/customize','Customize trip'],['/trips','My trips and demo checkout'],['/holds','Demo holds']]],
   ['Demo records and help', [['/bookings','Demo bookings'],['/payments','Test payment history'],['/reviews','Private demo reviews'],['/support','Local support']]],
-  ['Manage account', [['#profile','Profile'],['/account/security','Security'],['/notifications','Notifications'],['/become-partner','Demo partner application']]]
+  ['Manage account', [['#profile','Profile'],['/account/security','Security'],['/account/privacy','Privacy & data'],['/notifications','Notifications'],['/become-partner','Demo partner application']]]
 ] as const
 
 export function customerReturn(search:string) {

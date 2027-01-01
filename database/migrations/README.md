@@ -276,3 +276,6 @@ No new table permissions. On a disposable local database with previous grants an
 
 ## 033 - optional private custom day itinerary
 After migration, as the existing database owner grant only INSERT(custom_itinerary), UPDATE(custom_itinerary) ON trip_plans TO travel_app (substitute actual restricted runtime role); retain owner-scoped row-level policies and existing SELECT grant. No user/booking grants or role membership changes.
+
+## 034 - group status in-app notices
+Existing restricted runtime EXECUTE on customer_inbox is retained; no additional table grants. No backfill; group state is observed only by authenticated owners on inbox refresh. No external sends.

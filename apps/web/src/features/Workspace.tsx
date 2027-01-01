@@ -1,3 +1,4 @@
+import {localApiBase} from '@/lib/localApiBase'
 import {cookies} from 'next/headers'
 import {notFound,redirect} from 'next/navigation'
 import type {WorkspaceIdentity} from '../../../../contracts/workspace'
@@ -12,7 +13,7 @@ export async function Workspace({scope,children}:{scope?:string,children?:React.
  const jar=await cookies()
  const cookie=['__Host-travel_sid','travel_local_sid'].flatMap(name=>{const value=jar.get(name)?.value;return value&&/^[a-f0-9]{64}$/.test(value)?[name+'='+value]:[]}).join('; ')
  if(!cookie)redirect('/workspace/login')
- const request=(path:string)=>fetch('http://127.0.0.1:4000'+path,{headers:{cookie},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)}).catch(()=>null)
+ const request=(path:string)=>fetch(localApiBase()+path,{headers:{cookie},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(5000)}).catch(()=>null)
  const response=await request('/auth/workspace'+(scope?'?scope='+scope:''))
  if(response?.status===401)redirect('/workspace/login')
  if(response?.status===403)return <main id="main-content" tabIndex={-1} className={styles.centerPanel}><h1>Workspace access denied</h1><p>Your account does not have permission to open this workspace.</p><a className={styles.secondary} href="/account">Open your account</a><div className={styles.signout}><WorkspaceActions/></div></main>

@@ -14,3 +14,6 @@ export function changedWishlistPrices(previous:readonly SavedPackage[],latest:re
  return Object.fromEntries(latest.filter(item=>map.has(item.slug)&&map.get(item.slug)!==item.price).map(item=>[item.slug,map.get(item.slug)!]))
 }
 export function undoScopeMatches(scope:'guest'|'ready',current:'loading'|'guest'|'ready'|'error'):boolean{return scope===current}
+export function confirmedWishlistUndo(previous:boolean,next:boolean,requested:boolean):boolean|null{
+ return next===requested&&previous!==next?previous:null
+}

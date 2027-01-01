@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
 import {Header} from '@/components/Header'
+import {RecentlyViewedTrips} from './RecentlyViewedTrips'
 import {readCustomerSession} from '@/lib/customerSessionRead'
 import {draftSummary,bookingSummary,joinSummary,type DraftSummary,type BookingSummary,type JoinSummary} from './dashboardSummary'
 import styles from './DashboardEditorial.module.css'
@@ -20,7 +21,7 @@ function Metric<T>({slot,label,number,detail,href,action,retry}:{slot:Slot<T>;la
 const sections=[
  {title:'Explore & plan',links:[['/packages','Tour packages','Browse routes, tiers and demo prices.'],['/group-departures','Join a Trip','Find fixed-date shared demo batches.'],['/planner','Trip Finder','Match a trip idea to your preferences.'],['/services','Local services','Explore separate local service estimates.'],['/wishlist','Wishlist','Return to your saved journeys.'],['/emi','Savings planner','Plan a saving target, not a loan.']]},
  {title:'Your trip records',links:[['/trips','My trip drafts','Continue or update your private planning drafts.'],['/holds','Seat holds','Review ordinary demo holds and expiry.'],['/bookings','Demo bookings','View simulated records and cancellations.'],['/payments','Test payment history','Review test transactions only.'],['/reviews','Private demo reviews','View and manage your private feedback.']]},
- {title:'Account & help',links:[['/account/security','Account security','Manage your account password.'],['/notifications','Notifications','Read account and planning notices.'],['/support','Support','Find or create a local demo support request.'],['/become-partner','Partner application','Prepare a fictional partner profile.']]},
+ {title:'Account & help',links:[['/account/security','Account security','Manage your account password.'],['/account/privacy','Privacy & data','Download a limited summary of your own records.'],['/notifications','Notifications','Read account and planning notices.'],['/support','Support','Find or create a local demo support request.'],['/become-partner','Partner application','Prepare a fictional partner profile.']]},
 ] as const
 export function CustomerDashboard(){
  const [user,setUser]=useState<User>(),[session,setSession]=useState<'loading'|'ready'|'error'>('loading'),[retry,setRetry]=useState(0),[name,setName]=useState('')
@@ -91,7 +92,7 @@ export function CustomerDashboard(){
    <form onSubmit={e=>{e.preventDefault();void submit('profile')}} className={styles.profileForm}><label>Display name<input name="name" required value={name} maxLength={80} autoComplete="name" onChange={e=>setName(e.target.value)}/></label><button className={styles.primary} disabled={saving||!name.trim()||name.trim()===user.name}>{saving?'Saving…':'Save profile'}</button></form>
    {notice&&<p className={styles.goodNotice} role="status">{notice}</p>}{profileError&&<p className={styles.warnNotice} role="alert">{profileError}</p>}
    <a href="/account/security" className={styles.secondary}>Account security <Arrow/></a><button className={styles.logout} disabled={saving} type="button" onClick={()=>void submit('logout')}>Sign out</button><small>Only use test credentials in this preview.</small>
-  </aside></div>
+  </aside></div><RecentlyViewedTrips accountPanel/>
  </>}
  </main></>
 }

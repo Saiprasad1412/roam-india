@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {projectProfile,projectSection,readOwnerExport,exportSections} from './src/features/accountExport'
+import {customerReturn} from './src/lib/customerNavigation'
+const id='deadbeef-0000-4000-8000-0123456789ab'
+const profile={id,role:'customer',name:'Demo',email:'demo@example.invalid',password_hash:'NO',session:'NO'}
+test('minimizes explicit fields; malformed and foreign roles rejected',()=>{
+ assert.deepEqual(projectProfile(profile),{id,name:'Demo',email:'demo@example.invalid'})
+ assert.equal(projectProfile({...profile,role:'admin'}),null)
+ assert.equal(projectSection('trips',[{id,notes:'NO'}]),null)
+ const support={id,category:'Account',booking_id:null,status:'open',created_at:'2027-01-01T00:00:00Z',updated_at:'2027-01-01T00:00:00Z',subject:'NO',messages:['NO']}
+ assert(!JSON.stringify(projectSection('support',[support])).includes('NO'))
+ assert.equal(projectSection('support',Array(501).fill(support))?.truncated,true)
+})
+test('only one fixed GET; mismatched identity or malformed/missing sections abort',async()=>{
+ const sections=Object.fromEntries(exportSections.map(s=>[s,{records:[],truncated:false}]))
+ let count=0
+ const make=(payload:unknown,status=200)=>async(input:RequestInfo|URL,init?:RequestInit)=>{
+  count++;assert.equal(String(input),'/api/auth/account-summary');assert.equal(init?.method,'GET');assert.equal(init?.credentials,'same-origin');assert.equal(init?.cache,'no-store')
+  return Response.json(payload,{status})
+ }
+ const data=await readOwnerExport(id,new AbortController().signal,make({profile,sections}) as typeof fetch)
+ assert.equal(count,1);assert.deepEqual(Object.keys(data.sections),exportSections);assert(!JSON.stringify(data).includes('NO'))
+ await assert.rejects(readOwnerExport(id,new AbortController().signal,make({},503) as typeof fetch),/unavailable/)
+ await assert.rejects(readOwnerExport(id,new AbortController().signal,make({profile:{...profile,id:id.replace(/b$/,'c')},sections}) as typeof fetch),/session/)
+ await assert.rejects(readOwnerExport(id,new AbortController().signal,make({profile,sections:{}}) as typeof fetch),/unavailable/)
+})
+test('privacy exact login return, arbitrary paths rejected',()=>{
+ assert.equal(customerReturn('?returnTo=%2Faccount%2Fprivacy'),'/account/privacy')
+ assert.equal(customerReturn('?returnTo=%2Faccount%2Fprivacy%3Fnext%3D%2F%2Fevil.invalid'),'/account')
+})
