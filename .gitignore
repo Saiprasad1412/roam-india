@@ -36,3 +36,5 @@ client_secret*.json
 .next-improvements-planning/
 .next-improvements-waitlist/
 .next-improvements-visual/
+.next-improvements-circles/
+.next-improvements-circles-final/

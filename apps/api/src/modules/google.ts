@@ -37,7 +37,7 @@ export function googleReturnPath(value:unknown):string{
   let url:URL
   try{url=new URL(value,'https://local.invalid')}catch{return '/account'}
   if(url.origin!=='https://local.invalid'||url.username||url.password)return '/account'
-  const simple=['/account','/account/security','/account/privacy','/packages','/destinations','/group-departures','/services','/planner','/emi','/wishlist','/customize','/trips','/holds','/bookings','/checkout','/payments','/reviews','/support','/notifications','/become-partner']
+  const simple=['/collaborate','/account','/account/security','/account/privacy','/packages','/destinations','/group-departures','/services','/planner','/emi','/wishlist','/customize','/trips','/holds','/bookings','/checkout','/payments','/reviews','/support','/notifications','/become-partner']
   const slugPath=/^\/packages\/[a-z0-9][a-z0-9-]{0,79}$/
   const groupPath=/^\/group-departures\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/
   if(!simple.includes(url.pathname)&&!slugPath.test(url.pathname)&&!groupPath.test(url.pathname))return '/account'

@@ -1,3 +1,4 @@
+import {planningCircle} from './modules/planningCircle.js'
 import {groupWaitlist} from './modules/groupWaitlist.js'
 import { accountSummary } from './modules/accountSummary.js'
 import { paymentHistory } from './modules/paymentHistory.js'
@@ -46,6 +47,7 @@ const options = { httpOnly: true, secure, sameSite: 'lax' as const, path: '/' }
 const allowed = limiter()
 const webhooks = limiter(60)
 const checkout = limiter(30)
+const circleQuota=limiter(60)
 const discovery = limiter(300)
 const ttl = 8 * 3600
 const tokenPattern = new RegExp('(?:^|; *)' + cookie + '=([a-f0-9]{64})(?:;|$)')
@@ -79,7 +81,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='036_waitlist_active_history.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='037_planning_circles.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
@@ -217,7 +219,7 @@ app.post(['/auth/workspace/login','/auth/register','/auth/login'], async (req, r
   res.sendStatus(status)
 })
 
-app.all(['/auth/account-summary','/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/group-reservations','/auth/group-waitlist','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/workspace/admin/catalog','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
+app.all(['/auth/account-summary','/auth/payments','/auth/reviews','/auth/workspace/support/reviews','/auth/security','/auth/notifications','/auth/test-review','/auth/workspace/finance/test-reviews','/auth/holds','/auth/group-reservations','/auth/group-waitlist','/auth/planning-circles','/auth/test-payment','/auth/workspace/marketing/demo-campaigns','/auth/workspace/support/demo-cases','/auth/workspace/ops/demo-fulfilment','/auth/workspace/finance/demo-report','/auth/workspace/partner/packages','/auth/workspace/partner-applications','/auth/workspace/admin/catalog','/auth/partner-application','/auth/workspace','/auth/support','/auth/bookings','/auth/trips','/auth/wishlist','/auth/me','/auth/profile','/auth/logout'], async (req,res) => {
   const marketing = req.path === '/auth/workspace/marketing/demo-campaigns'
   const moderation = req.path==='/auth/workspace/support/reviews'
   const feedback = req.path==='/auth/reviews'
@@ -242,8 +244,9 @@ app.all(['/auth/account-summary','/auth/payments','/auth/reviews','/auth/workspa
   const planning = req.path === '/auth/trips'
   const saved = req.path === '/auth/wishlist'
   const waitlist=req.path==='/auth/group-waitlist'
+  const circles=req.path==='/auth/planning-circles'
   const summary=req.path==='/auth/account-summary'
-  const read = summary || history || finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || group || waitlist || sandbox || tickets || applying || reviews || catalogueAdmin || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
+  const read = summary || history || finance || workspace || req.path === '/auth/me' || ((saved || planning || exceptions || cancellation || security || notices || holding || group || waitlist || circles || sandbox || tickets || applying || reviews || catalogueAdmin || proposing || ops || feedback || moderation || handling || marketing) && req.method === 'GET')
   const logout = req.path === '/auth/logout'
   if (req.method !== (read ? 'GET' : 'POST')) { res.sendStatus(405); return }
   const token = tokenPattern.exec(req.headers.cookie || '')?.[1]
@@ -284,6 +287,7 @@ app.all(['/auth/account-summary','/auth/payments','/auth/reviews','/auth/workspa
     if (tickets) return support(db,user.id,read,req.query,req.body)
     if (history) return paymentHistory(db,user.id,hash,req.query)
     if (notices) return inbox(db,user.id,hash,read,req.query,req.body)
+    if(circles){if(!read&&!circleQuota())return {status:429};return planningCircle(db,user.id,hash,read,req.query,req.body)}
     if(waitlist)return groupWaitlist(db,user.id,hash,read,req.query,req.body)
     if(group) return groupReservations(db,user.id,hash,read,req.query,req.body)
       if (holding) return holds(db,user.id,hash,read,req.query,req.body)
