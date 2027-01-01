@@ -10,16 +10,17 @@ import { TravelPhoto } from '@/components/TravelPhoto'
 import styles from '../journey-tools.module.css'
 import { money } from '@/features/tours'
 import type { Destination, CatalogPage, TourTier } from '../../../../../contracts/catalog'
-import type { Plan } from '../../../../../contracts/planner'
+import type { Plan,Preferences } from '../../../../../contracts/planner'
 
 const field=styles.field
 const indiaDate=(offset:number)=>new Date(Date.now()+330*60000+offset*86400000).toISOString().slice(0,10)
 
 const themes=[
   {name:'All experiences',value:'',hint:'Explore the full catalogue'},
-  {name:'Coast & water',value:'coast',hint:'Backwaters, beaches and coastal towns',places:['alappuzha','gokarna','vizag','rameswaram','munnar']},
-  {name:'Hills & nature',value:'nature',hint:'Tea gardens, valleys and hills',places:['araku','vizag','mysuru','munnar','madurai']},
-  {name:'Culture & heritage',value:'heritage',hint:'Temples, palaces and city walks',places:['hyderabad','warangal','gokarna','mysuru','madurai','rameswaram']},
+  {name:'Coast & water',value:'coast',hint:'Backwaters, beaches and coastal towns'},
+  {name:'Hills & nature',value:'nature',hint:'Tea gardens, valleys and hills'},
+  {name:'Culture & heritage',value:'heritage',hint:'Temples, palaces and city walks'},
+  {name:'Food & coffee',value:'food',hint:'Published tasting, food trails and plantation experiences'},
 ] as const
 export default function Planner() {
  const {locale,t}=useLocale();const tx=(english:string)=>discoveryText(locale,english)
@@ -30,6 +31,7 @@ export default function Planner() {
   const [tier,setTier]=useState<TourTier|''>('')
   const [flexibleDays,setFlexibleDays]=useState<0|1>(0)
   const [travelers,setTravelers]=useState(2)
+  const [companion,setCompanion]=useState<NonNullable<Preferences['companion']>>('')
   const [budget,setBudget]=useState('20000')
   const [basis,setBasis]=useState<'group'|'person'>('group')
   const [pickup,setPickup]=useState('')
@@ -63,16 +65,16 @@ export default function Planner() {
       const query=new URLSearchParams(location.search)
       const selectedRegion=query.get('region')||'', selectedTheme=query.get('experience')||'', selectedDestination=query.get('destination')||'', selectedPickup=query.get('pickup')||''
       const validatedRegion=['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'].includes(selectedRegion)?selectedRegion:''
-      const selectedExperience=themes.find(theme=>theme.value===selectedTheme)
       if(['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'].includes(selectedRegion))setRegion(selectedRegion)
-      if(['coast','nature','heritage'].includes(selectedTheme))setTheme(selectedTheme)
-      if(data.items.some((item:Destination)=>item.slug===selectedDestination&&(!validatedRegion||item.region===validatedRegion)&&(!selectedExperience||!('places' in selectedExperience)||(selectedExperience.places as readonly string[]).includes(item.slug))))setDestination(selectedDestination)
+      if(['coast','nature','heritage','food'].includes(selectedTheme))setTheme(selectedTheme)
+      if(data.items.some((item:Destination)=>item.slug===selectedDestination&&(!validatedRegion||item.region===validatedRegion)))setDestination(selectedDestination)
       if(cities.includes(selectedPickup))setPickup(selectedPickup)
       const style=query.get('tier');if(style==='Essential'||style==='Comfort'||style==='Luxury')setTier(style)
       if(query.get('flexibleDays')==='1')setFlexibleDays(1)
       const length=Number(query.get('days')), party=Number(query.get('travelers')), total=Number(query.get('budget')), selectedDate=query.get('date')||''
       if(Number.isInteger(length)&&length>=1&&length<=30)setDays(length)
       if(Number.isInteger(party)&&party>=1&&party<=12)setTravelers(party)
+      const groupType=query.get('companion');if(groupType==='solo'&&party===1||groupType==='couple'&&party===2||((groupType==='family'||groupType==='friends')&&party>=2&&party<=12))setCompanion(groupType as NonNullable<Preferences['companion']>)
       if(Number.isInteger(total)&&total>0&&total<=999999999)setBudget(String(total))
       if(/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&selectedDate>=indiaDate(1)&&selectedDate<=indiaDate(365))setDate(selectedDate)
     }).catch(()=>{if(!signal.aborted)setFailed(true)})
@@ -83,6 +85,7 @@ export default function Planner() {
   const totalBudget=Number(budget)*(basis==='person'?travelers:1)
   function stepValid(index:number){
     if(index===1&&(!Number.isInteger(days)||days<1||days>30||!Number.isInteger(travelers)||travelers<1||travelers>12||date&&(date<indiaDate(1)||date>indiaDate(365)))){setError('Choose 1 to 30 days, 1 to 12 travellers and a valid future date if needed.');return false}
+    if(index===1&&((companion==='solo'&&travelers!==1)||(companion==='couple'&&travelers!==2)||((companion==='family'||companion==='friends')&&travelers<2))){setError('Choose a traveller count consistent with your group type.');return false}
     if(index===2&&(!Number.isSafeInteger(totalBudget)||totalBudget<1||totalBudget>999999999)){setError('Enter a valid whole-rupee budget for your group.');return false}
     setError('');return true
   }
@@ -93,6 +96,7 @@ export default function Planner() {
     if(region)query.set('region',region)
     if(pickup)query.set('pickup',pickup)
     if(theme)query.set('experience',theme)
+    if(companion)query.set('companion',companion)
     if(tier)query.set('tier',tier)
     if(flexibleDays)query.set('flexibleDays','1')
     setBusy(true);setError('');setPlan(undefined);setShare('');setShareNotice('')
@@ -110,11 +114,11 @@ export default function Planner() {
     try{await navigator.clipboard.writeText(share);setShareNotice('Trip finder link copied.')}
     catch{setShareNotice('Select and copy the link below.')}
   }
-  const themed=themes.find(x=>x.value===theme)
-  const filtered=places.filter(p=>(!region||p.region===region)&&(!themed||!('places' in themed)||(themed.places as readonly string[]).includes(p.slug)))
-  const needsDestination=Boolean(region||theme)
+  const filtered=places.filter(p=>!region||p.region===region)
+  const needsDestination=Boolean(region)
   const chooseRegion=(value:string)=>{setRegion(value);setDestination('')}
-  const chooseTheme=(value:string)=>{setTheme(value);setDestination('')}
+  const chooseTheme=(value:string)=>{setTheme(value)}
+  const chooseCompanion=(value:NonNullable<Preferences['companion']>)=>{setCompanion(value);if(value==='solo')setTravelers(1);else if(value==='couple')setTravelers(2);else if(value&&travelers<2)setTravelers(2)}
   return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className={styles.shell}>
     <div className={styles.breadcrumb}><a href="/">{tx("Home")}</a><span aria-hidden="true">/</span><span>{tx("Trip finder")}</span></div>
     <section className={styles.hero}>
@@ -139,10 +143,10 @@ export default function Planner() {
         {step===1&&<section className={styles.step}><div className={styles.stepHeading}><span>02</span><div><h2 ref={stepRef} tabIndex={-1}>{tx("Set the pace")}</h2><p>{tx("Choose exact trip length or allow one day either side.")}</p></div></div>
           <div className={styles.fieldGrid}>
             <label>{tx("Trip length (days)")}<input className={field} name="days" type="number" min={1} max={30} value={days} onChange={e=>setDays(e.target.valueAsNumber||0)} required disabled={busy}/></label>
-            <label>{tx("Duration flexibility")}<select className={field} value={flexibleDays} onChange={e=>setFlexibleDays(e.target.value==='1'?1:0)} disabled={busy}><option value={0}>{tx("Exact length")}</option><option value={1}>{tx("One day either side")}</option></select></label><label>{tx("Travellers")}<input name="travelers" className={field} type="number" min={1} max={12} value={travelers} onChange={e=>setTravelers(e.target.valueAsNumber||0)} required disabled={busy}/></label>
+            <label>{tx("Duration flexibility")}<select className={field} value={flexibleDays} onChange={e=>setFlexibleDays(e.target.value==='1'?1:0)} disabled={busy}><option value={0}>{tx("Exact length")}</option><option value={1}>{tx("One day either side")}</option></select></label><label>{tx("Who is travelling?")}<select className={field} value={companion} onChange={e=>chooseCompanion(e.target.value as NonNullable<Preferences['companion']>)} disabled={busy}><option value="">{tx("No preference")}</option><option value="solo">{tx("Solo traveller")}</option><option value="couple">{tx("Two travellers / couple")}</option><option value="family">{tx("Family")}</option><option value="friends">{tx("Friends / group")}</option></select><small>{tx("Group type helps set traveller count; it does not certify suitability, child policies or accessibility.")}</small></label><label>{tx("Travellers")}<input name="travelers" className={field} type="number" min={companion==='family'||companion==='friends'?2:1} max={12} value={travelers} onChange={e=>setTravelers(e.target.valueAsNumber||0)} required disabled={busy||companion==='solo'||companion==='couple'}/></label>
             <label>{tx("Travel style")}<select className={field} value={tier} disabled={busy} onChange={e=>setTier(e.target.value as TourTier|'')}><option value="">{tx("Lowest published package estimate")}</option><option value="Essential">{t("Essential • shared transport, fixed schedule","Essential • ఉమ్మడి వాహనం, నిర్ణీత సమయం")}</option><option value="Comfort">{t("Comfort • private vehicle, upgraded stays","Comfort • ప్రైవేట్ వాహనం, మెరుగైన వసతి")}</option><option value="Luxury">{t("Luxury • premium private, flexible pacing","Luxury • ప్రీమియం ప్రైవేట్ వాహనం, సమయ వెసులుబాటు")}</option></select><small>{tx("Selected tier prices are matched; door transfers require separate quote.")}</small></label><label className={styles.fullWidth}>{tx("Departure date in India")} <small>{tx("(optional)")}</small><input type="date" name="date" className={field} value={date} onChange={e=>setDate(e.target.value)} min={indiaDate(1)} max={indiaDate(365)} disabled={busy}/></label>
           </div>
-          <p className={styles.muted}>{tx("If you select a date, only fictional departures with enough demo seats match. No date means seats are not checked.")}</p>
+          {companion==='solo'&&<p className={styles.muted}>{tx("Solo estimates use published per-person rates; single-room supplements are not quoted.")} <a href="/group-departures">{tx("Explore shared trips for solo travellers")}</a></p>}<p className={styles.muted}>{tx("If you select a date, only fictional departures with enough demo seats match. No date means seats are not checked.")}</p>
         </section>}
         {step===2&&<section className={styles.step}><div className={styles.stepHeading}><span>03</span><div><h2 ref={stepRef} tabIndex={-1}>{tx("Make the budget yours")}</h2><p>{tx("Choose your package budget per person or for the whole group.")}</p></div></div>
           <div className={styles.filtersBudget}><button type="button" aria-pressed={basis==='group'} onClick={()=>{if(basis==='person')setBudget(String(totalBudget));setBasis('group');setPlan(undefined);setShare('')}}>{tx("Total group")}</button><button type="button" aria-pressed={basis==='person'} onClick={()=>{if(basis==='group'&&travelers>0)setBudget(String(Math.floor(totalBudget/travelers)));setBasis('person');setPlan(undefined);setShare('')}}>{tx("Per person")}</button></div>
@@ -151,7 +155,7 @@ export default function Planner() {
         </section>}
         <div className={styles.finderActions}>{step>0&&<button className="ri-btn ri-btn-outline" type="button" disabled={busy} onClick={()=>goStep(step-1)}>{tx("Back")} ←</button>}<button className="ri-btn ri-btn-primary" type="submit" disabled={busy}>{step<2?t('Continue →','కొనసాగించండి →'):busy?'Finding journeys…':t('Find my journeys →','నా ప్రయాణాలను వెతకండి →')}</button></div>
       </div>
-      <aside className={styles.aside}><p className={styles.kicker}>{tx("YOUR TRIP BRIEF")}</p><h2>{tx("Ready to roam?")}</h2><dl><div><dt>{tx("Destination")}</dt><dd>{places.find(p=>p.slug===destination)?.place||tx('Any matching destination')}</dd></div><div><dt>{tx("Region")}</dt><dd>{region?tx(region):tx('All South India')}</dd></div><div><dt>{tx("Starting city")}</dt><dd>{pickup||tx('Any published start')}</dd></div><div><dt>{tx("Length")}</dt><dd>{days||'—'} {tx(days===1?'day':'days')}</dd></div><div><dt>{tx("Group")}</dt><dd>{travelers||'—'} {tx(travelers===1?'traveller':'travellers')}</dd></div><div><dt>{tx("Total budget")}</dt><dd>{totalBudget>0?money(totalBudget):'—'}</dd></div></dl><div className={styles.summaryPrice}><small>{tx("Budget per traveller")}</small><strong>{totalBudget>0&&travelers>0?money(Math.floor(totalBudget/travelers)):'—'}</strong></div><button className="ri-btn ri-btn-primary w-full" type="submit" disabled={busy}>{step<2?t('Continue →','కొనసాగించండి →'):busy?'Finding tours…':t('Find my journeys →','నా ప్రయాణాలను వెతకండి →')}</button><p>{tx("Matches come from our demo catalogue, up to three, lowest total price first. Estimates cover the package only.")}</p><a href="/customize" className={styles.textButton}>{tx("Prefer your own route? Customize a trip")}</a></aside>
+      <aside className={styles.aside}><p className={styles.kicker}>{tx("YOUR TRIP BRIEF")}</p><h2>{tx("Ready to roam?")}</h2><dl><div><dt>{tx("Destination")}</dt><dd>{places.find(p=>p.slug===destination)?.place||tx('Any matching destination')}</dd></div><div><dt>{tx("Region")}</dt><dd>{region?tx(region):tx('All South India')}</dd></div><div><dt>{tx("Starting city")}</dt><dd>{pickup||tx('Any published start')}</dd></div><div><dt>{tx("Length")}</dt><dd>{days||'—'} {tx(days===1?'day':'days')}</dd></div><div><dt>{tx("Group")}</dt><dd>{travelers||'—'} {tx(travelers===1?'traveller':'travellers')}</dd></div>{companion&&<div><dt>{tx("Who is travelling?")}</dt><dd>{tx(companion==='solo'?'Solo traveller':companion==='couple'?'Two travellers / couple':companion==='family'?'Family':'Friends / group')}</dd></div>}<div><dt>{tx("Total budget")}</dt><dd>{totalBudget>0?money(totalBudget):'—'}</dd></div></dl><div className={styles.summaryPrice}><small>{tx("Budget per traveller")}</small><strong>{totalBudget>0&&travelers>0?money(Math.floor(totalBudget/travelers)):'—'}</strong></div><button className="ri-btn ri-btn-primary w-full" type="submit" disabled={busy}>{step<2?t('Continue →','కొనసాగించండి →'):busy?'Finding tours…':t('Find my journeys →','నా ప్రయాణాలను వెతకండి →')}</button><p>{tx("Matches come from our demo catalogue, up to three, lowest total price first. Estimates cover the package only.")}</p><a href="/customize" className={styles.textButton}>{tx("Prefer your own route? Customize a trip")}</a></aside>
     </form>
     {busy&&<p className={styles.status} role="status">Searching the demo catalogue for eligible packages…</p>}
     {error&&<p className={styles.status} role="alert">{tx(error)}</p>}
@@ -164,7 +168,7 @@ export default function Planner() {
         const matchRegion=tour.region||(['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'] as const).find(r=>r===place?.region)
         return <article key={tour.slug} className={styles.tripCard}>
           {matchRegion&&<div className={styles.cardPhoto}><TravelPhoto region={matchRegion} destination={tour.destination} imageKey={tour.slug==='canal-stay'?'kerala-hero':tour.image_key}/><span>{tour.days} {tx("days")}</span></div>}
-          <div className={styles.cardBody}><p className={styles.kicker}>{place?.region||tour.place}</p><div className="ri-wishlist-card-heading"><h3 lang="en"><a href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tour.title}</a></h3><span lang="en"><WishlistHeart tour={tour} inline/></span></div><p className={styles.muted}>{t("Start:","ప్రారంభం:")} <span lang="en">{tour.pickup}</span></p>{tour.tier&&<p lang="en" className={styles.muted}><strong>{tour.tier}</strong> · {tour.stay} · {tour.meals} · {tour.transport}</p>}{tour.route_stops?.length?<p lang="en" className={styles.muted}>{tour.route_stops.join(' → ')}</p>:null}<div className={styles.matchReasons}><strong>{tx("Why this matches")}</strong><ul><li>{plan.preferences.flexibleDays?t(tour.days+' days within your flexible duration',tour.days+' రోజులు మీ వ్యవధి వెసులుబాటులో ఉన్నాయి'):t('Exactly '+plan.preferences.days+' days','ఖచ్చితంగా '+plan.preferences.days+' రోజులు')}</li>{tour.tier&&<li>{t("Matches your "+tour.tier+" travel style",tour.tier+" ప్రయాణ శైలికి సరిపోతుంది")}</li>}<li>{tx("Within your total package budget")}</li>{plan.preferences.pickup&&<li>{tx("Starts in your selected city")}</li>}{plan.preferences.region&&<li>{tx("Matches your region")}</li>}{plan.preferences.experience&&<li>{tx("Destination matches your chosen theme")}</li>}{plan.preferences.date&&<li>{tx("Enough demo seats at search time")}</li>}</ul></div><div className={styles.resultPrice}><small>{tx("Estimated package total")} • {plan.preferences.travelers} {tx("travellers")}</small><strong>{money(tour.total)}</strong><span>{money(tour.price)} {tx("/ person")} • {money(plan.preferences.budget-tour.total)} {tx("under budget")}</span></div><p className={styles.muted}>{plan.preferences.date?t('Demo seats matched on '+plan.preferences.date+' (not reserved).',plan.preferences.date+' తేదీకి డెమో సీట్లు సరిపడ్డాయి (రిజర్వ్ కాలేదు).'):tx('Dates and seats not checked.')}</p><details><summary>{tx("What's excluded")}</summary><p lang="en">{tour.exclusions}</p></details><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tx("View tour & tiers")} →</a></div>
+          <div className={styles.cardBody}><p className={styles.kicker}>{place?.region||tour.place}</p><div className="ri-wishlist-card-heading"><h3 lang="en"><a href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tour.title}</a></h3><span lang="en"><WishlistHeart tour={tour} inline/></span></div><p className={styles.muted}>{t("Start:","ప్రారంభం:")} <span lang="en">{tour.pickup}</span></p>{tour.tier&&<p lang="en" className={styles.muted}><strong>{tour.tier}</strong> · {tour.stay} · {tour.meals} · {tour.transport}</p>}{tour.route_stops?.length?<p lang="en" className={styles.muted}>{tour.route_stops.join(' → ')}</p>:null}<div className={styles.matchReasons}><strong>{tx("Why this matches")}</strong><ul><li>{plan.preferences.flexibleDays?t(tour.days+' days within your flexible duration',tour.days+' రోజులు మీ వ్యవధి వెసులుబాటులో ఉన్నాయి'):t('Exactly '+plan.preferences.days+' days','ఖచ్చితంగా '+plan.preferences.days+' రోజులు')}</li>{tour.tier&&<li>{t("Matches your "+tour.tier+" travel style",tour.tier+" ప్రయాణ శైలికి సరిపోతుంది")}</li>}<li>{tx("Within your total package budget")}</li>{plan.preferences.pickup&&<li>{tx("Starts in your selected city")}</li>}{plan.preferences.region&&<li>{tx("Matches your region")}</li>}{plan.preferences.experience&&<li>{tx("Published itinerary matches your chosen theme")}</li>}{plan.preferences.date&&<li>{tx("Enough demo seats at search time")}</li>}</ul></div><div className={styles.resultPrice}><small>{tx("Estimated package total")} • {plan.preferences.travelers} {tx("travellers")}</small><strong>{money(tour.total)}</strong><span>{money(tour.price)} {tx("/ person")} • {money(plan.preferences.budget-tour.total)} {tx("under budget")}</span></div><p className={styles.muted}>{plan.preferences.date?t('Demo seats matched on '+plan.preferences.date+' (not reserved).',plan.preferences.date+' తేదీకి డెమో సీట్లు సరిపడ్డాయి (రిజర్వ్ కాలేదు).'):tx('Dates and seats not checked.')}</p><details><summary>{tx("What's excluded")}</summary><p lang="en">{tour.exclusions}</p></details><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tx("View tour & tiers")} →</a></div>
         </article>
       })}</div>
       <p className={styles.muted}>{tx("Indicative package prices only. Taxes, travel to the pickup location and listed extras are excluded. Comfort/Luxury door transfers require a separate origin-based quote. There are no real reservations or payments.")}</p>

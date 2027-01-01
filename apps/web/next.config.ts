@@ -9,7 +9,7 @@ const config: NextConfig = {
   distDir: process.env.TRAVEL_BUILD_DIR || ".next",
   reactStrictMode: true,
   async rewrites() {
-    const auth = ['account-summary','payments','reviews','workspace/support/reviews','security','notifications','test-review','workspace/finance/test-reviews','holds','group-reservations','group-waitlist','planning-circles','payment-config','test-payment','workspace/marketing/demo-campaigns','workspace/support/demo-cases','workspace/ops/demo-fulfilment','workspace/finance/demo-report','workspace/partner/packages','workspace/partner-applications','workspace/admin/catalog','partner-application','workspace','workspace/login','support','bookings','trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
+    const auth = ['account-summary','payments','reviews','workspace/support/reviews','security','notifications','test-review','workspace/finance/test-reviews','holds','group-reservations','group-waitlist','planning-circles','collections','payment-config','test-payment','workspace/marketing/demo-campaigns','workspace/support/demo-cases','workspace/ops/demo-fulfilment','workspace/finance/demo-report','workspace/partner/packages','workspace/partner-applications','workspace/admin/catalog','partner-application','workspace','workspace/login','support','bookings','trips','wishlist','register','login','me','profile','logout','google/status','google/start','google/callback'].map(action => ({
       source: '/api/auth/' + action,
       destination: apiBase+'/auth/' + action,
     }))

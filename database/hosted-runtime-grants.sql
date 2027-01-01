@@ -56,3 +56,5 @@ GRANT INSERT(custom_itinerary), UPDATE(custom_itinerary) ON trip_plans TO travel
 GRANT EXECUTE ON FUNCTION public.demo_group_waitlist_action(uuid,bytea,text,uuid,integer) TO travel_app;
 
 GRANT EXECUTE ON FUNCTION public.planning_circle_action(uuid,bytea,text,uuid,uuid,jsonb,bytea) TO travel_app;
+
+GRANT EXECUTE ON FUNCTION public.private_collection_action(uuid,bytea,text,uuid,uuid,jsonb) TO travel_app;

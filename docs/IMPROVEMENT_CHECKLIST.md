@@ -384,14 +384,14 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 286 [Verified] Provide filtering and sorting. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 287 [Verified] Display updated prices. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 288 [Verified] Provide meaningful empty states. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
-- 289 [Deferred] Support organized travel collections. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 289 [Verified] Support organized travel collections. - Private owner-only named package/destination collections, create/rename/add/remove/archive, 12 collections/24 items, public catalogue only. Actual owner browser and independent account isolation verified; no shared booking or private data.
 - 290 [Implemented] Allow optional wishlist sharing with privacy controls. - Actual guest shortlist modal defaults to zero selections; preview only selected published names/clean URLs, reviewed gate before clipboard. Browser checked text and button gating, no clipboard/external sharing performed. No account IDs, dates or prices.
 
 ## 17. Trip Finder Improvements — P1
 - 291 [Verified] Step-by-step progress indicator. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
 - 292 [Verified] Departure city selection. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
 - 293 [Verified] Number of travellers. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
-- 294 [Deferred] Travel companion type. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 294 [Verified] Travel companion type. - Optional solo/couple/family/friends context, count validated client and server; solo count 1, couple 2, groups >=2. Actual solo food-theme search and published estimates; not unverified suitability/accessibility/child or single-room guarantees.
 - 295 [Verified] Preferred destinations. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
 - 296 [Verified] Travel interests. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
 - 297 [Verified] Preferred travel dates. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
@@ -805,3 +805,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 
 ## 2027-01-01: Trip Finder route-specific experience correction
 - Found inaccurate hard-coded destination-only experience mapping (e.g. all Munnar packages could be coastal irrespective of actual itinerary). Trip Finder now uses the same published title, place, route stops and itinerary evidence taxonomy as catalogue search for Coast/Water, Nature, Heritage. Internal match flag not returned publicly. No changed prices, provider claims, booking semantics or database rows. Actual local query matched each recommendation to its published catalogue theme: coast three, nature two, heritage two. Regression inland-only Munnar rejected for coast, true multi-stop Munnar/Alappuzha included. API 64 standard tests passed + 17 optional skipped; types pass.
+
+## 2027-01-01: Private collections and truthful group preference
+- Migration 038 adds two private RLS tables and scoped owner-only function; no direct runtime grant, no booking or real inventory data. Restricted rollback tests passed (wrong session/staff, cross-owner, item isolation, invalid public item, duplicate, archive, lifetime cap, raw-table denial). Actual browser: guest gate, synthetic owner create, add Alappuzha package and Gokarna destination, rename, remove package, archive read-only. Separate synthetic account saw empty collections and no owner title. Telugu mobile guest heading/no overflow, console clean; both synthetic accounts signed out and exact cleanup restored 333 users/56 bookings/3 group reservations/0 collections/0 circles/0 waitlists. Migration 38.
+- Trip Finder optional solo/couple/family/friends; exact count validated client/server, solo exposes shared departures link and unquoted single room supplement. Added actual Food/Coffee published itinerary theme; removed stale destination-only dropdown constraints. Actual browser chose food then solo (locked 1 traveller) and returned three real catalogue matches with correct theme reason, actual API contradictory solo count 2 returns 400. No claim of family, senior or child suitability. 66 standard API pass/17 optional skipped, 83 web pass, production build 51 pages.

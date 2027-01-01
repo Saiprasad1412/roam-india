@@ -11,16 +11,17 @@ const regions=['','Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'
 type EvidenceCandidate=Candidate & {theme_matched?:boolean}
 
 export function preferences(input:Record<string,unknown>,now=Date.now()):Preferences|undefined {
-  const keys=['destination','date','budget','days','travelers','region','pickup','experience','tier','flexibleDays']
+  const keys=['destination','date','budget','days','travelers','region','pickup','experience','tier','flexibleDays','companion']
   if (Object.entries(input).some(([k,v])=>!keys.includes(k) || typeof v!=='string')) return
-  const {destination='',date='',budget,days,travelers,region='',pickup='',experience='',tier='',flexibleDays=''}=input as Record<string,string>
-  if(!['','Essential','Comfort','Luxury'].includes(tier)||!['','0','1'].includes(flexibleDays)||!(regions as readonly string[]).includes(region)||!['','coast','nature','heritage'].includes(experience)||pickup.length>100||/[\u0000-\u001f\u007f]/.test(pickup))return
+  const {destination='',date='',budget,days,travelers,region='',pickup='',experience='',tier='',flexibleDays='',companion=''}=input as Record<string,string>
+  if(!['','Essential','Comfort','Luxury'].includes(tier)||!['','0','1'].includes(flexibleDays)||!(regions as readonly string[]).includes(region)||!['','coast','nature','heritage','food'].includes(experience)||!['','solo','couple','family','friends'].includes(companion)||pickup.length>100||/[\u0000-\u001f\u007f]/.test(pickup))return
   if ((destination && (destination.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(destination))) ||
     !bounded(budget,999999999) || !bounded(days,30) || !bounded(travelers,12)) return
+  if((companion==='solo'&&Number(travelers)!==1)||(companion==='couple'&&Number(travelers)!==2)||(['family','friends'].includes(companion)&&Number(travelers)<2))return
   const india=now+330*60000
   if (date && (!/^\d{4}-\d\d-\d\d$/.test(date) || !Number.isFinite(Date.parse(date)) ||
     iso(Date.parse(date))!==date || date<=iso(india) || date>iso(india+365*day))) return
-  return {destination,date,budget:Number(budget),days:Number(days),travelers:Number(travelers),region:region as Preferences['region'],pickup:pickup.trim(),experience:experience as Preferences['experience'],tier:tier as Preferences['tier'],flexibleDays:flexibleDays==='1'?1:0}
+  return {destination,date,budget:Number(budget),days:Number(days),travelers:Number(travelers),region:region as Preferences['region'],pickup:pickup.trim(),experience:experience as Preferences['experience'],tier:tier as Preferences['tier'],...(companion?{companion:companion as Preferences['companion']}:{}),flexibleDays:flexibleDays==='1'?1:0}
 }
 
 export interface TripRanker {

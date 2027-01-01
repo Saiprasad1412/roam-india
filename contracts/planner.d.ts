@@ -8,7 +8,8 @@ export interface Preferences {
   travelers:number
   region?:Tour['region']|''
   pickup?:string
-  experience?:'coast'|'nature'|'heritage'|''
+  experience?:'coast'|'nature'|'heritage'|'food'|''
+  companion?:'solo'|'couple'|'family'|'friends'|''
   tier?:TourTier|''
   flexibleDays?:0|1
 }
