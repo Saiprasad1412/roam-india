@@ -1,5 +1,6 @@
 import type {Tour} from '../../../../contracts/catalog'
 import land from './routeMapLand.json'
+import water from './routeMapWater.json'
 
 interface GeoPoint {lat:number;lon:number;source:string;aliases?:readonly string[];area?:boolean}
 const wiki=(id:string)=>'https://www.wikidata.org/wiki/'+id
@@ -95,6 +96,29 @@ export function projectMap(lon:number,lat:number,frame:MapFrame){return [(lon-fr
 export function mapLandPaths(frame:MapFrame){
  return land.polygons.map(poly=>poly.map(ring=>ring.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')+' Z').join(' '))
 }
+export function panMapFrame(frame:MapFrame,dx:number,dy:number):MapFrame{
+ return clampMap({...frame,lon:frame.lon-dx/(COS*frame.scale),lat:frame.lat+dy/frame.scale})
+}
+export function zoomMapFrame(frame:MapFrame,factor:number,anchorX=MAP_WIDTH/2,anchorY=MAP_HEIGHT/2):MapFrame{
+ const scale=Math.min(1600,Math.max(MIN_MAP_SCALE,frame.scale*factor))
+ const lon=frame.lon+(anchorX-MAP_WIDTH/2)/COS*(1/frame.scale-1/scale)
+ const lat=frame.lat-(anchorY-MAP_HEIGHT/2)*(1/frame.scale-1/scale)
+ return clampMap({lon,lat,scale})
+}
+export function indexedRouteSegments(stops:MapItem[]){
+ return stops.slice(1).flatMap((end,i)=>stops[i].point&&end.point?[{fromIndex:i,toIndex:i+1,from:stops[i].point!,to:end.point!}]:[])
+}
+export function approximateMapScale(frame:MapFrame){
+ const kmPerPixel=111.2*Math.cos(frame.lat*Math.PI/180)/(COS*frame.scale)
+ const maxKm=kmPerPixel*88
+ const unit=10**Math.floor(Math.log10(maxKm))
+ const km=[5,2,1].map(n=>n*unit).find(n=>n<=maxKm)??unit
+ return {km,pixels:km/kmPerPixel}
+}
+export function mapWaterPaths(frame:MapFrame){
+ const path=(points:number[][])=>points.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')
+ return {rivers:water.rivers.map(r=>({name:r.name,path:path(r.points),label:projectMap(...(r.points[Math.floor(r.points.length/2)] as [number,number]),frame)})),lakes:water.lakes.map((l:{name:string;rings:number[][][]})=>({name:l.name,path:l.rings.map(r=>path(r)+' Z').join(' ')}))}
+}
 export function routeSegments(stops:MapItem[]){
  return stops.slice(1).flatMap((end,i)=>stops[i].point&&end.point?[[stops[i].point!,end.point]]:[])
 }
@@ -103,4 +127,4 @@ export function groupedMapMarkers(items:MapItem[]){
  for(const item of items){if(!item.point)continue;const group=groups.find(g=>g[0].point?.lon===item.point!.lon&&g[0].point?.lat===item.point!.lat);if(group)group.push(item);else groups.push([item])}
  return groups
 }
-export const landAttribution={source:land.source,license:land.license,sha256:land.sha256}
+export const landAttribution={source:land.source,license:land.license,sha256:land.sha256,waterSources:water.sources}

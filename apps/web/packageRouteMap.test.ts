@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fitMap,groupedMapMarkers,landAttribution,mapLandPaths,projectMap,routeLocations,routeMapItems,routeSegments,MAP_WIDTH,MAP_HEIGHT} from './src/features/routeMapModel'
+import {approximateMapScale,clampMap,indexedRouteSegments,mapWaterPaths,panMapFrame,zoomMapFrame,fitMap,groupedMapMarkers,landAttribution,mapLandPaths,projectMap,routeLocations,routeMapItems,routeSegments,MAP_WIDTH,MAP_HEIGHT} from './src/features/routeMapModel'
 import evidence from './packageRouteMapFixtures.json'
+import land from './src/features/routeMapLand.json'
+import water from './src/features/routeMapWater.json'
 test('published route places have verified approximate coordinates and ordered repeated stops',()=>{
  assert.equal(Object.keys(routeLocations).length,22)
  for(const [place,point] of Object.entries(routeLocations)){
@@ -37,6 +39,42 @@ test('a sight and its actual days are shown only from explicit itinerary names, 
 test('land geometry attribution and projection yield finite closed paths',()=>{
  assert.match(landAttribution.sha256,/^[a-f0-9]{64}$/)
  const paths=mapLandPaths({lon:78,lat:13,scale:100})
- assert.equal(paths.length,6)
+ assert.equal(paths.length,23)
  assert.ok(paths.every(path=>path.startsWith('M')&&path.endsWith(' Z')&&!/NaN|Infinity/.test(path)))
+})
+
+test('focused zoom preserves geographic anchor while pan and scale stay within local map coverage',()=>{
+ const frame={lon:78,lat:13,scale:180}
+ const p=projectMap(78.5,13.3,frame)
+ const zoomed=zoomMapFrame(frame,1.4,p[0],p[1])
+ const after=projectMap(78.5,13.3,zoomed)
+ assert.ok(Math.abs(p[0]-after[0])<1e-8&&Math.abs(p[1]-after[1])<1e-8)
+ assert.deepEqual(panMapFrame(frame,0,0),clampMap(frame))
+ const bounded=panMapFrame(frame,100000,100000)
+ assert.deepEqual(bounded,clampMap(bounded))
+ const scale=approximateMapScale(frame)
+ assert.ok(scale.km>0&&scale.pixels>0&&scale.pixels<=88.001)
+})
+test('named Natural Earth rivers are finite physical path data; selected segment retains true route indices',()=>{
+ const data=mapWaterPaths({lon:78,lat:14,scale:100})
+ assert.equal(data.rivers.length,29)
+ assert.equal(data.lakes.length,6)
+ assert.ok(data.rivers.some(r=>r.name==='Cauvery'))
+ assert.ok(data.rivers.every(r=>r.path.startsWith('M')&&!/NaN|Infinity/.test(r.path)))
+ assert.ok(data.lakes.every(l=>l.path.startsWith('M')&&l.path.endsWith(' Z')&&!/NaN|Infinity/.test(l.path)))
+ assert.equal(landAttribution.waterSources.length,2)
+ const {stops}=routeMapItems({route_stops:['Hyderabad','Unknown','Warangal','Hyderabad'],pickup:'Hyderabad',place:'Warangal',region:'Telangana'})
+ const segments=indexedRouteSegments(stops)
+ assert.deepEqual(segments.map(s=>[s.fromIndex,s.toIndex]),[[2,3]])
+})
+test('10m authoritative clipped physical vectors preserve closed rings, bounds, source hashes and bounded payload',()=>{
+ assert.match(land.source,/ne_10m_land\.geojson$/)
+ assert.equal(land.sha256,'1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416')
+ assert.equal(water.sources[0].sha256,'bb854a900ecbd3b408df46d5e16e3e0f974ba55993f9d8b5c26e855273c0905a')
+ assert.equal(water.sources[1].sha256,'2d036f53dedec578001c5c30c2959ee7d4eebc1306900fa4367c49929ec8f2d9')
+ const rings=[...land.polygons.flat(),...water.lakes.flatMap(l=>l.rings)]
+ assert.ok(rings.every(r=>r.length>=4&&r[0][0]===r.at(-1)?.[0]&&r[0][1]===r.at(-1)?.[1]))
+ const points=[...rings.flat(),...water.rivers.flatMap(r=>r.points)]
+ assert.ok(points.every(([lon,lat])=>lon>=72.5&&lon<=84.5&&lat>=7.5&&lat<=19.5))
+ assert.ok(JSON.stringify(land).length+JSON.stringify(water).length<=110*1024)
 })
