@@ -4,7 +4,7 @@ import {usePackageText} from './packageLocale'
 import type {TourTier} from '../../../../contracts/catalog'
 import {TierDetailedPlan} from './TierDetailedPlan'
 import {experienceSummary} from './routeHighlights'
-import {ItineraryJourney} from './ItineraryJourney'
+import {PlacesYouVisit} from './PlacesYouVisit'
 import {TierInclusions} from './TierInclusions'
 import {RelatedTours} from './RelatedTours'
 import {RecentlyViewedTrips} from './RecentlyViewedTrips'
@@ -59,7 +59,7 @@ export function PackageDetails({tour,initialTier,initialTravellers=1,initialMeal
  </section>}
  <PackageQuickFacts tour={tour} tier={active} meal={meal} selected={!!tier}/>
  <dialog ref={dialog} aria-labelledby="detailed-plan-title" className="ri-plan-dialog m-auto w-[94vw] max-w-5xl max-h-[91dvh] overflow-auto rounded-2xl bg-canvas p-4 lg:p-7 text-ink backdrop:bg-ink/60"><form method="dialog" className="sticky top-0 z-10 flex items-center gap-3 justify-between p-3 bg-white rounded-xl mb-4"><h2 id="detailed-plan-title" className="font-bold text-lg">{active} {tr('detailed plan')}</h2><button className="ri-btn ri-btn-outline">{tr('Close')}</button></form><TierDetailedPlan tour={tour} tier={active} meal={meal}/></dialog>
- <div className="space-y-7"><ItineraryJourney tour={tour} tier={active} meal={meal}/><TierInclusions tour={tour} tier={active} meal={meal}/></div>
+ <div className="space-y-7"><PlacesYouVisit tour={tour}/><TierInclusions tour={tour} tier={active} meal={meal}/></div>
  <section id="route-map" className="ri-panel mt-8 mb-7 scroll-mt-24" aria-labelledby="route-map-heading"><p className="ri-eyebrow">{tr('The route')}</p><h2 id="route-map-heading" className="text-2xl font-bold mt-2">Explore your journey on the map</h2><PackageRouteMap key={tour.slug} tour={tour}/></section>
  <RelatedTours tour={tour} tier={active} travellers={quantity} meal={meal}/><RecentlyViewedTrips currentSlug={tour.slug}/>
  <div className="ri-package-mobile-book"><div><small>Estimated subtotal</small><strong>{validTravellers(quantity)?estimate?money(estimate.subtotal):displayRange(range.min*quantity,range.max*quantity):'Select travellers'}</strong></div><a className="ri-btn ri-btn-primary" href={tier?checkout:'#travel-style'} aria-disabled={!!tier&&!valid}>{tier?'Checkout':'Choose style'}</a></div>

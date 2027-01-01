@@ -129,8 +129,8 @@ export async function trips(db:PoolClient,user:string,read:boolean,query:Record<
     id = result.rows[0].id
   }
   const result = await db.query<Trip>(`SELECT p.id,p.destination,to_char(p.start_date,'YYYY-MM-DD') AS date,
-    p.travelers,p.stay,p.meals,p.transport,p.notes,p.custom_days,p.custom_stops,p.custom_itinerary,p.start_mode,p.origin_city,p.transfer_band,p.custom_services,p.custom_preferences,c.slug,c.title,p.tier,p.meal_option, CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int+CASE WHEN p.meal_option='included' THEN package_meal_allowance(p.tier,c.days) ELSE 0 END END AS price,
-    ((CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int+CASE WHEN p.meal_option='included' THEN package_meal_allowance(p.tier,c.days) ELSE 0 END END)::numeric*p.travelers)::float8 AS estimate
+    p.travelers,p.stay,p.meals,p.transport,p.notes,p.custom_days,p.custom_stops,p.custom_itinerary,p.start_mode,p.origin_city,p.transfer_band,p.custom_services,p.custom_preferences,p.package_slug AS slug,coalesce(c.title,p.catalog_snapshot->>'title') AS title,(p.package_slug IS NOT NULL AND c.slug IS NULL) AS archived,p.catalog_snapshot AS archived_plan,p.tier,p.meal_option, CASE WHEN p.tier IS NULL THEN coalesce(c.price,(p.catalog_snapshot->>'price')::int) ELSE coalesce((c.tiers->p.tier->>'price')::int,(p.catalog_snapshot->'tiers'->p.tier->>'price')::int)+CASE WHEN p.meal_option='included' THEN package_meal_allowance(p.tier,coalesce(c.days,(p.catalog_snapshot->>'days')::int)) ELSE 0 END END AS price,
+    ((CASE WHEN p.tier IS NULL THEN coalesce(c.price,(p.catalog_snapshot->>'price')::int) ELSE coalesce((c.tiers->p.tier->>'price')::int,(p.catalog_snapshot->'tiers'->p.tier->>'price')::int)+CASE WHEN p.meal_option='included' THEN package_meal_allowance(p.tier,coalesce(c.days,(p.catalog_snapshot->>'days')::int)) ELSE 0 END END)::numeric*p.travelers)::float8 AS estimate
     FROM trip_plans p LEFT JOIN public_catalog c ON c.slug=p.package_slug
     WHERE p.user_id=$1 AND ($2::uuid IS NULL OR p.id=$2)
     ORDER BY p.updated_at DESC,p.id`,[user,id])

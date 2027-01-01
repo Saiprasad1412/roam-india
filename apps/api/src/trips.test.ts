@@ -68,13 +68,16 @@ test('trips HTTP boundary',async t => {
       assert.equal((await request(a,{...add,userId:randomUUID()})).status,400)
       assert.equal((await request(a,{action:'create',plan:{...plan,estimate:1}})).status,400)
       assert.equal((await request(a,{action:'create',plan:{...plan,slug:'unlisted-trip'}})).status,404)
-      const [draft] = await read(await request(a,add))
+      const {rows:[tour]}=await pool.query('SELECT slug,price,place FROM public_catalog WHERE region= ORDER BY slug LIMIT 1',['Kerala'])
+      assert.ok(tour)
+      const livePlan={...plan,slug:tour.slug,destination:tour.place}
+      const [draft] = await read(await request(a,{action:'create',plan:livePlan}))
       assert.equal(draft.estimate,draft.price!*2)
-      assert.equal(draft.price,(await pool.query("SELECT price FROM public_catalog WHERE slug=$1",[plan.slug])).rows[0].price)
-      assert.equal(draft.destination,'Alappuzha')
+      assert.equal(draft.price,tour.price)
+      assert.equal(draft.destination,tour.place)
       assert.equal(draft.date,plan.date)
       const path = 'trips?id='+draft.id
-      const update = {action:'update',plan:{...plan,travelers:3}}
+      const update = {action:'update',plan:{...livePlan,travelers:3}}
       const del = {action:'delete'}
       assert.deepEqual(await read(await request(b)),[])
       for (const body of [undefined,update,del]) assert.equal((await request(b,body,path)).status,404)
@@ -82,7 +85,7 @@ test('trips HTTP boundary',async t => {
       assert.equal((await request(a)).status,401)
       const again = await signIn(first,false)
       assert.deepEqual(await read(await request(again,undefined,path)),[draft])
-      assert.equal((await read(await request(again,update,path)))[0].estimate,25500)
+      assert.equal((await read(await request(again,update,path)))[0].estimate,draft.price!*update.plan.travelers)
       const custom = await read(await request(again,{action:'update',plan:{...plan,slug:null}},path))
       assert.equal(custom[0].estimate,null)
       assert.equal(custom[0].price,null)

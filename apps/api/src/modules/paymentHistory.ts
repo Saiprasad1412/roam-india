@@ -10,7 +10,7 @@ export async function paymentHistory(db:PoolClient, user:string, hash:Buffer, qu
 
   if(kind==='simulator')await db.query("SELECT set_config('travel.customer_id',$1,true)",[user])
   const {rows} = kind==='simulator'?await db.query<PaymentRecord>(
-    `SELECT id AS booking,title,to_char(start_date,'YYYY-MM-DD') AS trip_date,(total*100)::text AS paise,currency,
+    `SELECT id AS booking,title,to_char(start_date,'YYYY-MM-DD') AS trip_date,(checkout_total*100)::text AS paise,currency,
      'simulated' AS state,cancelled_at IS NOT NULL AS cancelled,false AS expired FROM demo_bookings
      WHERE user_id=$1 AND simulation_payment_id IS NOT NULL AND ($2::uuid IS NULL OR id=$2)
      ORDER BY created_at DESC,id LIMIT 11 OFFSET $3`,[user,booking??null,(Number(page)-1)*10]):
@@ -24,4 +24,3 @@ export async function paymentHistory(db:PoolClient, user:string, hash:Buffer, qu
   }
   return {status:200,items}
 }
-

@@ -1,16 +1,16 @@
-import { inboxArgs } from './modules/inbox.js'
+import { inbox, inboxArgs } from './modules/inbox.js'
 import type { Inbox } from '../../../contracts/inbox.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { once } from 'node:events'
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { app } from './app.js'
 import { pool } from './db.js'
 import { parseBooking } from './modules/bookings.js'
 import type { DemoBooking, Preview } from '../../../contracts/bookings.js'
 import type { Trip } from '../../../contracts/trips.js'
 
-const plan = {destination:'Kerala',slug:'lake-cruise',date:'2099-05-10',travelers:2,
+const plan = {destination:'Araku',slug:'coffee-walk',date:'2099-05-10',travelers:2,
   stay:'Flexible',meals:'Vegetarian',transport:'Private',notes:'Slow pace'}
 const add = {action:'create',plan}
 
@@ -55,6 +55,9 @@ test('bookings HTTP boundary',async t => {
   assert.equal((await request()).status,401)
   assert.equal((await request('',create)).status,401)
   assert.equal((await request('',{action:'package-prepare'})).status,401)
+  assert.equal((await request('',{action:'package-settle',padding:'a'.repeat(6000)})).status,401)
+  assert.equal((await request('',{action:'package-settle',padding:'a'.repeat(13000)})).status,413)
+  assert.equal((await request('',{padding:'a'.repeat(6000)},'profile')).status,413)
   assert.equal((await request('',{action:'package-settle'},'bookings','https://example.invalid')).status,403)
   assert.equal((await request('',create,'bookings','https://example.invalid')).status,403)
   assert.equal((await request('',create,'bookings',origin,'')).status,403)
@@ -126,7 +129,10 @@ test('bookings HTTP boundary',async t => {
       assert.equal(firstPage.more,true)
       const [notice]=firstPage.items
       assert.equal(notice.kind,'booking_cancelled')
-      assert.deepEqual(Object.keys(notice).sort(),['booking','id','imported','kind','read_at','recorded_at'])
+      assert.deepEqual(Object.keys(notice).sort(),['booking','group_reservation','id','imported','kind','read_at','recorded_at','waitlist_id'])
+      assert.equal(notice.booking,record.id)
+      assert.equal(notice.group_reservation,null)
+      assert.equal(notice.waitlist_id,null)
       const next='?after='+notice.id
       const secondPage=await notices(a,next)
       assert.deepEqual(secondPage.items.map(n=>n.kind),['booking_created'])
@@ -146,9 +152,10 @@ test('bookings HTTP boundary',async t => {
 })
 
 import pg from 'pg'
-import {parsePeople,parseSelection,packageCheckout} from './modules/packageCheckout.js'
+import {parsePeople,parseSelection,parseContact,parseTransfer,packageCheckout} from './modules/packageCheckout.js'
 import {bookings as bookingRecords} from './modules/bookings.js'
 import {paymentHistory} from './modules/paymentHistory.js'
+import {transferReview,vehiclePlan} from './modules/packageTransfer.js'
 test('direct package checkout validates exact selection and private traveller inputs',()=>{
  const valid={package:'coffee-walk',tier:'Comfort',meal:'included',travelers:2,date:'2099-04-01'}
  assert.ok(parseSelection(valid))
@@ -164,7 +171,26 @@ test('package simulator payment and owner-isolated booking lifecycle (rollback o
   assert.deepEqual((await db.query('SELECT current_database() AS database,inet_server_port() AS port,inet_server_addr()::text AS host,current_user AS role')).rows,[{database:'travel_local',port:55432,host:'127.0.0.1/32',role:'travel_provisioner'}])
   await db.query('BEGIN')
   for(const id of [user,other])await db.query("INSERT INTO users(id,email,display_name,password_hash,role) VALUES($1,$2,'Local checkout rollback QA','non-authentic checkout rollback fixture','customer')",[id,id+'@example.invalid'])
+  const session=randomBytes(32),otherSession=randomBytes(32)
+  for(const [id,token] of [[user,session],[other,otherSession]])await db.query("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '1 hour')",[token,id])
   await db.query('SET LOCAL ROLE travel_app')
+  const active=(await db.query('SELECT slug,pickup,end_city FROM public_catalog WHERE demo ORDER BY slug')).rows
+  for(const row of active){
+   for(const tier of ['Essential','Comfort','Luxury']){
+    const checked=await packageCheckout(db,user,true,{package:row.slug,tier,meal:'included',travelers:'2',date:'2099-04-01'},null)
+    assert.equal(checked.status,200,row.slug+' '+tier)
+    const verified=checked.items![0] as {total:number;packageSubtotal:number;transport:ReturnType<typeof transferReview>}
+    assert.equal(verified.transport.pickup.hub,row.pickup);assert.equal(verified.transport.drop.hub,row.end_city||row.pickup)
+    assert.equal(verified.transport.supplement,0);assert.equal(verified.total,verified.packageSubtotal)
+    if(tier==='Essential')assert.equal(verified.transport.drop.options.length,1)
+    else{
+     assert.equal(verified.transport.drop.options[0].label,(row.end_city||row.pickup)+' city limits (included)')
+     const outside=await packageCheckout(db,user,false,{},{action:'package-price',selection:{package:row.slug,tier,meal:'included',travelers:2,date:'2099-04-01'},transfer:{pickup:'base',drop:'other'}})
+     const unknown=outside.items![0] as {total:number|null;transport:ReturnType<typeof transferReview>}
+     assert.equal(unknown.total,null);assert.equal(unknown.transport.ready,false);assert.equal(unknown.transport.drop.hub,row.end_city||row.pickup)
+    }
+   }
+  }
   const selection={package:'coffee-walk',tier:'Comfort',meal:'included',travelers:2,date:'2099-04-01'}
   const query={...selection,travelers:'2'}
   const people=[{name:'Demo Adult',age:32},{name:'Demo Child',age:8}]
@@ -173,13 +199,22 @@ test('package simulator payment and owner-isolated booking lifecycle (rollback o
   const offer=read.items![0] as {total:number;price:number;revision:string}
   const actual=(await db.query("SELECT (tiers->'Comfort'->>'price')::int+package_meal_allowance('Comfort',days) AS price FROM public_catalog WHERE slug='coffee-walk'")).rows[0]
   assert.equal(offer.total,actual.price*2)
+  const transfer={pickup:'guntur',drop:'mahabubnagar'}
+  const contact={mobile:'9876543210',pickupPoint:'Demo Guntur hotel',dropPoint:'Demo Mahabubnagar hotel',diet:'vegetarian',access:'',emergencyName:'',emergencyMobile:''}
+  const priced=await packageCheckout(db,user,false,{},{action:'package-price',selection,transfer})
+  assert.equal(priced.status,200)
+  const reviewed=priced.items![0] as {total:number;packageSubtotal:number;revision:string;transport:{supplement:number;ready:boolean}}
+  assert.equal(reviewed.packageSubtotal,offer.total);assert.equal(reviewed.transport.supplement,21900);assert.equal(reviewed.total,offer.total+21900)
+  const unsupported=await packageCheckout(db,user,false,{},{action:'package-price',selection,transfer:{pickup:'other',drop:'base'}})
+  assert.equal((unsupported.items![0] as {total:number|null}).total,null)
+  assert.equal((await packageCheckout(db,user,false,{},{action:'package-prepare',key:randomUUID(),selection,transfer:{pickup:'other',drop:'base'},revision:(unsupported.items![0] as {revision:string}).revision})).status,409)
   const prepare=async(key=randomUUID())=>{
-   const input={action:'package-prepare',key,selection,revision:offer.revision}
+   const input={action:'package-prepare',key,selection,transfer,revision:reviewed.revision}
    const result=await packageCheckout(db,user,false,{},input)
    assert.equal(result.status,200)
    const item=result.items![0] as {id:string;state:string;booking:string|null;amount:number}
    assert.equal(item.state,'pending')
-   assert.equal(item.amount,offer.total)
+   assert.equal(item.amount,reviewed.total)
    assert.deepEqual((await packageCheckout(db,user,false,{},input)).items,result.items)
    return item
   }
@@ -192,7 +227,7 @@ test('package simulator payment and owner-isolated booking lifecycle (rollback o
   assert.equal(((await packageCheckout(db,user,false,{},{action:'package-settle',id:cancelled.id,scenario:'cancel'})).items![0] as {state:string}).state,'cancelled')
   assert.equal((await bookingRecords(db,user,true,{},null)).items!.length,0)
   const pending=await prepare()
-  const settle={action:'package-settle',id:pending.id,scenario:'success',people}
+  const settle={action:'package-settle',id:pending.id,scenario:'success',people,contact}
   assert.equal((await packageCheckout(db,user,false,{},{...settle,amount:1})).status,400)
   assert.equal((await packageCheckout(db,user,false,{},{...settle,people:[{name:'Wrong',age:130}]})).status,400)
   assert.equal((await bookingRecords(db,user,false,{},{action:'create',draft:pending.id,key:randomUUID(),revision:offer.revision})).status,409)
@@ -200,27 +235,53 @@ test('package simulator payment and owner-isolated booking lifecycle (rollback o
   assert.equal(success.status,200)
   const confirmation=success.items![0] as {id:string;state:string;booking:string;amount:number}
   assert.equal(confirmation.state,'confirmed')
-  assert.equal(confirmation.amount,offer.total)
+  assert.equal(confirmation.amount,reviewed.total)
   assert.ok(confirmation.booking)
   assert.deepEqual((await packageCheckout(db,user,false,{},settle)).items,success.items)
   assert.equal((await packageCheckout(db,user,false,{},{...settle,people:[...people.slice(0,1),{name:'Other',age:10}]})).status,409)
   assert.equal((await packageCheckout(db,other,false,{},settle)).status,404)
   const records=await bookingRecords(db,user,true,{id:confirmation.booking},null)
   const saved=records.items![0] as DemoBooking
-  assert.equal(saved.total,offer.total)
+  assert.equal(saved.total,reviewed.total);assert.equal(saved.package_subtotal,offer.total);assert.equal(saved.transport_supplement,21900);assert.equal(saved.booking_contact?.mobile,"+919876543210");assert.equal(saved.booking_contact?.email,user+"@example.invalid");assert.equal(saved.checkout_transport?.pickup.label,"Guntur")
   assert.equal(saved.simulation_payment_id,pending.id)
   assert.deepEqual(saved.traveller_details,people)
   assert.equal((await bookingRecords(db,other,true,{id:confirmation.booking},null)).status,404)
   const listing=await bookingRecords(db,user,true,{},null)
   assert.equal(listing.items!.length,1)
-  assert.equal((listing.items![0] as DemoBooking).traveller_details,null)
+  assert.equal((listing.items![0] as DemoBooking).traveller_details,null);assert.equal((listing.items![0] as DemoBooking).booking_contact,null)
   const history=await paymentHistory(db,user,Buffer.alloc(32),{booking:confirmation.booking,kind:'simulator'})
   assert.equal(history.status,200)
-  assert.deepEqual(history.items?.records.map(r=>({booking:r.booking,paise:r.paise,state:r.state})),[{booking:confirmation.booking,paise:String(offer.total*100),state:'simulated'}])
+  assert.deepEqual(history.items?.records.map(r=>({booking:r.booking,paise:r.paise,state:r.state})),[{booking:confirmation.booking,paise:String(reviewed.total*100),state:'simulated'}])
   assert.deepEqual((await paymentHistory(db,other,Buffer.alloc(32),{booking:confirmation.booking,kind:'simulator'})).items?.records,[])
+  const ownerNotices=await inbox(db,user,session,true,{},null)
+  assert.equal(ownerNotices.status,200);assert.ok('inbox' in ownerNotices)
+  const [notice]=ownerNotices.inbox.items
+  assert.deepEqual(Object.keys(notice).sort(),['booking','group_reservation','id','imported','kind','read_at','recorded_at','waitlist_id'])
+  assert.equal(notice.kind,'booking_created');assert.equal(notice.booking,confirmation.booking);assert.equal(notice.group_reservation,null);assert.equal(notice.waitlist_id,null)
+  assert.deepEqual(await inbox(db,other,otherSession,true,{},null),{status:200,inbox:{items:[],unread:0,more:false}})
+  assert.equal((await inbox(db,other,otherSession,true,{after:notice.id},null)).status,404)
+  assert.equal((await inbox(db,other,otherSession,false,{},{action:'read',id:notice.id})).status,404)
+  assert.equal((await inbox(db,user,session,false,{},{action:'read',id:notice.id})).status,204)
  }finally{await db.query('ROLLBACK');db.release();await fixturePool.end()}
 })
 
 
+
+
+
+
+test('curated transfer plans differ by real published corridor and capacity, with base transport included',()=>{
+ const guntur=transferReview('Comfort',2,'Visakhapatnam','Visakhapatnam','guntur','base')
+ const mahabub=transferReview('Comfort',2,'Visakhapatnam','Visakhapatnam','mahabubnagar','base')
+ assert.equal(guntur.supplement,8100);assert.equal(mahabub.supplement,13800)
+ assert.equal(transferReview('Comfort',5,'Visakhapatnam','Visakhapatnam','guntur','base').supplement,9800)
+ assert.equal(transferReview('Comfort',3,'Visakhapatnam','Visakhapatnam','guntur','base').supplement,8100)
+ assert.equal(transferReview('Luxury',10,'Visakhapatnam','Visakhapatnam','base','base').supplement,0)
+ assert.equal(vehiclePlan('Luxury',11).count,3)
+ assert.equal(vehiclePlan('Comfort',10).capacity,10);assert.equal(vehiclePlan('Comfort',12).label,'Minibus (17-seat class)')
+ assert.equal(transferReview('Comfort',2,'Visakhapatnam','Visakhapatnam','other','base').ready,false)
+ assert.equal(parseTransfer({pickup:'guntur',drop:'base'},'Essential'),undefined)
+ assert.equal(parseContact({mobile:'bad',pickupPoint:'Demo',dropPoint:'Demo',diet:'',access:'',emergencyName:'',emergencyMobile:''},'Comfort',{pickup:'base',drop:'base'}),undefined)
+})
 
 

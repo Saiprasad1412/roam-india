@@ -10,7 +10,7 @@ type Pointer={x:number;y:number}
 export function PackageRouteMap({tour}:{tour:Tour}){
  const {locale,t}=useLocale()
  const {stops,sights}=useMemo(()=>routeMapItems(tour),[tour])
- const [showSights,setShowSights]=useState(false)
+ const [showSights,setShowSights]=useState(()=>!!tour.itinerary?.some(day=>Array.isArray(day.places)))
  const items=showSights?[...sights,...stops]:stops
  const [viewport,setViewport]=useState(DEFAULT_MAP_VIEWPORT)
  const {width:MAP_WIDTH,height:MAP_HEIGHT}=viewport
@@ -37,9 +37,12 @@ export function PackageRouteMap({tour}:{tour:Tour}){
  const anchor=popupPoint??[MAP_WIDTH/2,MAP_HEIGHT/2]
  const regions=mapLandPaths(frame,viewport),water=mapWaterPaths(frame,viewport),activeStates=routeStates(stops),stateBorders=mapStatePaths(frame,activeStates,viewport)
  const scaleBar=approximateMapScale(frame)
+ const [coverageLeft,coverageTop]=projectMap(72.5,19.5,frame,viewport),[coverageRight,coverageBottom]=projectMap(84.5,7.5,frame,viewport)
  const riverLabels=new Map<string,readonly [number,number]>();for(const river of water.rivers){const [x,y]=river.label;if(river.name&&x>40&&x<MAP_WIDTH-65&&y>25&&y<MAP_HEIGHT-30&&!riverLabels.has(river.name))riverLabels.set(river.name,river.label)}
  const hasPoints=items.some(item=>item.point)
  const groups=groupedMapMarkers(items)
+ const sequence=selected?.kind==='sight'?sights:stops
+ const cursor=sequence.findIndex(item=>item.id===selected?.id)
  const index=selected?.index
  const segmentSelected=(fromIndex:number,toIndex:number)=>fromIndex===index||(index===stops.length-1&&toIndex===index)
  function cancelHoverTimer(){if(hoverTimer.current!==undefined)clearTimeout(hoverTimer.current);hoverTimer.current=undefined}
@@ -153,7 +156,9 @@ export function PackageRouteMap({tour}:{tour:Tour}){
    }}>
     <title>{t('South India route overview','దక్షిణ భారత మార్గం')}</title>
     <defs><linearGradient id="route-sea" x2="0" y2="1"><stop stopColor="#e0f1f5"/><stop offset="1" stopColor="#bddce8"/></linearGradient></defs>
-    <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill="url(#route-sea)"/>
+    <rect width={MAP_WIDTH} height={MAP_HEIGHT} fill="#e9ecea"/>
+    <rect x={coverageLeft} y={coverageTop} width={coverageRight-coverageLeft} height={coverageBottom-coverageTop} fill="url(#route-sea)" aria-hidden="true"/>
+    {(coverageLeft>2||coverageTop>2)&&<text x={Math.max(8,coverageLeft+8)} y={Math.max(15,coverageTop+15)} fontSize="9" fill="#61726b" aria-hidden="true">Offline regional coverage</text>}
     {regions.map((d,i)=><path key={i} d={d} className={styles.land} fillRule="evenodd" aria-hidden="true"/>)}
     {stateBorders.map((border,i)=><path key={i} d={border.path} className={styles.boundary} data-relevant={border.active} aria-hidden="true"/>)}
     <g aria-hidden="true">{water.rivers.map((river,i)=><path key={'river-'+i} d={river.path} className={styles.river}/>)}{water.lakes.map((lake,i)=><path key={'lake-'+i} d={lake.path} className={styles.lake} fillRule="evenodd"/>)}</g>
@@ -181,6 +186,8 @@ export function PackageRouteMap({tour}:{tour:Tour}){
     <small>{stopLabel(popup)}{popup.days.length?' · '+t('Day','రోజు')+' '+popup.days.join(', '):''}</small><strong lang="en">{popup.name}</strong>
     {popup.days.length>0&&<p lang="en">{(tour.itinerary??[]).filter(d=>popup.days.includes(d.day)).map(d=>d.title).slice(0,2).join(' · ')}</p>}
     {popup.kind==='stop'&&popup.index!==undefined&&stops[popup.index+1]&&<p>{t('Next:','తదుపరి:')} <span lang="en">{stops[popup.index+1].name}</span></p>}
+    {popup.kind==='sight'&&sights[sights.findIndex(item=>item.id===popup.id)+1]&&<p>Next visit: <span lang="en">{sights[sights.findIndex(item=>item.id===popup.id)+1].name}</span></p>}
+    {popup.areaLabel?<p>Approximate {popup.areaLabel} area. Exact attraction and pickup locations are not verified.</p>:popup.point?.area&&<p>Approximate area, not a pickup location.</p>}
     {popup.point?<a href={popup.point.source} target="_blank" rel="noopener noreferrer">{t('Location source','స్థానం మూలం')}</a>:<p role="status">{t('Location coordinates not verified.','స్థాన నిర్దేశాంకాలు ధృవీకరించలేదు.')}</p>}
    </div>}
    <div className={styles.controls} aria-label={t('Map controls','మ్యాప్ నియంత్రణలు')}>
@@ -191,9 +198,9 @@ export function PackageRouteMap({tour}:{tour:Tour}){
    </div>
 
    <div className={styles.mapNav} aria-label={t('Itinerary stop navigation','ప్రయాణ స్టాప్‌ల నావిగేషన్')}>
-    <button type="button" aria-label={t('Previous stop','మునుపటి స్టాప్')} disabled={selected?.index===undefined||selected.index===0} onClick={()=>selected?.index!==undefined&&choose(stops[selected.index-1])}>&lsaquo;</button>
-    <label><span className={styles.srOnly}>{t('Choose itinerary stop','ప్రయాణ స్టాప్ ఎంచుకోండి')}</span><select value={selected?.id??''} onChange={e=>{const item=items.find(m=>m.id===e.target.value);if(item)choose(item)}}>{stops.map(item=><option key={item.id} value={item.id}>{(item.index??0)+1}. {item.name}{item.point?'':' (not mapped)'}</option>)}{showSights&&sights.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
-    <button type="button" aria-label={t('Next stop','తదుపరి స్టాప్')} disabled={selected?.index===undefined||selected.index===stops.length-1} onClick={()=>selected?.index!==undefined&&choose(stops[selected.index+1])}>&rsaquo;</button>
+    <button type="button" aria-label={t('Previous stop','మునుపటి స్టాప్')} disabled={cursor<=0} onClick={()=>cursor>0&&choose(sequence[cursor-1])}>&lsaquo;</button>
+    <label><span className={styles.srOnly}>{t('Choose itinerary stop','ప్రయాణ స్టాప్ ఎంచుకోండి')}</span><select value={selected?.id??''} onChange={e=>{const item=items.find(m=>m.id===e.target.value);if(item)choose(item)}}>{stops.map(item=><option key={item.id} value={item.id}>{(item.index??0)+1}. {item.name}{item.areaLabel?' (area)':item.point?'':' (not mapped)'}</option>)}{showSights&&sights.map(item=><option key={item.id} value={item.id}>{item.days.length?'Day '+item.days.join(', ')+' - ':''}{item.name}{item.areaLabel?' (area)':item.point?'':' (not mapped)'}</option>)}</select></label>
+    <button type="button" aria-label={t('Next stop','తదుపరి స్టాప్')} disabled={cursor===-1||cursor>=sequence.length-1} onClick={()=>cursor>=0&&cursor<sequence.length-1&&choose(sequence[cursor+1])}>&rsaquo;</button>
    </div>
    {wheelActive&&<button className={styles.exitMap} type="button" onClick={exit}>{t('Exit map','మ్యాప్ నుండి బయటకు')}</button>}
   </div><div className={styles.legend}><span>{wheelActive?t('Scroll to zoom; Esc or leave to exit.','జూమ్ చేయడానికి స్క్రోల్ చేయండి; బయటకు వెళ్లడానికి Esc నొక్కండి.'):t('Scroll over map to zoom; drag or pinch to explore.','జూమ్ చేయడానికి మ్యాప్ పై స్క్రోల్ చేయండి; డ్రాగ్ లేదా పించ్ చేయండి.')}</span><span><i aria-hidden="true"/>{t('Illustrative stop order, not actual roads or pickup locations.','ఇది స్టాప్ క్రమం మాత్రమే; అసలు రహదారులు లేదా పికప్ ప్రదేశాలు కాదు.')}</span></div></>:<p className={styles.note}>{t('Stop coordinates are not verified. Refer to the package itinerary.','స్టాప్ స్థానాలు ధృవీకరించబడలేదు. ప్యాకేజీ ప్రయాణ ప్రణాళికను చూడండి.')}</p>}

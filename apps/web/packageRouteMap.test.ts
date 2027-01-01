@@ -7,11 +7,11 @@ import water from './src/features/routeMapWater.json'
 import states from './src/features/routeMapStates.json'
 import {mapStatePaths,pinchMapFrame,routeStates,stateAttribution,MIN_MAP_SCALE} from './src/features/routeMapModel'
 test('published route places have verified approximate coordinates and ordered repeated stops',()=>{
- assert.equal(Object.keys(routeLocations).length,22)
+ assert.ok(Object.keys(routeLocations).length>=66)
  for(const [place,point] of Object.entries(routeLocations)){
   assert.ok(point.lat>=7.5&&point.lat<=19.5,place)
   assert.ok(point.lon>=72.5&&point.lon<=84.5,place)
-  assert.match(point.source,/^https:\/\/(www\.wikidata\.org|commons\.wikimedia\.org)\//)
+  assert.match(point.source,/^https:\/\/(www\.wikidata\.org|commons\.wikimedia\.org|en\.wikipedia\.org|v1\.wii\.gov\.in|mapcarta\.com)\//)
  }
  for(const item of evidence){
   const tour={route_stops:item.route,pickup:item.route[0],place:item.route[0],itinerary:item.itinerary,region:'Kerala' as const}
@@ -131,4 +131,62 @@ test('wheel activates at pointer entry or press, Escape/leave/blur release, no t
  active=mapWheelState(active,'leave');assert.equal(active,false)
  active=mapWheelState(active,'press','pen');assert.equal(active,true)
  active=mapWheelState(active,'blur');assert.equal(active,false)
+})
+
+import {readFileSync} from 'node:fs'
+import {findVisitPoint} from './src/features/routeMapModel'
+test('round 3 migration publishes exact local route and attraction sequence with source-backed coordinates',()=>{
+ const sql=readFileSync(new URL('../../database/migrations/046_round3_itinerary_places.sql',import.meta.url),'utf8')
+ const data=JSON.parse(sql.split('$data$')[1]) as {slug:string;route?:string[];days:{day:number;title:string;overnight:string;places:{title:string;description:string}[]}[]}[]
+ const versions=[['old-city','Telangana'],['south-warangal-day','Telangana'],['south-vizag-araku','Andhra Pradesh']] as const
+ for(const [slug,region] of versions){
+  const item=data.find(row=>row.slug===slug);assert.ok(item?.route)
+  const {stops,sights}=routeMapItems({route_stops:item.route,pickup:'Hyderabad',place:item.route[0],region,itinerary:item.days.map(day=>({...day,activities:[]}))})
+  assert.deepEqual(stops.map(s=>s.name),item.route)
+  assert.ok(stops.every(s=>s.point),slug)
+  const exact=item.days.flatMap(day=>day.places.map(place=>[place.title,[day.day]]))
+  assert.deepEqual(sights.map(s=>[s.name,s.days]),exact,slug)
+  assert.ok(sights.every(s=>s.point&&s.point.source.startsWith('https://')),slug)
+  assert.equal(indexedRouteSegments(stops).length,stops.length-1)
+  for(const viewport of [mapViewport(1160,365),mapViewport(320,315)]){
+   const frame=fitMap([...stops,...sights],viewport)
+   for(const marker of [...stops,...sights]){
+    const [x,y]=projectMap(marker.point!.lon,marker.point!.lat,frame,viewport)
+    assert.ok(x>=0&&x<=viewport.width&&y>=0&&y<=viewport.height,slug+': '+marker.name)
+   }
+  }
+  assert.deepEqual([...routeStates(stops)],[region])
+  if(slug==='south-vizag-araku')assert.ok(!stops.some(stop=>stop.name==='Hyderabad'))
+ }
+})
+test('structured visits preserve unmapped stops and order, do not infer unlisted attractions or wrong-state names',()=>{
+ const {sights}=routeMapItems({route_stops:['Hyderabad'],pickup:'Hyderabad',place:'Hyderabad',region:'Telangana',itinerary:[{day:1,title:'Charminar transfer only',overnight:'Hyderabad',activities:['Charminar'],places:[{title:'Birla Mandir',description:'Temple'},{title:'Unverified cafe',description:'Food'}]},{day:2,title:'Repeat',overnight:'None',activities:['Chowmahalla Palace'],places:[{title:'Birla Mandir',description:'Temple'}]}]})
+ assert.deepEqual(sights.map(s=>[s.name,s.days,Boolean(s.point)]),[['Birla Mandir',[1,2],true],['Unverified cafe',[1],false]])
+ assert.equal(findVisitPoint('Birla Mandir','Andhra Pradesh'),undefined)
+ assert.equal(findVisitPoint('Mecca Masjid','Telangana'),findVisitPoint('Makkah Masjid','Telangana'))
+ assert.ok(findVisitPoint('Bhimili','Andhra Pradesh'))
+ assert.ok(findVisitPoint('Bhongir','Telangana'))
+})
+
+test('all 13 researched catalogue routes retain true sequence and source-backed geography; unknown exact locations remain honest',()=>{
+ const sql=readFileSync(new URL('../../database/migrations/048_round3_researched_catalogue.sql',import.meta.url),'utf8')
+ const data=JSON.parse(sql.split('$proposals$')[1]) as {slug:string;region:import('../../contracts/catalog').Tour['region'];route:string[];days:{day:number;title:string;overnight:string;places:{title:string;description:string;destination:string}[]}[]}[]
+ assert.equal(data.length,13)
+ let visits=0, exact=0, area=0, unlocated=0
+ for(const item of data){
+  const {stops,sights}=routeMapItems({route_stops:item.route,pickup:item.route[0],place:item.route[0],region:item.region,itinerary:item.days.map(day=>({...day,activities:[]}))})
+  assert.deepEqual(stops.map(s=>s.name),item.route,item.slug)
+  assert.ok(stops.every(s=>s.point&&s.point.source.startsWith('https://')),item.slug+': '+stops.filter(s=>!s.point).map(s=>s.name))
+  assert.equal(indexedRouteSegments(stops).length,stops.length-1,item.slug)
+  if(item.slug==='bhadrachalam-papikondalu'||item.slug==='rayalaseema-sacred-shrines')assert.deepEqual([...routeStates(stops)],['Telangana','Andhra Pradesh'])
+  if(item.region!=='Telangana'&&!item.route.includes('Hyderabad'))assert.ok(!stops.some(s=>s.name==='Hyderabad'))
+  const expected=new Map<string,number[]>()
+  for(const day of item.days)for(const place of day.places){const list=expected.get(place.title)??[];if(!list.includes(day.day))list.push(day.day);expected.set(place.title,list)}
+  assert.deepEqual(sights.map(s=>[s.name,s.days]),[...expected],item.slug)
+  visits+=sights.length
+  for(const sight of sights){if(!sight.point){unlocated++;console.log(item.slug+': unmapped '+sight.name);continue}assert.ok(sight.point.source.startsWith('https://'));if(sight.areaLabel){assert.ok(sight.point.area);area++}else if(sight.point.area){area++}else exact++}
+  for(const viewport of [mapViewport(1160,365),mapViewport(320,315)]){const frame=fitMap([...stops,...sights],viewport);for(const marker of [...stops,...sights]){if(!marker.point)continue;const [x,y]=projectMap(marker.point.lon,marker.point.lat,frame,viewport);assert.ok(x>=0&&x<=viewport.width&&y>=0&&y<=viewport.height,item.slug+': '+marker.name)}}
+ }
+ assert.ok(visits>=125&&exact>0&&area>0&&unlocated<10)
+ console.log('Research catalogue map coverage: '+visits+' unique itinerary visits ('+exact+' exact, '+area+' approximate, '+unlocated+' unlocated)')
 })

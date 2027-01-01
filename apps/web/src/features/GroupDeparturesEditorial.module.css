@@ -148,3 +148,5 @@
 .checkoutBox{grid-column:1/-1;border:1px solid #d2e1d3;border-radius:12px;background:#f5f8f1;padding:14px;display:flex;flex-direction:column;gap:10px}
 .checkoutBox h4{font-size:18px;color:#164437}.checkoutBox p{font-size:14px;line-height:1.5}
 @media(max-width:760px){.detailVisual .detailHero{height:clamp(210px,65vw,380px)}}
+
+.detailGallery{grid-column:1;grid-row:1;min-width:0}.detailLayout>.detailMain{grid-column:1;grid-row:2}.detailLayout>.detailAside{grid-column:2;grid-row:1/span 2}.detailGallery :global(.ri-gallery-stage){aspect-ratio:1.85}@media(max-width:760px){.detailGallery{order:-2;width:100%;min-width:0}.detailGallery :global(.ri-gallery-stage){aspect-ratio:1.4}.detailLayout>.detailAside{order:-1}.detailLayout>.detailMain{order:0}}

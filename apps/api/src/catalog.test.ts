@@ -158,7 +158,7 @@ test('read-only catalogue HTTP boundary',async t => {
     const city=await read('?view=cards&pickup=Visakhapatnam&limit=24')
     assert.ok(city.total>0);assert.ok(city.items.every(t=>t.pickup==='Visakhapatnam'))
     const attraction=await read('?view=cards&q=Borra%20Caves&limit=24')
-    assert.ok(attraction.items.some(t=>t.slug==='south-vizag-araku'))
+    assert.ok(attraction.items.some(t=>t.slug==='south-vizag-araku-2027'));assert.ok(attraction.items.some(t=>t.slug==='andhra-krishna-godavari-ghats'))
     assert.ok(attraction.items.every(t=>!('itinerary' in t)&&!('tiers' in t)))
     const over=await read('?view=cards&destination=araku&pickup=Visakhapatnam&budget=5000')
     assert.equal(over.total,0)
@@ -172,7 +172,7 @@ test('read-only catalogue HTTP boundary',async t => {
     assert.deepEqual(detailed.tiers,all.items[0].tiers)
     assert.ok(all.total>=6)
     assert.equal(all.items.length,all.total)
-    const index = await (await fetch(places)).json()
+    const index = await (await fetch(places+'?limit=24')).json()
     assert.ok(index.items.length>=3)
     for (const item of index.items) {
       const matching = all.items.filter(t=>t.destination===item.slug)
@@ -181,8 +181,12 @@ test('read-only catalogue HTTP boundary',async t => {
       assert.deepEqual(await (await fetch(places+'/'+item.slug)).json(),item)
       assert.deepEqual((await read('?destination='+item.slug)).items,matching)
     }
+    const kodai=await read('?destination=kodaikanal')
+    assert.deepEqual(kodai.items.map(t=>t.slug),['kodaikanal-lakes-forests'])
+    assert.equal(kodai.items[0].place,'Kodaikanal');assert.equal(kodai.items[0].pickup,'Madurai')
+    assert.equal((await (await fetch(places+'/kodaikanal')).json()).place,'Kodaikanal')
     assert.equal((await fetch(places+'/unknown-destination')).status,404)
-    assert.deepEqual(await (await fetch(places+'?page=2')).json(),{items:[],more:false})
+    assert.deepEqual(await (await fetch(places+'?page=2&limit=24')).json(),{items:[],more:false})
     assert.deepEqual(await (await fetch(places+'?limit=1')).json(),{items:index.items.slice(0,1),more:true})
     assert.equal((await read('?destination=araku&budget='+all.items.find(t=>t.slug==='coffee-walk')!.price)).total,1)
     assert.equal((await read('?destination=araku&q=Kerala')).total,0)
@@ -193,22 +197,28 @@ test('read-only catalogue HTTP boundary',async t => {
     assert.equal((await read('?q='+encodeURIComponent("' OR 1=1 --"))).total,0)
     assert.equal((await read('?page=2')).total,all.total)
     assert.equal((await fetch(base+'/unlisted-tour')).status,404)
-    const response = await fetch(base+'/lake-cruise')
+    for(const retired of ['lake-cruise','canal-stay','south-kerala-circuit','south-coastal-karnataka','south-mysuru-coorg','food-trail']){
+      assert.equal(all.items.some(t=>t.slug===retired),false);assert.equal((await fetch(base+'/'+retired)).status,404)
+    }
+    const response = await fetch(base+'/kerala-grand-journey')
     assert.equal(response.status,200)
-    const detail:Tour = await response.json()
-    assert.equal(detail.price,all.items[0].price)
-    assert.equal(detail.pickup,'Alappuzha')
-    assert.deepEqual(detail,all.items[0])
-    if (all.items.some(t=>t.slug==='south-coastal-karnataka')) {
-      const coastal=(await read('?region=Karnataka&q=Murudeshwar')).items
-      assert.equal(coastal.length,1)
-      assert.deepEqual(coastal[0].route_stops,['Mangaluru','Gokarna','Murudeshwar','Udupi','Mangaluru'])
-      assert.equal(coastal[0].end_city,'Mangaluru')
-      for(const tour of all.items.filter(t=>t.slug.startsWith('south-'))) {
-        assert.equal(tour.itinerary?.length,tour.days)
-        assert.equal(tour.itinerary?.every((d,i)=>d.day===i+1&&d.activities.length>0),true)
-        assert.ok(tour.price_basis?.includes('Illustrative'))
-      }
+    const detail:Tour=await response.json()
+    assert.equal(detail.price,19999);assert.equal(detail.pickup,'Kochi');assert.equal(detail.days,7)
+    assert.deepEqual(detail,all.items.find(t=>t.slug===detail.slug))
+    const coastal=(await read('?region=Karnataka&q=Murudeshwar')).items
+    assert.deepEqual(coastal.map(t=>t.slug),['karnataka-grand-circuit'])
+    assert.deepEqual(coastal[0].route_stops,['Gokarna','Honnavar','Murudeshwar','Kollur','Udupi','Dharmasthala','Kukke Subramanya','Sringeri','Halebidu','Chikmagaluru','Belur','Mysuru','Srirangapatna','Bengaluru','Nandi Hills'])
+    assert.equal(coastal[0].end_city,'Bengaluru')
+    const scenic=all.items.find(t=>t.slug==='south-vizag-araku-2027')!
+    assert.equal(scenic.days,4);assert.ok(scenic.itinerary?.flatMap(d=>d.places||[]).some(p=>p.title==='Borra Caves'))
+    const warangal=all.items.find(t=>t.slug==='south-warangal-day-2027')!
+    assert.equal(warangal.days,1);assert.deepEqual(warangal.itinerary?.flatMap(d=>d.places||[]).map(p=>p.title),['Yadadri Sri Lakshmi Narasimha Temple','Swarnagiri Sree Venkateswara Temple','Warangal Fort','Thousand Pillar Temple','Bhadrakali Temple'])
+    assert.equal(all.items.filter(t=>t.region==='Kerala').filter(t=>['kerala-grand-journey','kerala-hills-houseboat'].includes(t.slug)).length,2)
+    for(const tour of all.items) {
+      assert.equal(tour.itinerary?.length,tour.days)
+      assert.equal(tour.itinerary?.every((d,i)=>d.day===i+1&&d.activities.length>0),true)
+      assert.ok(tour.price_basis?.includes('Illustrative'))
+      assert.ok(tour.itinerary?.flatMap(d=>d.places||[]).every(p=>p.title&&p.destination&&p.description))
     }
   })
 })

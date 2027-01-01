@@ -16,8 +16,8 @@ const scenes = {
 
 type Region = keyof typeof scenes
 
-const descriptions:Record<string,string>={alappuzha:"Backwater cruises",araku:"Valley walks & coffee",hyderabad:"Heritage & food walks",gokarna:"Coastal beaches & temples",mysuru:"Palaces & Coorg hills",warangal:"Fort & temple heritage",vizag:"Coast & valley",munnar:"Tea country & hill roads",madurai:"Temples & hill escapes",rameswaram:"Coastal temple routes"}
-const destinationImages:Record<string,string>={alappuzha:'kerala',araku:'araku-mist',hyderabad:'hyderabad',gokarna:'murudeshwar',mysuru:'mysuru',vizag:'vizag',warangal:'warangal',munnar:'munnar',madurai:'madurai',rameswaram:'rameswaram'}
+const descriptions:Record<string,string>={alappuzha:"Backwater cruises",araku:"Valley walks & coffee",hyderabad:"Heritage & food walks",gokarna:"Coastal beaches & temples",mysuru:"Palaces & Coorg hills",warangal:"Fort & temple heritage",vizag:"Coast & valley",munnar:"Tea country & hill roads",madurai:"Temples & hill escapes",rameswaram:"Coastal temple routes",bhadrachalam:"Godavari pilgrimage & river routes",ooty:"Nilgiri gardens & rail",kodaikanal:"Lakes, woodland & hill views",hampi:"Vijayanagara heritage",vijayawada:"Krishna river & coastal circuits",nandyal:"Rayalaseema pilgrimage"}
+const destinationImages:Record<string,string>={alappuzha:'kerala',araku:'araku-mist',hyderabad:'hyderabad',gokarna:'murudeshwar',mysuru:'mysuru',vizag:'vizag',warangal:'warangal',munnar:'munnar',madurai:'madurai',rameswaram:'rameswaram',bhadrachalam:'bhadrachalam-temple',ooty:'ooty-botanical',kodaikanal:'kodaikanal-lake',hampi:'hampi-chariot',vijayawada:'prakasam-barrage',nandyal:'mahanandi'}
 export function TravelPhoto({ region, destination, imageKey, hero = false, sizes }: { region: Region, destination?:string, imageKey?:string|null, hero?: boolean; sizes?:string }) {
   const [failed, setFailed] = useState(false)
   const [fallback,crop] = hero && region === 'Kerala' ? ['kerala-hero','object-center'] : scenes[region]
@@ -30,7 +30,7 @@ export function TravelPhoto({ region, destination, imageKey, hero = false, sizes
 }
 
 
-const photos = new Map<string,Region>([['alappuzha','Kerala'],['araku','Andhra Pradesh'],['hyderabad','Telangana'],['warangal','Telangana'],['vizag','Andhra Pradesh'],['munnar','Kerala'],['gokarna','Karnataka'],['mysuru','Karnataka'],['madurai','Tamil Nadu'],['rameswaram','Tamil Nadu']])
+const photos = new Map<string,Region>([['alappuzha','Kerala'],['araku','Andhra Pradesh'],['hyderabad','Telangana'],['warangal','Telangana'],['vizag','Andhra Pradesh'],['munnar','Kerala'],['gokarna','Karnataka'],['mysuru','Karnataka'],['madurai','Tamil Nadu'],['rameswaram','Tamil Nadu'],['bhadrachalam','Telangana'],['ooty','Tamil Nadu'],['kodaikanal','Tamil Nadu'],['hampi','Karnataka'],['vijayawada','Andhra Pradesh'],['nandyal','Andhra Pradesh']])
 
 export function DestinationCard({item,browseTours=false}:{item:Destination;browseTours?:boolean}) {
   const region = photos.get(item.slug)

@@ -4,10 +4,10 @@ import {publicTravelLabel} from './travelPublicLocale'
 import {deadlineRead} from '@/lib/deadlineRead'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Header} from '@/components/Header'
-import {TravelPhoto} from '@/components/TravelPhoto'
+import {PackageGallery} from './PackageGallery'
+import {PlacesYouVisit} from './PlacesYouVisit'
 import type {Tour} from '../../../../contracts/catalog'
 import {money} from './tours'
-import {TierDetailedPlan} from './TierDetailedPlan'
 import {experienceSummary} from './routeHighlights'
 import {type Group,type Reservation,type Action,Icon,StateBadge,AvailabilityBadge,SeatInventory,ReservationCard,dateLabel,soloAdvance} from './GroupDepartures'
 import styles from './GroupDeparturesEditorial.module.css'
@@ -72,18 +72,14 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang={locale}>
   <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/group-departures">{locale==="te"?"సోలో ట్రిప్స్":"Solo Trips"}</a><Icon name="arrow"/><span>Departure details</span></nav>
   <header className={styles.detailIntro}><div><p className={styles.eyebrowLight}>{group.region} · Essential shared batch</p><h1>{group.title}</h1><p>{group.days} {group.days===1?'day':'days'}{group.days>1?' · '+(group.days-1)+' nights':''} · {dateLabel(group.date)} · Fixed group route</p></div><div className={styles.detailBadges}><AvailabilityBadge row={group}/><StateBadge state={group.state}/></div></header>
-  <figure className={styles.detailVisual}>
-   <div className={styles.detailHero}><TravelPhoto region={group.region} destination={group.destination} imageKey={tour.image_key??undefined} hero sizes="(max-width:760px) 100vw, 82vw"/></div>
-   <figcaption>Destination photograph · illustrative scene</figcaption>
-  </figure>
-  <section className={styles.routeOverview} aria-labelledby="batch-route-heading">
-   <div><p className={styles.eyebrowLight}>The journey</p><h2 id="batch-route-heading">Explore the route, together.</h2><p>Travel with a shared batch. Places are visited in the published itinerary order.</p></div>
-   <ol aria-label="Published destination route">{(group.route_stops.length?group.route_stops:[group.pickup,group.end_city]).map((stop,index)=><li key={stop+'-'+index}><span aria-hidden="true">{index+1}</span>{stop}</li>)}</ol>
-  </section>
   {notice&&<div className={styles.notice} role="status"><Icon name="info"/>{tr(notice)}</div>}
   {catalogue==='unavailable'||catalogue==='error'?<div className={styles.empty} role="alert"><h3>{catalogue==='unavailable'?'Departure no longer available':'Unable to refresh the departure'}</h3><p>{catalogue==='unavailable'?'The batch may have been withdrawn. Browse current departures.':'Displayed information is the last loaded result. No changes can be made until refreshed.'}</p><button className={styles.secondary} onClick={()=>setRetry(n=>n+1)}>{tr("Refresh")}</button> <a className={styles.primary} href="/group-departures">{tr("Browse departures")}</a></div>:catalogue==='loading'&&<p role="status" className={styles.subtle}>Checking current demo seat inventory…</p>}
   {locale==="te"&&<p lang="te" className="text-sm text-muted">{tr("English catalogue details and names remain unchanged.")}</p>}<div className={styles.detailLayout}>
-   <div className={styles.detailMain}>
+   <div className={styles.detailGallery}><PackageGallery tour={tour} sharePath={returnTo} showWishlist={false}/></div><div className={styles.detailMain}>  <section className={styles.routeOverview} aria-labelledby="batch-route-heading">
+   <div><p className={styles.eyebrowLight}>The journey</p><h2 id="batch-route-heading">Explore the route, together.</h2><p>Travel with a shared batch. Places are visited in the published itinerary order.</p></div>
+   <ol aria-label="Published destination route">{(group.route_stops.length?group.route_stops:[group.pickup,group.end_city]).map((stop,index)=><li key={stop+'-'+index}><span aria-hidden="true">{index+1}</span>{stop}</li>)}</ol>
+  </section>
+
     <section className={styles.detailPanel}><p className={styles.eyebrowLight}>{tr("This exact departure")}</p><h2>{tr("Know your batch.")}</h2><div className={styles.detailFacts}>
      <div><Icon name="date"/><span>{tr("Departure")}</span><strong>{dateLabel(group.date)}</strong><small>{group.state==='Filling up'?'Tentative until batch fills':'Demo batch '+group.state.toLowerCase()}</small></div>
      <div><Icon name="clock"/><span>{tr("Confirmation cutoff")}</span><strong>{dateLabel(group.confirmation_deadline)}</strong><small>00:00 IST, start of the listed date</small></div>
@@ -96,13 +92,13 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
       <article><span className={styles.experienceIcon}><Icon name="users"/></span><div><h3>{tr("Stay")}</h3><p lang="en">{offer?.stay||group.stay}</p><small>{group.days>1?'Twin-share where overnight; exact property and pairing not contracted.':'No overnight room; see the day plan.'}</small></div></article>
       <article><span className={styles.experienceIcon}><Icon name="check"/></span><div><h3>{tr("Meals")}</h3><p>Breakfast, lunch and dinner included in the demo Essential plan.</p><small lang="en">{offer?.plan_details?.dining||offer?.meals||tour.meals}</small></div></article>
       <article><span className={styles.experienceIcon}><Icon name="route"/></span><div><h3>{tr("Transport")}</h3><p lang="en">{offer?.transport||tour.transport}</p><small>Shared group vehicle, common pickup and return. Travel to the meetup is independent.</small></div></article>
-      <article><span className={styles.experienceIcon}><Icon name="clock"/></span><div><h3>Day and night travel</h3><p lang="en">{offer?.pace||'Fixed itinerary and agreed group schedule'}</p><small>Overnight stops and transfers are listed by day below. Night driving, exact departure times and vehicles are not guaranteed; confirm before actual travel.</small></div></article>
-      <article><span className={styles.experienceIcon}><Icon name="pin"/></span><div><h3>Sightseeing</h3><p lang="en">{experienceSummary(tour,"Essential")}</p><small>Refer to the named daily activities and exclusions in the itinerary.</small></div></article>
+      <article><span className={styles.experienceIcon}><Icon name="clock"/></span><div><h3>Day and night travel</h3><p lang="en">{offer?.pace||'Fixed itinerary and agreed group schedule'}</p><small>Overnight stays and transport follow the published plan. Night driving, exact departure times and vehicles are not guaranteed; confirm before actual travel.</small></div></article>
+      <article><span className={styles.experienceIcon}><Icon name="pin"/></span><div><h3>Sightseeing</h3><p lang="en">{experienceSummary(tour,"Essential")}</p><small>See the named places on the published route and the exclusions.</small></div></article>
       <article><span className={styles.experienceIcon}><Icon name="info"/></span><div><h3>Meetup and return</h3><p lang="en">{group.pickup} → {group.end_city}</p><small>Published meeting city and return city. A precise address or time is not confirmed.</small></div></article>
      </div>
      <p className={styles.experienceDisclosure}>Each traveller reserves independently from their own account. Participant identities, exact room pairing, properties, operators and real departure fulfillment are not guaranteed.</p>
     </section>
-    <section className={styles.detailItinerary}><p className={styles.eyebrowLight}>{tr("The published itinerary")}</p><h2>{tr("Day-by-day route")}</h2><div lang="en"><TierDetailedPlan tour={batchTour} tier="Essential"/></div></section>
+    <PlacesYouVisit tour={tour}/>
     <section id="batch-reservations" className={styles.myReservations} aria-labelledby="batch-reservations-heading"><div className={styles.reservationHeader}><div><p className={styles.eyebrowLight}>{tr("For this departure only")}</p><h2 id="batch-reservations-heading" ref={reservationHeading} tabIndex={-1}>{tr("My trip reservations")}</h2></div>{auth==='guest'&&<a href={authLink} className={styles.secondary}>{tr("Sign in")} <Icon name="arrow"/></a>}</div>
      {auth==='loading'?<p className={styles.subtle}>Checking your reservations…</p>:auth==='guest'?<p className={styles.subtle}>{tr("Sign in to view holds or reservations for this exact batch.")}</p>:auth==='error'?<p className={styles.subtle}>Could not load reservations. <button className={styles.textButton} onClick={()=>setRetry(n=>n+1)}>{tr("Retry")}</button></p>:selected.length?<div className={styles.reservationList}>{selected.map(item=><ReservationCard key={item.id} item={item} busy={catalogue==='ready'?busy:'refresh'} change={change} batchId={group.id}/>)}</div>:<p className={styles.subtle}>{tr("No current reservation for this batch. Hold one seat to start.")}</p>}
     </section>

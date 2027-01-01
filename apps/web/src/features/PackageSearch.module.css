@@ -149,6 +149,22 @@
 @media(min-width:761px) and (max-width:940px){.exploreLayout{grid-template-columns:minmax(178px,25%) minmax(0,1fr);gap:13px}.resultsColumn .resultsGrid,.resultsColumn .alternativesGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,185px),1fr))}.resultsTools{justify-content:flex-start;flex-wrap:wrap}.resultsHeader{flex-wrap:wrap}}
 @media(max-width:760px){.exploreLayout{display:block}.exploreLead{padding:12px!important;margin:8px 0!important}.exploreLead h1{font-size:1.65rem}.resultsColumn>.resultsHeader{margin:8px 0 10px;min-height:0}.resultsHeader>h2[role=status]{font-size:16px}.resultsColumn .resultsGrid,.resultsColumn .alternativesGrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,235px),1fr));gap:11px}.resultsColumn .resultsList>:global(.ri-package-card){grid-template-columns:minmax(0,1fr)}.resultsColumn .resultsList :global(.ri-package-card-picture)>div{aspect-ratio:2.15}.resultsColumn .resultsGrid :global(.ri-package-card-body){padding:12px!important}.resultsColumn .resultsGrid :global(.ri-package-card-body) h2{font-size:1.12rem}.resultsColumn>.recentViews{padding:13px}.resultsColumn .recentViewGrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:360px){.resultsTools{width:100%;justify-content:flex-start}.resultsTools>span{width:100%;margin-top:1px}.resultsColumn .resultsGrid{grid-template-columns:minmax(0,1fr)}.resultsColumn .resultsGrid :global(.ri-package-card-price) strong{font-size:1rem}}
-/* Six cards per page: balanced 3 × 2 desktop, 2 × 3 tablet, not a 4 + 2 orphan row. */
-@media(min-width:1100px){.resultsColumn .resultsGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(min-width:761px) and (max-width:1099px){.resultsColumn .resultsGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Results columns follow available card space, not browser width.
+   A 6-card page fills three 2-card rows; 3 columns require at least 320px each. */
+.exploreLayout{grid-template-columns:clamp(230px,24%,285px) minmax(0,1fr);gap:20px}
+.resultsColumn{container:explore-results / inline-size}
+.resultsColumn .resultsGrid,.resultsColumn .alternativesGrid{grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;grid-auto-rows:auto}
+@container explore-results (min-width:470px){
+ .resultsColumn .resultsGrid,.resultsColumn .alternativesGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@container explore-results (min-width:988px){
+ .resultsColumn .resultsGrid,.resultsColumn .alternativesGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+.resultsColumn .resultsGrid :global(.ri-package-card-picture)>div{aspect-ratio:2.1;max-height:210px}
+.resultsColumn .resultsGrid :global(.ri-package-card-body){padding:13px 15px!important;gap:5px}
+.resultsColumn .resultsGrid :global(.ri-package-card-body) h2{font-size:clamp(1.06rem,1.5vw,1.22rem)}
+.resultsColumn .resultsGrid :global(.ri-package-card-bottom){padding-top:9px}
+.pagination{margin:14px 0 0}
+.resultsColumn>.recentViews{margin:15px 0 0}
+@media(min-width:761px) and (max-width:940px){.exploreLayout{grid-template-columns:clamp(190px,27%,230px) minmax(0,1fr);gap:13px}}
+@media(max-width:760px){.exploreLayout{display:block}.resultsColumn .resultsGrid,.resultsColumn .alternativesGrid{gap:11px}.resultsColumn .resultsGrid :global(.ri-package-card-picture)>div{max-height:220px;aspect-ratio:1.95}.resultsColumn .resultsGrid :global(.ri-package-card-body){padding:11px 12px!important}}

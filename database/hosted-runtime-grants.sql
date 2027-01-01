@@ -66,3 +66,7 @@ GRANT SELECT(meal_option), INSERT(meal_option), UPDATE(meal_option) ON trip_plan
 -- 043: owner-scoped demo payment simulator, no external payments.
 GRANT SELECT,INSERT(user_id,request_key,selection,revision,amount),UPDATE(state,booking_id) ON package_checkout_attempts TO travel_app;
 GRANT INSERT(traveller_details,simulation_payment_id) ON demo_bookings TO travel_app;
+-- 045: private contact and authoritative incremental transport allowance
+GRANT INSERT(booking_contact,checkout_transport,transport_supplement) ON demo_bookings TO travel_app;
+GRANT INSERT(transport_request) ON package_checkout_attempts TO travel_app;
+GRANT SELECT(catalog_snapshot) ON trip_plans TO travel_app;

@@ -15,9 +15,12 @@ export interface Preview {
 export interface DemoBooking extends Preview {
   traveller_details?:{name:string;age:number}[]|null
   simulation_payment_id?:string|null
+  package_subtotal?:number
+  transport_supplement?:number
+  booking_contact?:{email:string;emailStatus:string;mobile:string;pickupPoint:string;dropPoint:string;diet:string;access:string;emergencyName:string;emergencyMobile:string}|null
+  checkout_transport?:{vehicle:{label:string;count:number;capacity:number};pickup:{label:string;amount:number|null};drop:{label:string;amount:number|null};supplement:number|null}|null
   id:string
   status:'simulated'|'simulated_cancelled'
   created_at:string
   cancelled_at:string|null
 }
-

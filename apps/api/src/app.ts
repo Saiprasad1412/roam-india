@@ -104,6 +104,8 @@ app.post('/webhooks/razorpay-test',(req,res,next)=>{
   res.sendStatus(['captured','review','duplicate'].includes(state)?204:503)
 })
 
+const defaultAuthJson=express.json({limit:'4kb',inflate:false})
+const bookingAuthJson=express.json({limit:'12kb',inflate:false}) // up to twelve Unicode names and bounded contact fields
 app.use('/auth', (req, res, next) => {
   const names = (req.headers.cookie ?? '').split(';').map(pair=>pair.trim().split('=')[0])
   if ([cookie,'travel_google_state'].some(name=>names.filter(n=>n===name).length>1)) {
@@ -116,7 +118,7 @@ app.use('/auth', (req, res, next) => {
   }
   if (req.path==='/test-payment' && req.originalUrl.includes('?')) {res.sendStatus(400);return}
   next()
-}, express.json({limit:'4kb', inflate:false}), (req,res,next)=>{
+}, (req,res,next)=>(req.path==='/bookings'?bookingAuthJson:defaultAuthJson)(req,res,next), (req,res,next)=>{
   if (req.method!=='GET' && (!req.body || typeof req.body!=='object' || Array.isArray(req.body))) {
     res.sendStatus(400);return
   }
@@ -334,4 +336,3 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
 }
 app.use(errors)
 app.use((_req,res)=>{res.sendStatus(404)})
-

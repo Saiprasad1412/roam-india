@@ -5,7 +5,7 @@ import {pool} from './db.js'
 import {trips,validPlan,indiaToday,customEstimate,transferEstimate} from './modules/trips.js'
 import {bookings} from './modules/bookings.js'
 const future=new Date(Date.now()+86400000*10).toISOString().slice(0,10)
-const base={destination:'Gokarna',slug:'south-coastal-karnataka',date:future,travelers:2,stay:'Flexible',meals:'Flexible',transport:'Flexible'}
+const base={destination:'Madurai',slug:'south-madurai-kodai',date:future,travelers:2,stay:'Flexible',meals:'Flexible',transport:'Flexible'}
 test('tier only accepted when valid and a package is supplied',()=>{
  assert.ok(validPlan({...base,tier:'Essential'},indiaToday()))
  assert.equal(validPlan({...base,tier:'Luxury'},indiaToday()),false)
@@ -39,19 +39,20 @@ test('runtime DB price, selection, revision and snapshots, rolled back', {skip:p
   await db.query('BEGIN')
   const actor=randomUUID()
   await db.query('INSERT INTO users(id,email,display_name,password_hash) VALUES($1,$2,$3,$4)',[actor,actor+'@example.invalid','Tier QA','disabled'])
-  const inventory=(await db.query("SELECT slug,days,itinerary,tiers FROM public_catalog WHERE slug IN ('lake-cruise','canal-stay','coffee-walk','hill-trails','old-city','food-trail','south-coastal-karnataka','south-mysuru-coorg','south-warangal-day','south-vizag-araku','south-kerala-circuit','south-madurai-kodai','south-rameswaram-loop')")).rows
-  assert.equal(inventory.length,13)
-  for(const tour of inventory){assert.equal(tour.itinerary.length,tour.days);assert.ok(tour.itinerary.every((d:{sights:{title:string;description:string}[]})=>d.sights.length>0&&d.sights.every(s=>s.title&&s.description)))
-    for(const name of ['Essential','Comfort','Luxury']){const offer=tour.tiers[name];assert.ok(offer.pace&&offer.plan_details.dining&&offer.plan_details.stay_facilities.length&&offer.plan_details.vehicle_features.length&&offer.plan_details.activity_policy);assert.ok(tour.days===1||offer.plan_details.stay_images.length>0);assert.equal(offer.plan_details.day_meals.length,tour.days);assert.equal(offer.plan_details.day_schedule.length,tour.days);assert.equal(offer.plan_details.day_logistics.length,tour.days);
+  const expectedActive=['andhra-krishna-godavari-ghats','bhadrachalam-papikondalu','coffee-walk','hill-trails','hyderabad-food-day','karnataka-grand-circuit','karnataka-mysuru-coffee-trails','karnataka-vijayanagara-royal','kerala-grand-journey','kerala-hills-houseboat','kodaikanal-lakes-forests','old-city-2027','ooty-coonoor-nilgiris','rayalaseema-sacred-shrines','south-madurai-kodai','south-rameswaram-loop','south-vizag-araku-2027','south-warangal-day-2027','tamil-nadu-sacred-trails','tamil-nadu-temple-coast']
+  const inventory=(await db.query('SELECT slug,days,itinerary,tiers FROM public_catalog WHERE slug=ANY($1::text[]) ORDER BY slug',[expectedActive])).rows
+  assert.deepEqual(inventory.map(tour=>tour.slug),expectedActive)
+  for(const tour of inventory){assert.equal(tour.itinerary.length,tour.days);assert.ok(tour.itinerary.every((d:{sights:{title:string;description:string}[];activities:string[]})=>Array.isArray(d.sights)&&d.sights.every(s=>s.title&&s.description)&&(d.sights.length>0||(Array.isArray(d.activities)&&d.activities.some(a=>/transfer|drive|road|travel|return/i.test(a))))))
+    for(const name of ['Essential','Comfort','Luxury']){const offer=tour.tiers[name];assert.ok(offer.pace&&offer.plan_details.dining&&Array.isArray(offer.plan_details.stay_facilities)&&(tour.days===1||offer.plan_details.stay_facilities.length)&&offer.plan_details.vehicle_features.length&&offer.plan_details.activity_policy);assert.ok(tour.days===1||offer.plan_details.stay_images.length>0);assert.equal(offer.plan_details.day_meals.length,tour.days);assert.equal(offer.plan_details.day_schedule.length,tour.days);assert.equal(offer.plan_details.day_logistics.length,tour.days);
       const logistics=offer.plan_details.day_logistics.join(' ')
       const itinerary=JSON.stringify(tour.itinerary)
       assert.doesNotMatch(itinerary,/(?:shared (?:coach|cab|road return|transfer)|independent transfer|self-arranged visit|walk at your own pace)/i)
       if(name==='Essential'){assert.match(logistics,/common/i);assert.match(logistics,/shared/i);assert.doesNotMatch(logistics,/door pickup/i)}
       else {assert.match(logistics,/door pickup/i);assert.match(logistics,/door return|door pickup and return/i);assert.match(logistics,/quote/i);assert.doesNotMatch(logistics,/shared (?:coach|cab|road return|transfer)|common meetup/i);assert.match(logistics,name==='Luxury'?/premium private vehicle/i:/private AC car/i)}}}
   const row=(await db.query("SELECT tiers FROM public_catalog WHERE slug=$1",[base.slug])).rows[0]
-  assert.equal(row.tiers.Essential.price,7999)
-  assert.equal(row.tiers.Comfort.price,10900)
-  assert.equal(row.tiers.Luxury.price,15900)
+  assert.equal(row.tiers.Essential.price,9900)
+  assert.equal(row.tiers.Comfort.price,12900)
+  assert.equal(row.tiers.Luxury.price,17500)
   const expected=row.tiers.Luxury.price
   assert.ok(expected>row.tiers.Comfort.price&&row.tiers.Comfort.price>row.tiers.Essential.price)
   const made=await trips(db,actor,false,{}, {action:'create',plan:{...base,tier:'Essential'}})

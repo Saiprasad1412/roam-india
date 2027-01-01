@@ -88,3 +88,27 @@ test('package meal options and range are authoritative under owner-scoped runtim
   assert.equal((await trips(db,user,false,{id},{action:'update',plan:{...base,price:1}})).status,400)
  }finally{await db.query('ROLLBACK');db.release();await fixturePool.end()}
 })
+
+test('published draft estimate follows authoritative price and traveller changes (rollback only)',{skip:process.env.RUN_DB_TESTS!=='1'||!process.env.ROAM_TEST_PROVISIONER_PASSWORD},async()=>{
+ const fixturePool=new pg.Pool({host:'127.0.0.1',port:55432,database:'travel_local',user:'travel_provisioner',password:process.env.ROAM_TEST_PROVISIONER_PASSWORD,max:1})
+ const db=await fixturePool.connect(),user=randomUUID(),other=randomUUID()
+ try{
+  assert.deepEqual((await db.query('SELECT current_database() AS database, inet_server_port() AS port, current_user AS role')).rows,[{database:'travel_local',port:55432,role:'travel_provisioner'}])
+  await db.query('BEGIN')
+  for(const id of [user,other])await db.query("INSERT INTO users(id,email,display_name,password_hash,role) VALUES($1,$2,'Rollback price QA','non-authentic rollback fixture','customer')",[id,id+'@example.invalid'])
+  await db.query('SET LOCAL ROLE travel_app')
+  const {rows:[tour]}=await db.query("SELECT slug,price,place FROM public_catalog WHERE region='Kerala' ORDER BY CASE WHEN slug='lake-cruise' THEN 0 ELSE 1 END,slug LIMIT 1")
+  assert.ok(tour)
+  const plan:PlanInput={destination:tour.place,slug:tour.slug,date:'2099-05-10',travelers:2,stay:'Flexible',meals:'Vegetarian',transport:'Private'}
+  const result=await trips(db,user,false,{}, {action:'create',plan})
+  assert.equal(result.status,200)
+  const item=result.items![0]
+  assert.equal(item.price,tour.price)
+  assert.equal(item.estimate,tour.price*2)
+  assert.equal(item.archived,false)
+  assert.equal((await trips(db,other,true,{id:item.id},null)).status,404)
+  const updated=await trips(db,user,false,{id:item.id},{action:'update',plan:{...plan,travelers:3}})
+  assert.equal(updated.status,200)
+  assert.equal(updated.items![0].estimate,tour.price*3)
+ }finally{await db.query('ROLLBACK');db.release();await fixturePool.end()}
+})

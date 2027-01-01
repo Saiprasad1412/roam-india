@@ -40,7 +40,7 @@ function TripSummary({trip,busy,remove}:{trip:Trip,busy:boolean,remove:()=>void}
  const {locale,t}=useLocale();const tx=(english:string)=>privateText(locale,english)
   return <article lang={locale} className="border-t border-ink/20 py-6">
     <h2 className="text-xl font-semibold wrap-anywhere">{!trip.slug&&trip.custom_stops?.length?trip.custom_stops.join(" → "):trip.destination} · {trip.date} IST</h2>
-    {trip.tier&&<p className="ri-eyebrow">{trip.tier} tier</p>}{trip.slug && <a className="text-brand underline" href={'/packages/'+trip.slug}>{trip.title}</a>}
+    {trip.tier&&<p className="ri-eyebrow">{trip.tier} tier</p>}{trip.slug && (trip.archived?<strong>{trip.title}</strong>:<a className="text-brand underline" href={'/packages/'+trip.slug}>{trip.title}</a>)}{trip.archived&&<div className="ri-panel my-3"><strong>This package is retired. Your saved plan remains private and read-only.</strong><p>{trip.archived_plan?.route_stops?.join(' → ')}</p><p>{trip.archived_plan?.days} days · historical plan, not current inventory.</p><details><summary>Original daily itinerary</summary><ol>{trip.archived_plan?.itinerary?.map(day=><li key={day.day}>Day {day.day}: {day.title}</li>)}</ol></details></div>}
     <p className="my-2">{tx("Travelers:")} {trip.travelers}{trip.tier?(' · Fixed '+trip.tier+' inclusions'):(' · Stay: '+trip.stay+' · Meals: '+trip.meals+' · Transport: '+trip.transport)}</p>
     {trip.tier&&trip.meal_option&&<p className="text-sm text-muted">{trip.meal_option==='included'?t('Breakfast, lunch and dinner allowance included','అల్పాహారం, మధ్యాహ్నం మరియు రాత్రి భోజన అంచనా ఉంది'):t('Meals self-arranged; excluded from estimate','భోజనం మీ ఏర్పాటు; అంచనాలో లేదు')}</p>}
     {!trip.slug&&trip.custom_itinerary&&<DayPlanSummary plan={trip.custom_itinerary} date={trip.date}/>}
@@ -50,9 +50,9 @@ function TripSummary({trip,busy,remove}:{trip:Trip,busy:boolean,remove:()=>void}
       <p className="text-sm text-muted">{tx("Current package price only. Excludes taxes, travel to pickup, extras and preference changes.")}</p>
     </> : !trip.custom_estimate&&<p>{tx("No estimate available without a specified route.")}</p>}
     <div className="mt-4 flex flex-wrap gap-6">
-      {trip.slug && !trip.meal_option && trip.start_mode!=='door'&&trip.date > new Date(Date.now()+330*60000).toISOString().slice(0,10) &&
+      {trip.slug && !trip.archived && !trip.meal_option && trip.start_mode!=='door'&&trip.date > new Date(Date.now()+330*60000).toISOString().slice(0,10) &&
         <a className="font-semibold text-brand underline" href={'/checkout?draft='+trip.id}>{tx("Review demo checkout")}</a>}
-      <a className="font-semibold text-brand underline" href={'/customize?id='+trip.id}>{tx("Edit draft")}</a>
+      {!trip.archived&&<a className="font-semibold text-brand underline" href={'/customize?id='+trip.id}>{tx("Edit draft")}</a>}
       {!trip.slug&&<ShareCustomDraft trip={trip}/>}
       <button className="cursor-pointer underline" disabled={busy} onClick={()=>{
         if (window.confirm(t('Permanently delete this trip draft? This cannot be undone.','ఈ ప్రయాణ డ్రాఫ్ట్‌ను శాశ్వతంగా తొలగించాలా? తిరిగి పొందలేరు.'))) remove()
@@ -142,6 +142,7 @@ export function TripPlanner({editing=false,children}:{editing?:boolean;children?
           if(trip.start_mode==='door'&&trip.tier!=='Essential'){setOrigin(trip.origin_city||'');setBand(trip.transfer_band||'unknown')}
           if(trip.custom_stops?.length)setStops(trip.custom_stops);if(trip.custom_days)setCustomDays(trip.custom_days);setDayPlan(!trip.slug?trip.custom_itinerary??null:null)
           let offer:TierOffer|null=null
+          if(trip.archived){location.replace("/trips");return}
           if(trip.slug&&trip.tier){
             const pkg=await fetch('/api/packages/'+encodeURIComponent(trip.slug),{signal,cache:'no-store'})
             if(pkg.ok){const tour:Tour=await pkg.json();setPackageDays(tour.days);offer=tour.tiers?.[trip.tier]??null}

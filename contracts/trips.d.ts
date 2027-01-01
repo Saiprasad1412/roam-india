@@ -33,6 +33,8 @@ export interface PlanInput {
 export interface Trip extends PlanInput {
   id:string
   title:string | null
+  archived?:boolean
+  archived_plan?:{title:string;days:number;route_stops:string[];itinerary:{day:number;title:string;activities?:string[];overnight?:string}[]}|null
   price:number | null
   estimate:number | null
   transfer_estimate?:{low:number;high:number;hoursLow:number;hoursHigh:number}|null
