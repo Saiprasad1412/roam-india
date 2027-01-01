@@ -6,8 +6,9 @@ const orders = new Map([
   ['', 'position_no'], ['low','price'], ['high','price DESC'], ['short','days'], ['long','days DESC'],
 ])
 const validSlug = (s:string)=>s.length<=80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s)
-const themeTerms={coast:['backwater','beach','coast','boat','canal','lake','gokarna','murudeshwar','udupi','rameswaram','malpe','dhanushkodi'],nature:['valley','coffee estate','tea plantation','tea garden','hills','forest','waterfall','caves','periyar','thekkady','kodaikanal','coorg','madikeri','munnar','araku'],heritage:['temple','heritage','fort','palace','charminar','history','memorial','monastery','mosque','masjid','hanamkonda','rameswaram','madurai','mysuru'],food:['food trail','food walk','food tasting','tasting tour','coffee estate','coffee museum','coffee plantation','tea estate','tea museum','spice garden','street food']} as const
-export type CatalogueTheme=keyof typeof themeTerms
+
+import {themeTerms,type CatalogueTheme} from './catalogueTheme.js'
+export type {CatalogueTheme} from './catalogueTheme.js'
 const activityEvidence={hike:['weather-permitting local guided hike','guide-led short hike and scenic viewpoints'],canoe:['guided canoe itinerary subject to weather']} as const
 export type CatalogueActivity=keyof typeof activityEvidence
 const keys = ['destination','q','region','days','budget','sort','page','limit','view','pickup','date','flex','theme','activity']

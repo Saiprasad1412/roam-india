@@ -16,12 +16,12 @@ test('planner validates public optional region, destination theme and exact publ
  for(const extra of [{region:'private-region'},{experience:'fiction'},{pickup:'A\nB'},{pickup:'x'.repeat(101)},{pickup:['Visakhapatnam']},{email:'not-allowed'}])
   assert.equal(preferences({...base,...extra},clock),undefined)
  assert.match(candidateSql,/lower\(btrim\(c\.pickup\)\)=lower\(\$7\)/)
- assert.match(candidateSql,/c\.destination=ANY\(\$8::text\[\]\)/)
+ assert.match(candidateSql,/matched\.theme_matched/)
  assert.match(candidateSql,/FROM public_departures/)
 })
 test('recommendation checks selected region, theme, exact start city, duration, group budget and published candidate boundary',async()=>{
  const input=preferences({...base,region:'Andhra Pradesh',experience:'nature',pickup:'Visakhapatnam'},clock)!
- const result=await recommend(input,[coffee,wrongRegion,{...coffee,slug:'wrong-city',pickup:'Not Visakhapatnam'},{...coffee,slug:'wrong-duration',days:4},{...coffee,slug:'wrong-theme',destination:'hyderabad'},{...coffee,slug:'over-budget',price:9500}])
+ const result=await recommend(input,[coffee,wrongRegion,{...coffee,slug:'wrong-city',pickup:'Not Visakhapatnam'},{...coffee,slug:'wrong-duration',days:4},{...coffee,slug:'wrong-theme',destination:'hyderabad',title:'City architecture',place:'Hyderabad',route_stops:['Hyderabad']} ,{...coffee,slug:'over-budget',price:9500}])
  assert.equal(result.matches.length,1)
  assert.equal(result.matches[0].slug,'coffee-walk')
  assert.equal(result.matches[0].total,11998)
@@ -40,4 +40,14 @@ test('tier and flexible duration are bounded and actual tier price is enforced',
  assert.equal((await recommend({...requested,flexibleDays:0},[{...comfort,days:4}])).matches.length,0)
  assert.match(candidateSql,/jsonb_typeof/)
  assert.match(candidateSql,/departure.id AS departure_id/)
+})
+
+test('experience evidence follows the actual published circuit, not destination-only assumptions',async()=>{
+ const requested=preferences({...base,experience:'coast'},clock)!
+ const inland:Candidate={...coffee,slug:'inland',destination:'munnar',title:'Tea slopes',place:'Munnar',route_stops:['Munnar']}
+ const coastal:Candidate={...inland,slug:'coastal-circuit',route_stops:['Munnar','Alappuzha backwater','Kochi']}
+ const result=await recommend(requested,[inland,coastal,{...inland,slug:'itinerary-proven',theme_matched:true},{...coastal,slug:'not-proven',theme_matched:false}])
+ assert.deepEqual(result.matches.map(x=>x.slug),['coastal-circuit','itinerary-proven'])
+ assert.ok(result.matches.every(x=>!('theme_matched' in x)))
+ assert.match(candidateSql,/c\.itinerary::text/)
 })
