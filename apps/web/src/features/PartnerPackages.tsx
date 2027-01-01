@@ -1,4 +1,5 @@
 'use client'
+import {StaffText,StaffLocaleControl} from '@/features/StaffText'
 
 import { useEffect, useState } from 'react'
 import type { Proposal, ProposalFields } from '../../../../contracts/proposals'
@@ -42,8 +43,8 @@ function ProposalForm({item,busy,save,cancel}:{
       </label>
     })}
     <label className="sm:col-span-2"><input type="checkbox" required/> This is fictional demo information only.</label>
-    <button className={button} disabled={busy}>Save draft</button>
-    <button className={link} type="button" disabled={busy} onClick={cancel}>Cancel</button>
+    <button className={button} disabled={busy}><StaffText text={"Save draft"}/></button>
+    <button className={link} type="button" disabled={busy} onClick={cancel}><StaffText text={"Cancel"}/></button>
   </form>
 }
 
@@ -103,14 +104,14 @@ export function PartnerPackages() {
 
   return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a className={link} href="/workspace/partner">Partner workspace</a>
-    <h1 className="mt-6 text-3xl font-semibold">Demo package proposals</h1>
+    <h1 className="mt-6 text-3xl font-semibold"><StaffText text={"Demo package proposals"}/></h1>
     <p className="my-4">Private local simulation only. Submitting changes the status here. No publication, staff contact, inventory, quote or contract.</p>
     <p role="status">{busy?'Saving…':!items && !error?'Loading proposals…':notice}</p>
-    {error && <p role="alert">{error} <button className={link} onClick={reset}>Reload list</button></p>}
+    {error && <p role="alert">{error} <button className={link} onClick={reset}><StaffText text={"Reload list"}/></button></p>}
     <div className="mt-5">
       {editing ? <ProposalForm item={item} busy={busy} cancel={()=>{setEditing(false);setError('')}}
         save={fields=>write(item?'edit':'create',fields)}/> : item ? <>
-        <button className={link} disabled={busy} onClick={reset}>All proposals</button>
+        <button className={link} disabled={busy} onClick={reset}><StaffText text={"All proposals"}/></button>
         <h2 className="my-4 text-xl font-semibold">{item.status} · Revision {item.revision}</h2>
         <dl className="divide-y divide-ink/10">
           {keys.map(key=><div key={key} className="grid grid-cols-[2fr_3fr] gap-4 py-3">
@@ -120,7 +121,7 @@ export function PartnerPackages() {
         </dl>
         <div className="mt-5 flex flex-wrap gap-5">
           {item.status==='draft' && <>
-            <button className={link} disabled={busy} onClick={()=>{setEditing(true);setNotice('')}}>Edit draft</button>
+            <button className={link} disabled={busy} onClick={()=>{setEditing(true);setNotice('')}}><StaffText text={"Edit draft"}/></button>
             <button className={button} disabled={busy} onClick={()=>write('submit')}>Submit local proposal</button>
           </>}
           {item.status==='submitted' && <button className={button} disabled={busy} onClick={()=>write('withdraw')}>Withdraw proposal</button>}

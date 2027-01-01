@@ -1,5 +1,8 @@
 'use client'
 import { Header } from '@/components/Header'
+import {useLocale} from '@/lib/locale'
+import {accountText} from '@/features/accountLocale'
+import {deadlineRead} from '@/lib/deadlineRead'
 
 import { useEffect, useState } from 'react'
 
@@ -10,6 +13,7 @@ const button='rounded-lg bg-brand px-4 py-3 text-white disabled:opacity-50'
 const date=(value:string)=>new Date(value).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})
 
 export default function SecurityPage() {
+  const {locale}=useLocale(),tr=(s:string)=>accountText(locale,s)
   const [data,setData]=useState<Security>()
   const [version,reload]=useState(0)
   const [busy,setBusy]=useState(true)
@@ -20,7 +24,7 @@ export default function SecurityPage() {
     const {signal}=controller
     setBusy(true)
     setError('')
-    fetch(endpoint,{cache:'no-store',signal}).then(async response=>{
+    deadlineRead(endpoint,{cache:'no-store',signal},async response=>{
       if (response.status===401) {location.replace('/login?returnTo=/account/security');return}
       if (response.status===403) {location.replace('/account');return}
       if (!response.ok) throw Error()
@@ -61,34 +65,34 @@ export default function SecurityPage() {
     finally {setBusy(false)}
   }
 
-  return <><Header/><main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-xl px-5 py-10">
-    <a href="/account" className="text-brand underline">Account</a>
-    <h1 className="my-5 text-3xl font-semibold">Account security</h1>
+  return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-xl px-5 py-10">
+    <a href="/account" className="text-brand underline">{tr("Account")}</a>
+    <h1 className="my-5 text-3xl font-semibold">{tr("Account security")}</h1>
     <p role="status">{busy?'Updating…':message}</p>
-    {error && <p role="alert">{error}</p>}
-    <button className="my-4 underline" disabled={busy} onClick={()=>reload(v=>v+1)}>Refresh sessions</button>
+    {error && <p role="alert">{tr(error)}</p>}
+    <button className="my-4 underline" disabled={busy} onClick={()=>reload(v=>v+1)}>{tr("Refresh sessions")}</button>
     {data && <>
-      <h2 className="text-xl font-semibold">This session</h2>
-      <p>Started {date(data.created_at)} IST</p>
-      <p>Expires {date(data.expires_at)} IST</p>
-      <p className="my-3">Other active sessions: {data.others}</p>
+      <h2 className="text-xl font-semibold">{tr("This session")}</h2>
+      <p>{tr("Started")} {date(data.created_at)} IST</p>
+      <p>{tr("Expires")} {date(data.expires_at)} IST</p>
+      <p className="my-3">{tr("Other active sessions:")} {data.others}</p>
       <div className="flex flex-wrap gap-4">
-        <button className={button} disabled={busy || !data.others} onClick={()=>save()}>Sign out other sessions</button>
-        <button className="underline" disabled={busy} onClick={()=>save(undefined,true)}>Sign out here</button>
+        <button className={button} disabled={busy || !data.others} onClick={()=>save()}>{tr("Sign out other sessions")}</button>
+        <button className="underline" disabled={busy} onClick={()=>save(undefined,true)}>{tr("Sign out here")}</button>
       </div>
-      <h2 className="mt-8 text-xl font-semibold">Password</h2>
+      <h2 className="mt-8 text-xl font-semibold">{tr("Password")}</h2>
       {data.has_password?<form method="post" onSubmit={e=>{e.preventDefault();void save(e.currentTarget)}}>
         <fieldset className="grid gap-4 py-4" disabled={busy}>
           <p>Use a different password of 12–128 characters. Changing it signs out all other sessions.</p>
           {['currentPassword','newPassword','confirm'].map((name,i)=><label key={name}>
-            {['Current password','New password','Confirm new password'][i]}
+            {tr(['Current password','New password','Confirm new password'][i])}
             <input className={field} type="password" name={name} required minLength={12} maxLength={128}
               autoComplete={i?'new-password':'current-password'}/>
           </label>)}
-          <button className={button}>Change password</button>
+          <button className={button}>{tr("Change password")}</button>
         </fieldset>
-      </form>:<p>This account uses Google sign-in. Adding a password is unavailable.</p>}
-      <p className="mt-3 text-muted">Password reset and recovery delivery are disabled.</p>
+      </form>:<p>{tr("This account uses Google sign-in. Adding a password is unavailable.")}</p>}
+      <p className="mt-3 text-muted">{tr("Password reset and recovery delivery are disabled.")}</p>
     </>}
   </main></>
 }

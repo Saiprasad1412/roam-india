@@ -1,4 +1,6 @@
 'use client'
+import {useLocale} from '@/lib/locale'
+import {recordsText} from '@/features/recordsLocale'
 
 import { useEffect, useState } from 'react'
 
@@ -15,6 +17,7 @@ interface Review {
 const button = 'my-2 mr-4 text-brand font-semibold underline disabled:opacity-50'
 
 export function TestReviews({booking,exception}:{booking?:string,exception?:boolean}) {
+ const {locale}=useLocale();const tx=(value:string)=>recordsText(value,booking?locale:'en')
   const endpoint = booking?'/api/auth/test-review':'/api/auth/workspace/finance/test-reviews'
   const [rows,setRows] = useState<Review[]>([])
   const [busy,setBusy] = useState(true)
@@ -52,18 +55,18 @@ export function TestReviews({booking,exception}:{booking?:string,exception?:bool
     }
   }
 
-  return <section className="my-4 border-y border-ink/15 py-3">
-    <p>Local simulation only. No refund, money movement or supplier contact.</p>
-    <button disabled={busy} className={button} onClick={()=>{setNotice('');reload(n=>n+1)}}>Refresh review</button>
-    <p role="status">{busy?'Checking reviews…':notice}</p>
-    {error && <p role="alert">{error}</p>}
-    {!error && !busy && !rows.length && <p>No pending test reviews.</p>}
+  return <section lang={booking?locale:"en"} className="my-4 border-y border-ink/15 py-3">
+    <p>{tx("Local simulation only. No refund, money movement or supplier contact.")}</p>
+    <button disabled={busy} className={button} onClick={()=>{setNotice('');reload(n=>n+1)}}>{tx("Refresh review")}</button>
+    <p role="status">{tx(busy?'Checking reviews…':notice)}</p>
+    {error && <p role="alert">{tx(error)}</p>}
+    {!error && !busy && !rows.length && <p>{tx("No pending test reviews.")}</p>}
     {!error && rows.map(item=>booking ? <div key={booking}>
-      {exception && <p>Test capture exception · {item.acknowledged?'Acknowledged':'Awaiting finance review'}</p>}
-      {item.cancelled && <p>Demo booking cancelled.</p>}
-      {item.decision ? <p>{item.decision==='cancel'?'Simulated cancellation accepted.':'Request declined. No allocation changes.'}</p>
-        :item.requested ? <p>Cancellation and refund review requested. Any allocated seats remain held.</p>
-        :<button className={button} disabled={busy} onClick={()=>act('request')}>Request simulated cancellation and refund review</button>}
+      {exception && <p>{tx("Test capture exception")} · {tx(item.acknowledged?'Acknowledged':'Awaiting finance review')}</p>}
+      {item.cancelled && <p>{tx("Demo booking cancelled.")}</p>}
+      {item.decision ? <p>{tx(item.decision==='cancel'?'Simulated cancellation accepted.':'Request declined. No allocation changes.')}</p>
+        :item.requested ? <p>{tx("Cancellation and refund review requested. Any allocated seats remain held.")}</p>
+        :<button className={button} disabled={busy} onClick={()=>act('request')}>{tx("Request simulated cancellation and refund review")}</button>}
     </div> : <article key={item.reference} className="my-4 border-t border-ink/15 pt-4">
       <h2 className="font-semibold wrap-anywhere">Test intent {item.reference}</h2>
       <p>Illustrative INR {(item.paise/100).toLocaleString('en-IN')} · {item.allocated?'TEST seats allocated':'No allocation'} · {item.cancelled?'Demo cancelled':'Demo active'}</p>

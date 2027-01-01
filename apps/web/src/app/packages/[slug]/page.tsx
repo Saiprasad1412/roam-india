@@ -2,6 +2,7 @@ import {localApiBase} from '@/lib/localApiBase'
 import {notFound} from 'next/navigation'
 import {cache} from 'react'
 import {PackageDetails} from '@/features/PackageDetails'
+import {PackageLabel} from '@/features/PackageLabel'
 import type {Tour} from '@/features/tours'
 import {restoredPackageSelection} from '@/features/packagePricing'
 import {previewMetadata} from '@/lib/previewMetadata'
@@ -11,7 +12,7 @@ export async function generateMetadata({params}:{params:Promise<{slug:string}>})
 export default async function Details({params,searchParams}:{params:Promise<{slug:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const {slug}=await params,result=await readTour(slug)
  if(result.status===404)notFound()
- if(!result.tour)return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-xl p-10"><p role="alert">Package details unavailable.</p><a className="mr-6 underline" href={'/packages/'+slug}>Retry</a><a className="underline" href="/packages">All packages</a></main>
+ if(!result.tour)return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-xl p-10"><p role="alert"><PackageLabel text="Package details unavailable."/></p><a className="mr-6 underline" href={'/packages/'+slug}><PackageLabel text="Retry"/></a><a className="underline" href="/packages"><PackageLabel text="All packages"/></a></main>
  const selection=restoredPackageSelection(await searchParams)
  return <PackageDetails tour={result.tour} initialTier={selection.tier} initialTravellers={selection.travellers} initialDeparture={selection.departure}/>
 }

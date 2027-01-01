@@ -41,3 +41,6 @@ client_secret*.json
 .next-improvements-telugu/
 .next-improvements-telugu-final/
 .next-improvements-collections/
+.next-improvements-locale-final/
+.next-improvements-locale-polish/
+.next-improvements-locale-review/

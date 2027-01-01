@@ -1,4 +1,6 @@
 'use client'
+import {useLocale} from '@/lib/locale'
+import {recordsText} from '@/features/recordsLocale'
 import { TestReviews } from './TestReviews'
 
 import { useEffect, useState } from 'react'
@@ -14,6 +16,7 @@ interface Binding {
 const time = (value:string)=>new Date(value).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})+' IST'
 
 export function TestPayment({booking,cancelled}:{booking:string,cancelled:boolean}) {
+ const {locale}=useLocale();const tx=(value:string)=>recordsText(value,locale)
   const [data,setData] = useState<Binding>()
   const [revision,refresh] = useState(0)
   const [error,setError] = useState('')
@@ -86,22 +89,22 @@ export function TestPayment({booking,cancelled}:{booking:string,cancelled:boolea
       setMessage('Test payment unavailable or unverified. No reservation.')
     }
   }
-  return <section className="my-5 border-y border-ink/15 py-4">
-    <h2 className="font-semibold">{enabled?'Simulated payment test':'Payment not required'}</h2>
-    <p>No real charge or supplier reservation. Use only fictional information.</p>
-    <p>Test checkout requires your active hold for the same package, departure date and party size. Linking is permanent and does not extend expiry.</p>
-    <a className="underline" href="/holds">My demo holds</a>
-    <button className="ml-4 underline" disabled={busy} onClick={()=>refresh(n=>n+1)}>Refresh status</button>
-    {!data && <p role="status">{error || 'Checking holds…'}</p>}
+  return <section lang={locale} className="my-5 border-y border-ink/15 py-4">
+    <h2 className="font-semibold">{tx(enabled?'Simulated payment test':'Payment not required')}</h2>
+    <p>{tx("No real charge or supplier reservation. Use only fictional information.")}</p>
+    <p>{tx("Test checkout requires your active hold for the same package, departure date and party size. Linking is permanent and does not extend expiry.")}</p>
+    <a className="underline" href="/holds">{tx("My demo holds")}</a>
+    <button className="ml-4 underline" disabled={busy} onClick={()=>refresh(n=>n+1)}>{tx("Refresh status")}</button>
+    {!data && <p role="status">{tx(error || 'Checking holds…')}</p>}
     {(data?.payment==='review' || data?.payment==='captured') && <TestReviews booking={booking} exception={data.payment==='review'}/>}
-    {data?.bound?.allocated ? <p>TEST allocation recorded. Only a simulated finance cancellation can release these seats.</p>
-      : data?.bound ? <p>{data.bound.active?'Linked until '+time(data.bound.expires):'Linked hold no longer eligible.'}</p>
-      : data && !cancelled && (data.payment ? <p>Earlier test record without a linked hold. No allocation.</p>
+    {data?.bound?.allocated ? <p>{tx("TEST allocation recorded. Only a simulated finance cancellation can release these seats.")}</p>
+      : data?.bound ? <p>{data.bound.active?tx('Linked until')+' '+time(data.bound.expires):tx('Linked hold no longer eligible.')}</p>
+      : data && !cancelled && (data.payment ? <p>{tx("Earlier test record without a linked hold. No allocation.")}</p>
         : data.choices.length ? data.choices.map(option=><button key={option.id} disabled={busy}
             className="block py-2 text-brand underline" onClick={()=>bind(option.id)}>
-            Link hold ending {time(option.expires)} · {option.id.slice(0,8)}
-          </button>) : <p>No matching hold. <a href="/packages" className="underline">Check demo departures</a></p>)}
-    {enabled && !cancelled && data?.bound?.active && !data.payment?.match(/^(review|captured|unknown|creating)$/) && <button disabled={busy} className="my-2 text-brand underline" onClick={()=>run()}>Open test checkout</button>}
-    <p role="status">{message}</p>
+            {tx("Link hold ending")} {time(option.expires)} · {option.id.slice(0,8)}
+          </button>) : <p>{tx("No matching hold.")} <a href="/packages" className="underline">{tx("Check demo departures")}</a></p>)}
+    {enabled && !cancelled && data?.bound?.active && !data.payment?.match(/^(review|captured|unknown|creating)$/) && <button disabled={busy} className="my-2 text-brand underline" onClick={()=>run()}>{tx("Open test checkout")}</button>}
+    <p role="status">{tx(message)}</p>
   </section>
 }

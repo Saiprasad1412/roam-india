@@ -1,4 +1,5 @@
 'use client'
+import {StaffText,StaffLocaleControl} from '@/features/StaffText'
 
 import { useEffect, useState } from 'react'
 import type { CaseSummary, CaseThread } from '../../../../contracts/support'
@@ -55,10 +56,10 @@ export function DemoCases() {
 
   return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10 text-ink">
     <a className="text-brand underline" href="/workspace/support">Support workspace</a>
-    <h1 className="my-4 text-3xl font-semibold">Demo cases</h1>
+    <h1 className="my-4 text-3xl font-semibold"><StaffText text={"Demo cases"}/></h1>
     <p>No customer or agent is contacted. Responses appear only in the local simulation.</p>
     {busy && <p role="status">Loading case data…</p>}
-    {error && <p role="alert" className="my-4">{error}</p>}
+    {error && <p role="alert" className="my-4"><StaffText text={error}/></p>}
     <button className="my-5 text-brand underline" disabled={busy} onClick={()=>load()}>
       {active?'Back to queue':'Refresh queue'}</button>
     {active ? <section>
@@ -78,7 +79,7 @@ export function DemoCases() {
           <input className="my-3 block w-full rounded border p-3" required maxLength={600} value={message}
             disabled={busy} onChange={event=>setMessage(event.target.value)}/>
         </label>
-        <button className={button} disabled={busy || !message.trim()}>Record simulated response</button>
+        <button className={button} disabled={busy || !message.trim()}><StaffText text={"Record simulated response"}/></button>
         <button type="button" className="p-3 underline" disabled={busy}
           onClick={()=>load(undefined,{action:'release',reference:active.reference,claim:active.claim})}>Release case</button>
       </form>

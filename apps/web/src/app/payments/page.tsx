@@ -1,4 +1,6 @@
 'use client'
+import {useLocale} from '@/lib/locale'
+import {recordsText} from '@/features/recordsLocale'
 
 import { useEffect, useState } from 'react'
 import { Header } from '@/components/Header'
@@ -11,6 +13,7 @@ const labels:Record<PaymentRecord['state'],string> = {
 }
 
 export default function Payments() {
+ const {locale}=useLocale();const tx=(value:string)=>recordsText(value,locale)
   const [page,setPage] = useState(1)
   const [retry,setRetry] = useState(0)
   const [filtered,setFiltered] = useState(false)
@@ -48,24 +51,24 @@ export default function Payments() {
 
   return <>
     <Header/>
-    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl space-y-5 px-5 py-10">
-      <nav className="flex flex-wrap gap-4 underline" aria-label="Account links">
-        <a href="/account">Account</a><a href="/bookings">Demo bookings</a>
-        {filtered && <a href="/payments">All test records</a>}
+    <main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl space-y-5 px-5 py-10">
+      <nav className="flex flex-wrap gap-4 underline" aria-label={tx("Account links")}>
+        <a href="/account">{tx("Account")}</a><a href="/bookings">{tx("Demo bookings")}</a>
+        {filtered && <a href="/payments">{tx("All test records")}</a>}
       </nav>
-      <h1 className="text-3xl font-semibold">Test payment history</h1>
-      <p>Simulation only. Amounts are test order values. No real charges or refunds. Newest demo bookings first.</p>
-      {error ? <p role="alert">{error} <button className="underline" onClick={()=>setRetry(v=>v+1)}>Retry</button></p>
-        : <p role="status">{!data?'Loading test records…':data.records.length?'Page '+page:'No test payment records found.'}</p>}
+      <h1 className="text-3xl font-semibold">{tx("Test payment history")}</h1>
+      <p>{tx("Simulation only. Amounts are test order values. No real charges or refunds. Newest demo bookings first.")}</p>
+      {error ? <p role="alert">{tx(error)} <button className="underline" onClick={()=>setRetry(v=>v+1)}>{tx("Retry")}</button></p>
+        : <p role="status">{!data?tx('Loading test records…'):data.records.length?tx('Page')+' '+page:tx('No test payment records found.')}</p>}
       {data?.records.map(row=><article key={row.booking} className="space-y-2 border-t py-4">
-        <h2 className="text-xl font-semibold"><a className="underline" href={'/bookings?id='+row.booking}>{row.title}</a></h2>
-        <p>Trip date {row.trip_date} IST · Demo booking{row.cancelled?' cancelled':''}</p>
-        <p className="font-semibold">{inr(Number(row.paise))} INR · {labels[row.state]}</p>
-        {row.expired && <p>Test checkout expired or closed.</p>}
+        <h2 className="text-xl font-semibold"><a className="underline" href={'/bookings?id='+row.booking} lang="en">{row.title}</a></h2>
+        <p>{tx("Trip date")} {row.trip_date} IST · {tx("Demo booking")}{row.cancelled?' '+tx('cancelled'):''}</p>
+        <p className="font-semibold">{inr(Number(row.paise))} INR · {tx(labels[row.state])}</p>
+        {row.expired && <p>{tx("Test checkout expired or closed.")}</p>}
       </article>)}
-      <nav aria-label="History pages" className="flex justify-between">
-        <button className="underline disabled:opacity-40" disabled={page===1} onClick={()=>setPage(page-1)}>Previous</button>
-        <button className="underline disabled:opacity-40" disabled={!data?.more} onClick={()=>setPage(page+1)}>Next</button>
+      <nav aria-label={tx("History pages")} className="flex justify-between">
+        <button className="underline disabled:opacity-40" disabled={page===1} onClick={()=>setPage(page-1)}>{tx("Previous")}</button>
+        <button className="underline disabled:opacity-40" disabled={!data?.more} onClick={()=>setPage(page+1)}>{tx("Next")}</button>
       </nav>
     </main>
   </>

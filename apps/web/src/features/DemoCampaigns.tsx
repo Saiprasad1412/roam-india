@@ -1,4 +1,5 @@
 'use client'
+import {StaffText,StaffLocaleControl} from '@/features/StaffText'
 
 import { useEffect, useState } from 'react'
 import type { Campaign } from '../../../../contracts/campaigns'
@@ -47,10 +48,10 @@ export function DemoCampaigns() {
 
   return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10 text-ink">
     <a href="/workspace/marketing" className="text-brand underline">Marketing workspace</a>
-    <h1 className="my-4 text-3xl font-semibold">Private demo campaigns</h1>
+    <h1 className="my-4 text-3xl font-semibold"><StaffText text={"Private demo campaigns"}/></h1>
     <p>Travel planning only. Dates and channels are notes. Nothing is scheduled, sent, published or shared for review.</p>
     {busy && <p role="status">Updating drafts…</p>}
-    {error && <p role="alert" className="my-4">{error}</p>}
+    {error && <p role="alert" className="my-4"><StaffText text={error}/></p>}
     {selected!==undefined ? <form className="my-6" onSubmit={event=>{
       event.preventDefault()
       const fields = Object.fromEntries(new FormData(event.currentTarget))
@@ -69,13 +70,13 @@ export function DemoCampaigns() {
           <option>Website</option><option>Email</option><option>Social</option></select></label>
         <label>Fictional copy · up to 400 characters<input required minLength={3} maxLength={400} className={field} name="copy_text" defaultValue={selected?.copy_text}/></label>
         <label>Planning date (optional)<input type="date" min="2000-01-01" max="2100-12-31" name="planned" className={field} defaultValue={selected?.planned ?? ''}/></label>
-        <button className={button}>Save draft</button>
-        <button type="button" onClick={()=>{setSelected(undefined);setError('')}}>Cancel</button>
+        <button className={button}><StaffText text={"Save draft"}/></button>
+        <button type="button" onClick={()=>{setSelected(undefined);setError('')}}><StaffText text={"Cancel"}/></button>
       </fieldset>
     </form> : <>
       <div className="my-6 flex gap-4">
-        {!error && <button disabled={busy} className={button} onClick={()=>setSelected(null)}>New draft</button>}
-        <button disabled={busy} className="underline" onClick={()=>load()}>Refresh</button>
+        {!error && <button disabled={busy} className={button} onClick={()=>setSelected(null)}><StaffText text={"New draft"}/></button>}
+        <button disabled={busy} className="underline" onClick={()=>load()}><StaffText text={"Refresh"}/></button>
       </div>
       {!busy && !error && !rows.length && <p>No demo campaigns yet.</p>}
       {rows.map(item=>{
@@ -88,11 +89,11 @@ export function DemoCampaigns() {
           <fieldset disabled={busy} className="flex flex-wrap gap-4 text-brand underline">
             <legend className="sr-only">Actions for {item.title}</legend>
             {item.status==='draft' && <>
-              <button onClick={()=>setSelected(item)}>Edit</button>
+              <button onClick={()=>setSelected(item)}><StaffText text={"Edit"}/></button>
               <button onClick={()=>transition('ready')}>Mark ready for local review</button>
             </>}
             {item.status==='archived'?<button onClick={()=>transition('reopen')}>Reopen draft</button>
-              :<button onClick={()=>transition('archive')}>Archive</button>}
+              :<button onClick={()=>transition('archive')}><StaffText text={"Archive"}/></button>}
           </fieldset>
         </article>
       })}

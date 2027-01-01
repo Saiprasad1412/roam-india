@@ -1,4 +1,5 @@
 'use client'
+import {StaffText,StaffLocaleControl} from '@/features/StaffText'
 
 import { useState } from 'react'
 
@@ -28,11 +29,11 @@ export function WorkspaceActions({login=false}:{login?:boolean}) {
     finally { setBusy(false) }
   }}>
     {login && <>
-      <label>Workspace email<input name="email" type="email" autoComplete="username" required maxLength={254} className={input}/></label>
-      <label>Password<input name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} className={input}/></label>
+      <label><StaffText text={"Workspace email"}/><input name="email" type="email" autoComplete="username" required maxLength={254} className={input}/></label>
+      <label><StaffText text="Password"/><input name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} className={input}/></label>
     </>}
     <button disabled={busy} className="cursor-pointer rounded-lg bg-brand px-5 py-3 font-semibold text-white disabled:opacity-60">
-      {login?'Sign in':'Sign out'}
+      <StaffText text={login?'Sign in':'Sign out'}/>
     </button>
     <p role="status">{busy?'Working…':message}</p>
   </form>

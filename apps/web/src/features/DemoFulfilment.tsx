@@ -1,4 +1,5 @@
 'use client'
+import {StaffText,StaffLocaleControl} from '@/features/StaffText'
 
 import { useEffect, useRef, useState } from 'react'
 import type { CheckItem, DemoTask } from '../../../../contracts/fulfilment'
@@ -67,15 +68,15 @@ export function DemoFulfilment() {
 
   return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a className="text-brand underline" href="/workspace/ops">Operations workspace</a>
-    <h1 className="my-5 text-3xl font-semibold">Demo fulfilment checklist</h1>
-    <p>Local simulation only. No supplier is contacted or confirmed. These checks do not reserve or allocate anything.</p>
+    <h1 className="my-5 text-3xl font-semibold"><StaffText text={"Demo fulfilment checklist"}/></h1>
+    <p><StaffText text={"Local simulation only. No supplier is contacted or confirmed. These checks do not reserve or allocate anything."}/></p>
     <div className="my-5 flex flex-wrap items-center justify-between gap-3">
-      <p role="status">{notice}</p>
+      <p role="status"><StaffText text={notice}/></p>
       <button className="cursor-pointer text-brand underline" disabled={busy} onClick={()=>refresh()}>
         {error?'Retry':'Refresh queue'}
       </button>
     </div>
-    {error && <p role="alert">{error}</p>}
+    {error && <p role="alert"><StaffText text={error}/></p>}
     <ul aria-busy={busy}>
       {rows.map(row=>{
         const count = keys.filter(key=>row[key]).length

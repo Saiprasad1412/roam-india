@@ -1,4 +1,6 @@
 'use client'
+import {useLocale} from '@/lib/locale'
+import {recordsText} from '@/features/recordsLocale'
 import { TestPayment } from './TestPayment'
 
 import { useEffect, useRef, useState } from 'react'
@@ -19,16 +21,18 @@ function login() {
 }
 
 function Summary({item}:{item:Preview}) {
+ const {locale}=useLocale();const tx=(value:string)=>recordsText(value,locale)
   return <>
-    <h2 className="text-xl font-semibold">{item.title}</h2>{item.tier&&<p className="ri-eyebrow mt-2">{item.tier} tier</p>}{item.tier_snapshot&&<dl className="my-3 grid gap-2 text-sm">{([["Stay",item.tier_snapshot.stay],["Meals",item.tier_snapshot.meals],["Transport",item.tier_snapshot.transport],["Activities",item.tier_snapshot.activities],["Day pacing",item.tier_snapshot.pace]]).map(([k,v])=>v&&<div key={k}><dt className="font-semibold">{k}</dt><dd>{v}</dd></div>)}</dl>}
-    <p className="mt-2">{departureDate(item.date).full} IST · Pickup in {item.pickup}</p>
-    <PriceEstimate price={item.price} travellers={item.travelers} tier={item.tier??undefined}/><p className="mt-2 text-sm font-semibold">Server-reviewed package subtotal: {money(item.total)} INR</p>
-    <p className="text-sm text-muted">Demo package price only. Excludes taxes, travel to pickup, extras and preference changes. No quote or availability check.</p>
-    <p className="mt-2 text-sm font-semibold">{label}</p>
+    <h2 className="text-xl font-semibold"><span lang="en">{item.title}</span></h2>{item.tier&&<p className="ri-eyebrow mt-2">{item.tier} {tx("tier")}</p>}{item.tier_snapshot&&<dl className="my-3 grid gap-2 text-sm">{([["Stay",item.tier_snapshot.stay],["Meals",item.tier_snapshot.meals],["Transport",item.tier_snapshot.transport],["Activities",item.tier_snapshot.activities],["Day pacing",item.tier_snapshot.pace]]).map(([k,v])=>v&&<div key={k}><dt className="font-semibold">{tx(k??"")}</dt><dd lang="en">{v}</dd></div>)}</dl>}
+    <p className="mt-2">{departureDate(item.date).full} IST · {tx("Pickup in")} <span lang="en">{item.pickup}</span></p>
+    <PriceEstimate price={item.price} travellers={item.travelers} tier={item.tier??undefined}/><p className="mt-2 text-sm font-semibold">{tx("Server-reviewed package subtotal:")} {money(item.total)} INR</p>
+    <p className="text-sm text-muted">{tx("Demo package price only. Excludes taxes, travel to pickup, extras and preference changes. No quote or availability check.")}</p>
+    <p className="mt-2 text-sm font-semibold">{tx(label)}</p>{locale==="te"&&<p className="text-sm text-muted">{tx("Package and provider details remain in their original language.")}</p>}
   </>
 }
 
 export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
+ const {locale}=useLocale();const tx=(value:string)=>recordsText(value,locale)
   const [preview,setPreview] = useState<Preview>()
   const [records,setRecords] = useState<DemoBooking[]>()
   const [detail,setDetail] = useState(false)
@@ -74,7 +78,7 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
 
   async function submit(cancel?:DemoBooking) {
     if (sending.current || (!cancel && (!preview||!understood))) return
-    if (cancel && !window.confirm('Cancel this simulated booking? This only updates your demo booking history.')) return
+    if (cancel && !window.confirm(tx('Cancel this simulated booking? This only updates your demo booking history.'))) return
     sending.current = true
     setBusy(true)
     setNotice('')
@@ -115,32 +119,32 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
 
   return <>
     <Header/>
-    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
+    <main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
-        <a href="/account">Account</a><a href="/trips">My trips</a><a href="/bookings">Demo bookings</a><a href="/reviews">Private demo reviews</a>
+        <a href="/account">{tx("Account")}</a><a href="/trips">{tx("My trips")}</a><a href="/bookings">{tx("Demo bookings")}</a><a href="/reviews">{tx("Private demo reviews")}</a>
       </nav>
-      <h1 className="mt-8 text-3xl font-semibold">{checkout ? 'Demo checkout' : detail ? 'Demo booking details' : 'Demo booking history'}</h1>
-      <p className="my-4 font-semibold">{label}</p>{checkout&&<ol aria-label="Demo booking steps" className="grid grid-cols-3 gap-2 text-sm mb-5"><li className="border rounded-lg p-3">1 · Plan drafted</li><li aria-current="step" className="bg-brand text-white rounded-lg p-3 font-semibold">2 · Review estimate</li><li className="border rounded-lg p-3 text-muted">3 · Demo record</li></ol>}
-      <p role="status">{busy ? 'Updating local history…' : notice || (!preview && !records && !error ? 'Loading…' : '')}</p>
-      {error && <p role="alert" className="my-4">{error} <button className={link} onClick={()=>setRetry(retry+1)}>Reload</button></p>}
+      <h1 className="mt-8 text-3xl font-semibold">{tx(checkout ? 'Demo checkout' : detail ? 'Demo booking details' : 'Demo booking history')}</h1>
+      <p className="my-4 font-semibold">{tx(label)}</p>{checkout&&<ol aria-label={tx("Demo booking steps")} className="grid grid-cols-3 gap-2 text-sm mb-5"><li className="border rounded-lg p-3">1 · {tx("Plan drafted")}</li><li aria-current="step" className="bg-brand text-white rounded-lg p-3 font-semibold">2 · {tx("Review estimate")}</li><li className="border rounded-lg p-3 text-muted">3 · {tx("Demo record")}</li></ol>}
+      <p role="status">{tx(busy ? 'Updating local history…' : notice || (!preview && !records && !error ? 'Loading…' : ''))}</p>
+      {error && <p role="alert" className="my-4">{tx(error)} <button className={link} onClick={()=>setRetry(retry+1)}>{tx("Reload")}</button></p>}
       {preview && <section className="mt-6 border-t border-ink/20 py-6">
         <Summary item={preview}/>
-        <p className="mt-5">This creates a simulated booking record, not a real reservation. The server revalidates the selected package price and reviewed revision. Later draft changes do not alter the record.</p>
-        <label className="flex gap-3 items-start mt-5 text-sm"><input type="checkbox" className="mt-1 accent-brand" checked={understood} onChange={e=>setUnderstood(e.target.checked)}/><span>I understand this is a simulated booking, no payment or real reservation is made, and cancellation follows the <a className="text-brand underline" href="/terms#cancellation">preview terms</a>.</span></label><button className={button} disabled={busy||!understood} onClick={()=>submit()}>Create demo booking</button><a className="ml-4 text-brand underline text-sm" href="/trips">Edit my trip</a>
+        <p className="mt-5">{tx("This creates a simulated booking record, not a real reservation. The server revalidates the selected package price and reviewed revision. Later draft changes do not alter the record.")}</p>
+        <label className="flex gap-3 items-start mt-5 text-sm"><input type="checkbox" className="mt-1 accent-brand" checked={understood} onChange={e=>setUnderstood(e.target.checked)}/><span>{tx("I understand this is a simulated booking, no payment or real reservation is made, and cancellation follows the")} <a className="text-brand underline" href="/terms#cancellation">{tx("preview terms")}</a>.</span></label><button className={button} disabled={busy||!understood} onClick={()=>submit()}>{tx("Create demo booking")}</button><a className="ml-4 text-brand underline text-sm" href="/trips">{tx("Edit my trip")}</a>
       </section>}
-      {records?.length===0 && <p>No demo bookings yet. <a href="/trips" className={link}>Review a trip draft</a></p>}
+      {records?.length===0 && <p>{tx("No demo bookings yet.")} <a href="/trips" className={link}>{tx("Review a trip draft")}</a></p>}
       {records?.map(item=><article key={item.id} className="mt-5 border-t border-ink/20 py-6">
-        <p className="mb-2 font-semibold text-brand">{item.status==='simulated_cancelled'?'Simulated · Cancelled':'Simulated · Created'}</p>
+        <p className="mb-2 font-semibold text-brand">{tx(item.status==='simulated_cancelled'?'Simulated · Cancelled':'Simulated · Created')}</p>
         <Summary item={item}/>
         {detail ? <>
-          <p className="mt-4 text-sm wrap-anywhere">Demo booking reference: {item.id}</p>
-          <p>Created {new Date(item.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
-          <a className="block py-3 text-brand underline" href={'/support?booking='+item.id}>Contact Support</a>
-          <a className="block py-3 underline" href={'/payments?booking='+item.id}>View test payment history</a>
+          <p className="mt-4 text-sm wrap-anywhere">{tx("Demo booking reference:")} <span lang="en">{item.id}</span></p>
+          <p>{tx("Created")} {new Date(item.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
+          <a className="block py-3 text-brand underline" href={'/support?booking='+item.id}>{tx("Contact Support")}</a>
+          <a className="block py-3 underline" href={'/payments?booking='+item.id}>{tx("View test payment history")}</a>
           <TestPayment booking={item.id} cancelled={!!item.cancelled_at}/>
-          {item.cancelled_at ? <p>Cancelled {new Date(item.cancelled_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
-            : <button className={button} disabled={busy} onClick={()=>submit(item)}>Cancel demo booking</button>}
-        </> : <a className="mt-4 inline-block text-brand underline" href={'/bookings?id='+item.id}>View demo record</a>}
+          {item.cancelled_at ? <p>{tx("Cancelled")} {new Date(item.cancelled_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
+            : <button className={button} disabled={busy} onClick={()=>submit(item)}>{tx("Cancel demo booking")}</button>}
+        </> : <a className="mt-4 inline-block text-brand underline" href={'/bookings?id='+item.id}>{tx("View demo record")}</a>}
       </article>)}
     </main>
   </>

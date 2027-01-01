@@ -1,4 +1,5 @@
 'use client'
+import {StaffText,StaffLocaleControl} from '@/features/StaffText'
 
 import { useEffect, useState } from 'react'
 import type { ReviewDecision, ReviewProfile } from '../../../../contracts/partner'
@@ -76,11 +77,11 @@ export function ReviewQueue() {
 
   return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
     <a href="/workspace/admin" className="text-brand underline">Administration workspace</a>
-    <h1 className="my-5 text-3xl font-semibold">Demo partner applications</h1>
+    <h1 className="my-5 text-3xl font-semibold"><StaffText text={"Demo partner applications"}/></h1>
     <p>Local simulation only. No business approval, activation, contract, role change or notification.</p>
     <p role="status" className="my-4">{busy?'Working…':!rows && !error?'Loading submissions…':notice}</p>
-    {error && <p role="alert">{error}</p>}
-    <button className="my-3 underline" disabled={busy || (!rows && !error)} onClick={()=>{setNotice('');refresh()}}>Reload queue</button>
+    {error && <p role="alert"><StaffText text={error}/></p>}
+    <button className="my-3 underline" disabled={busy || (!rows && !error)} onClick={()=>{setNotice('');refresh()}}><StaffText text={"Reload queue"}/></button>
     {!error && selected && <section className="space-y-4 border-t border-ink/20 py-5 wrap-anywhere">
       <h2 className="text-xl font-semibold">{selected.organization} · Revision {selected.revision}</h2>
       <p>{selected.region} · {selected.services.join(', ')}</p>
@@ -90,7 +91,7 @@ export function ReviewQueue() {
           {(Object.keys(labels) as ReviewDecision[]).map(key=>
             <button key={key} disabled={busy} className="rounded-lg border border-brand px-4 py-3 text-brand" onClick={()=>decide(key)}>{labels[key]}</button>)}
         </div>}
-      <button className="underline" disabled={busy} onClick={refresh}>Back to queue</button>
+      <button className="underline" disabled={busy} onClick={refresh}><StaffText text={"Back to queue"}/></button>
     </section>}
     {!error && !selected && rows && (rows.length ? <ul className="divide-y divide-ink/15">
       {rows.map(row=><li key={row.id} className="py-4">

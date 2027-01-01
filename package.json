@@ -10,6 +10,8 @@
     "dev:web": "npm run dev --workspace @travel/web",
     "dev:api": "npm run dev --workspace @travel/api",
     "build": "npm run build --workspaces",
-    "typecheck": "npm run typecheck --workspaces"
+    "typecheck": "npm run typecheck --workspaces",
+    "test:web": "node scripts/web-unit.mjs",
+    "test": "npm run test --workspace @travel/api && npm run test:web"
   }
 }

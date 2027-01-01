@@ -1,4 +1,6 @@
 'use client'
+import {useLocale} from '@/lib/locale'
+import {recordsText} from '@/features/recordsLocale'
 
 import { useEffect, useState } from 'react'
 import { Header } from '@/components/Header'
@@ -12,13 +14,15 @@ const date = (value:string) => new Date(value).toLocaleString('en-IN',{timeZone:
 const login = () => location.replace('/login?returnTo='+encodeURIComponent(location.pathname+location.search))
 
 function Message() {
-  return <label>Message (up to 800 characters)
+ const {locale}=useLocale();const tx=(value:string)=>recordsText(value,locale)
+  return <label>{tx("Message (up to 800 characters)")}
     <textarea className={field} name="message" rows={4} required maxLength={800} aria-describedby="privacy"/>
-    <span id="privacy" className="text-sm text-muted">Use fictional details only. Leave out personal IDs, passwords and financial information.</span>
+    <span id="privacy" className="text-sm text-muted">{tx("Use fictional details only. Leave out personal IDs, passwords and financial information.")}</span>
   </label>
 }
 
 export default function Support() {
+ const {locale}=useLocale();const tx=(value:string)=>recordsText(value,locale)
   const [tickets,setTickets] = useState<Ticket[]>()
   const [guest,setGuest] = useState(false)
   const [back,setBack] = useState('/support')
@@ -87,34 +91,34 @@ export default function Support() {
 
   return <>
     <Header/>
-    <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
+    <main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
-        <a href="/account">Account</a><a href="/support">All requests</a><a href="/bookings">Demo bookings</a>
+        <a href="/account">{tx("Account")}</a><a href="/support">{tx("All requests")}</a><a href="/bookings">{tx("Demo bookings")}</a>
       </nav>
-      <h1 className="mt-7 text-3xl font-semibold">{guest?'How can we help?':'Support requests'}</h1>
-      <p className="my-4 font-semibold">Demo support, no agent is contacted. Use fictional text only, without numbers, links, names or private details. Claimed cases can receive simulated responses.</p>
-      <p role="status">{busy?'Saving…':notice || (!guest && !tickets && !error?'Loading requests…':'')}</p>
-      {error && <p role="alert" className="my-4">{error} <button className="underline"
-        onClick={()=>tickets ? location.reload() : setRetry(retry+1)}>Reload</button></p>}
+      <h1 className="mt-7 text-3xl font-semibold">{tx(guest?'How can we help?':'Support requests')}</h1>
+      <p className="my-4 font-semibold">{tx("Demo support, no agent is contacted. Use fictional text only, without numbers, links, names or private details. Claimed cases can receive simulated responses.")}</p>
+      <p role="status">{tx(busy?'Saving…':notice || (!guest && !tickets && !error?'Loading requests…':''))}</p>
+      {error && <p role="alert" className="my-4">{tx(error)} <button className="underline"
+        onClick={()=>tickets ? location.reload() : setRetry(retry+1)}>{tx("Reload")}</button></p>}
       {guest&&<section className="space-y-5">
-        <p>Explore common trip-planning questions without signing in. To save an inquiry or access private requests, sign in to your account.</p>
-        <div className="ri-panel space-y-4"><h2 className="text-xl font-semibold">Planning help</h2>
-          <details><summary className="cursor-pointer font-semibold">How do I choose a tour?</summary><p className="mt-3">Use the trip finder for your dates, group and budget, or browse destinations. Each route explains its Essential, Comfort and Luxury inclusions. <a href="/planner" className="text-brand underline">Open trip finder</a>.</p></details>
-          <details><summary className="cursor-pointer font-semibold">Can I design my own route?</summary><p className="mt-3">Yes. Select your stops and only the services you want. Review the estimate as a guest, then sign in to save the draft. <a href="/customize" className="text-brand underline">Customize a trip</a>.</p></details>
-          <details><summary className="cursor-pointer font-semibold">How do reservations and payments work?</summary><p className="mt-3">This catalogue is a demonstration. The estimates, holds and records do not reserve real travel, charge money or confirm pickup or accommodation.</p></details>
-          <details><summary className="cursor-pointer font-semibold">How can I view a saved inquiry?</summary><p className="mt-3">Sign in to your own account to view only your private saved demo requests and booking references.</p></details>
+        <p>{tx("Explore common trip-planning questions without signing in. To save an inquiry or access private requests, sign in to your account.")}</p>
+        <div className="ri-panel space-y-4"><h2 className="text-xl font-semibold">{tx("Planning help")}</h2>
+          <details><summary className="cursor-pointer font-semibold">{tx("How do I choose a tour?")}</summary><p className="mt-3">{tx("Use the trip finder for your dates, group and budget, or browse destinations. Each route explains its Essential, Comfort and Luxury inclusions.")} <a href="/planner" className="text-brand underline">{tx("Open trip finder")}</a>.</p></details>
+          <details><summary className="cursor-pointer font-semibold">{tx("Can I design my own route?")}</summary><p className="mt-3">{tx("Yes. Select your stops and only the services you want. Review the estimate as a guest, then sign in to save the draft.")} <a href="/customize" className="text-brand underline">{tx("Customize a trip")}</a>.</p></details>
+          <details><summary className="cursor-pointer font-semibold">{tx("How do reservations and payments work?")}</summary><p className="mt-3">{tx("This catalogue is a demonstration. The estimates, holds and records do not reserve real travel, charge money or confirm pickup or accommodation.")}</p></details>
+          <details><summary className="cursor-pointer font-semibold">{tx("How can I view a saved inquiry?")}</summary><p className="mt-3">{tx("Sign in to your own account to view only your private saved demo requests and booking references.")}</p></details>
         </div>
-        <div className="ri-panel"><p className="ri-eyebrow">Still need help?</p><h2 className="text-xl font-semibold mt-2">Create a private inquiry</h2><p className="my-3">Sign in to save fictional demo text. No message is sent to a real agent.</p><a className="ri-btn ri-btn-primary" href={'/login?returnTo='+encodeURIComponent(back)}>Sign in to create a request</a></div>
+        <div className="ri-panel"><p className="ri-eyebrow">{tx("Still need help?")}</p><h2 className="text-xl font-semibold mt-2">{tx("Create a private inquiry")}</h2><p className="my-3">{tx("Sign in to save fictional demo text. No message is sent to a real agent.")}</p><a className="ri-btn ri-btn-primary" href={'/login?returnTo='+encodeURIComponent(back)}>{tx("Sign in to create a request")}</a></div>
       </section>}
       {ticket && <section className="space-y-4">
-        <h2 className="text-xl font-semibold wrap-anywhere">{ticket.subject}</h2>
-        <p>{ticket.category} · {ticket.status} · Created {date(ticket.created_at)}</p>
-        <p className="text-sm wrap-anywhere">Request ID: {ticket.id}</p>
-        {ticket.booking_id && <a className="block text-brand underline" href={'/bookings?id='+ticket.booking_id}>View linked demo booking</a>}
-        <ol aria-label="Demo conversation" className="divide-y divide-ink/15">
+        <h2 className="text-xl font-semibold wrap-anywhere" dir="auto">{ticket.subject}</h2>
+        <p>{tx(ticket.category)} · {tx(ticket.status)} · {tx("Created")} {date(ticket.created_at)}</p>
+        <p className="text-sm wrap-anywhere">{tx("Request ID:")} <span lang="en">{ticket.id}</span></p>
+        {ticket.booking_id && <a className="block text-brand underline" href={'/bookings?id='+ticket.booking_id}>{tx("View linked demo booking")}</a>}
+        <ol aria-label={tx("Demo conversation")} className="divide-y divide-ink/15">
           {ticket.messages?.map(item=><li key={item.id} className="py-4">
-            <p className="text-sm text-muted">{item.simulated?'Simulated support response':'You'} · {date(item.created_at)}</p>
-            <p className="mt-2 whitespace-pre-wrap wrap-anywhere">{item.message}</p>
+            <p className="text-sm text-muted">{tx(item.simulated?'Simulated support response':'You')} · {date(item.created_at)}</p>
+            <p className="mt-2 whitespace-pre-wrap wrap-anywhere" dir="auto" lang={item.simulated?"en":undefined}>{item.message}</p>
           </li>)}
         </ol>
         {ticket.status==='open' && <form method="post" className="grid gap-3" onSubmit={event=>{
@@ -122,11 +126,11 @@ export default function Support() {
           void save('follow',event.currentTarget)
         }}>
           <Message/>
-          <button className={button} disabled={busy}>Add follow-up</button>
+          <button className={button} disabled={busy}>{tx("Add follow-up")}</button>
         </form>}
         <button className="cursor-pointer py-3 font-semibold text-brand underline" disabled={busy}
           onClick={()=>save(ticket.status==='open'?'close':'reopen')}>
-          {ticket.status==='open'?'Close request':'Reopen request'}
+          {tx(ticket.status==='open'?'Close request':'Reopen request')}
         </button>
       </section>}
       {tickets && !detail && <>
@@ -134,22 +138,22 @@ export default function Support() {
           event.preventDefault()
           void save('create',event.currentTarget)
         }}>
-          <h2 className="text-xl font-semibold">New request</h2>
-          {booking && <p className="wrap-anywhere">Demo booking: {booking} <a href="/support" className="underline">Remove reference</a></p>}
-          <label>Category<select className={field} name="category" defaultValue={booking?'Demo booking':''} required>
-            <option value="">Choose category</option>
-            {['Account','Trip planning','Demo booking','Other'].map(value=><option key={value}>{value}</option>)}
+          <h2 className="text-xl font-semibold">{tx("New request")}</h2>
+          {booking && <p className="wrap-anywhere">{tx("Demo booking")}: <span lang="en">{booking}</span> <a href="/support" className="underline">{tx("Remove reference")}</a></p>}
+          <label>{tx("Category")}<select className={field} name="category" defaultValue={booking?'Demo booking':''} required>
+            <option value="">{tx("Choose category")}</option>
+            {['Account','Trip planning','Demo booking','Other'].map(value=><option key={value} value={value}>{tx(value)}</option>)}
           </select></label>
-          <label>Subject (up to 100 characters)<input className={field} name="subject" required maxLength={100}/></label>
+          <label>{tx("Subject (up to 100 characters)")}<input className={field} name="subject" required maxLength={100}/></label>
           <Message/>
-          <button className={button} disabled={busy}>Save local request</button>
+          <button className={button} disabled={busy}>{tx("Save local request")}</button>
         </form>
-        <h2 className="mt-10 mb-4 text-xl font-semibold">Your requests</h2>
-        {!tickets.length && <p>No requests yet.</p>}
+        <h2 className="mt-10 mb-4 text-xl font-semibold">{tx("Your requests")}</h2>
+        {!tickets.length && <p>{tx("No requests yet.")}</p>}
         <ul className="divide-y divide-ink/15">
           {tickets.map(item=><li key={item.id} className="py-4">
-            <a className="font-semibold text-brand underline wrap-anywhere" href={'/support?id='+item.id}>{item.subject}</a>
-            <p>{item.category} · {item.status} · Updated {date(item.updated_at)}</p>
+            <a className="font-semibold text-brand underline wrap-anywhere" href={'/support?id='+item.id} dir="auto">{item.subject}</a>
+            <p>{tx(item.category)} · {tx(item.status)} · {tx("Updated")} {date(item.updated_at)}</p>
           </li>)}
         </ul>
       </>}

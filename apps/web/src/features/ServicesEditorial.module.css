@@ -113,3 +113,5 @@
 @media(max-width:480px){.grid{grid-template-columns:1fr}.cardImageLink{height:177px}.cardBody{padding:15px}.cardFooter{flex-wrap:nowrap}.tabs a{padding-inline:12px}.collectionHeading h3 svg{display:none}.notice{white-space:normal}.heroActions{gap:12px}.heroActions .primary{font-size:13px;padding-inline:12px}.heroSecondary{font-size:12px}.detailLink{padding-inline:11px}}
 @media(prefers-reduced-motion:reduce){.cardImageLink .photo img{transition:none}.cardImageLink:hover img{transform:none}}
 .photoUnavailable{display:grid;place-items:center;position:absolute;inset:0;padding:12px;color:#eef4ef;background:#294b40;font-size:12px;font-weight:650;text-align:center}
+
+@media(max-width:760px){.planBanner{min-width:0}.planBanner>div{min-width:0}.planBanner .lightButton{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:center;justify-content:center}}

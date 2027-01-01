@@ -27,6 +27,6 @@ try{
  stage='role/grants'; await db.query(`CREATE ROLE travel_app LOGIN PASSWORD '${password}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS`)
  await db.query(await readFile(new URL('../database/hosted-runtime-grants.sql',import.meta.url),'utf8'))
  stage='synthetic counts'; const result=await db.query('SELECT (SELECT count(*) FROM users)::int users,(SELECT count(*) FROM demo_bookings)::int bookings,(SELECT count(*) FROM public_catalog)::int tours,(SELECT count(*) FROM public_group_departures)::int batches,(SELECT count(*) FROM schema_versions)::int migrations')
- const counts=result.rows[0];if(counts.users!==0||counts.bookings!==0||counts.tours!==13||counts.batches!==14||counts.migrations!==38)throw new Error('Unexpected synthetic fixture counts')
+ const counts=result.rows[0];if(counts.users!==0||counts.bookings!==0||counts.tours!==13||counts.batches!==14||counts.migrations!==39)throw new Error('Unexpected synthetic fixture counts')
  await db.query('COMMIT');console.log(JSON.stringify(counts))
 }catch(e){try{await db.query('ROLLBACK')}catch{};console.error('Hosted bootstrap stopped at '+stage+'; '+(e.code||'scope or validation')+'; do not retry until inspected. Runtime secret remains local.');process.exitCode=1}finally{await db.end()}

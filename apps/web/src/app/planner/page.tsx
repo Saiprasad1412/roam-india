@@ -2,6 +2,7 @@
 import {useLocale} from '@/lib/locale'
 import {discoveryText} from '@/features/discoveryLocale'
 import {preferredScrollBehavior} from '@/lib/motionPreference'
+import {deadlineRead} from '@/lib/deadlineRead'
 
 import { useEffect, useRef, useState } from 'react'
 import { Header } from '@/components/Header'
@@ -53,11 +54,9 @@ export default function Planner() {
     const {signal}=controller
     setFailed(false)
     Promise.all([
-      fetch('/api/destinations?limit=24',{signal,cache:'no-store',credentials:'omit'}),
-      fetch('/api/packages?limit=1&view=cards',{signal,cache:'no-store',credentials:'omit'})
-    ]).then(async([d,c])=>{
-      if(!d.ok||!c.ok)throw Error()
-      const data=await d.json(), cards:CatalogPage & {departureCities?:string[]}=await c.json()
+      deadlineRead('/api/destinations?limit=24',{signal,cache:'no-store',credentials:'omit'},async r=>{if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();return data}),
+      deadlineRead('/api/packages?limit=1&view=cards',{signal,cache:'no-store',credentials:'omit'},async r=>{if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data.items))throw Error();return data as CatalogPage & {departureCities?:string[]}})
+    ]).then(([data,cards])=>{
       if(signal.aborted)return
       setPlaces(data.items)
       const cities=Array.isArray(cards.departureCities)?cards.departureCities.filter(x=>typeof x==='string'):[]
@@ -101,9 +100,10 @@ export default function Planner() {
     if(flexibleDays)query.set('flexibleDays','1')
     setBusy(true);setError('');setPlan(undefined);setShare('');setShareNotice('')
     try {
-      const response=await fetch('/api/planner?'+query,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)})
+      const response=await deadlineRead('/api/planner?'+query,{credentials:'omit',cache:'no-store'},async r=>({status:r.status,ok:r.ok,data:r.ok?await r.json():null}))
       if(!response.ok){setError(response.status===400?'Check your preferences and future date.':response.status===429?'Too many searches. Please wait one minute.':'Trip finder unavailable. Try again.');return}
-      setPlan(await response.json())
+      if(!response.data||!Array.isArray(response.data.matches))throw Error()
+      setPlan(response.data)
       const url=new URL('/planner',location.origin);url.search=query.toString()
       history.replaceState(null,'',url.pathname+url.search)
       setShare(url.href)
@@ -168,7 +168,7 @@ export default function Planner() {
         const matchRegion=tour.region||(['Andhra Pradesh','Telangana','Karnataka','Kerala','Tamil Nadu'] as const).find(r=>r===place?.region)
         return <article key={tour.slug} className={styles.tripCard}>
           {matchRegion&&<div className={styles.cardPhoto}><TravelPhoto region={matchRegion} destination={tour.destination} imageKey={tour.slug==='canal-stay'?'kerala-hero':tour.image_key}/><span>{tour.days} {tx("days")}</span></div>}
-          <div className={styles.cardBody}><p className={styles.kicker}>{place?.region||tour.place}</p><div className="ri-wishlist-card-heading"><h3 lang="en"><a href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tour.title}</a></h3><span lang="en"><WishlistHeart tour={tour} inline/></span></div><p className={styles.muted}>{t("Start:","ప్రారంభం:")} <span lang="en">{tour.pickup}</span></p>{tour.tier&&<p lang="en" className={styles.muted}><strong>{tour.tier}</strong> · {tour.stay} · {tour.meals} · {tour.transport}</p>}{tour.route_stops?.length?<p lang="en" className={styles.muted}>{tour.route_stops.join(' → ')}</p>:null}<div className={styles.matchReasons}><strong>{tx("Why this matches")}</strong><ul><li>{plan.preferences.flexibleDays?t(tour.days+' days within your flexible duration',tour.days+' రోజులు మీ వ్యవధి వెసులుబాటులో ఉన్నాయి'):t('Exactly '+plan.preferences.days+' days','ఖచ్చితంగా '+plan.preferences.days+' రోజులు')}</li>{tour.tier&&<li>{t("Matches your "+tour.tier+" travel style",tour.tier+" ప్రయాణ శైలికి సరిపోతుంది")}</li>}<li>{tx("Within your total package budget")}</li>{plan.preferences.pickup&&<li>{tx("Starts in your selected city")}</li>}{plan.preferences.region&&<li>{tx("Matches your region")}</li>}{plan.preferences.experience&&<li>{tx("Published itinerary matches your chosen theme")}</li>}{plan.preferences.date&&<li>{tx("Enough demo seats at search time")}</li>}</ul></div><div className={styles.resultPrice}><small>{tx("Estimated package total")} • {plan.preferences.travelers} {tx("travellers")}</small><strong>{money(tour.total)}</strong><span>{money(tour.price)} {tx("/ person")} • {money(plan.preferences.budget-tour.total)} {tx("under budget")}</span></div><p className={styles.muted}>{plan.preferences.date?t('Demo seats matched on '+plan.preferences.date+' (not reserved).',plan.preferences.date+' తేదీకి డెమో సీట్లు సరిపడ్డాయి (రిజర్వ్ కాలేదు).'):tx('Dates and seats not checked.')}</p><details><summary>{tx("What's excluded")}</summary><p lang="en">{tour.exclusions}</p></details><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tx("View tour & tiers")} →</a></div>
+          <div className={styles.cardBody}><p className={styles.kicker}>{place?.region||tour.place}</p><div className="ri-wishlist-card-heading"><h3 lang="en"><a href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tour.title}</a></h3><span lang="en"><WishlistHeart tour={tour} inline/></span></div><p className={styles.muted}>{t("Start:","ప్రారంభం:")} <span lang="en">{tour.pickup}</span></p>{tour.tier&&<p lang="en" className={styles.muted}><strong>{tour.tier}</strong> · {tour.stay} · {tour.meals} · {tour.transport}</p>}{tour.route_stops?.length?<p lang="en" className={styles.muted}>{tour.route_stops.join(' → ')}</p>:null}<div className={styles.matchReasons}><strong>{tx("Why this matches")}</strong><ul><li>{plan.preferences.flexibleDays?t(tour.days+' days within your flexible duration',tour.days+' రోజులు మీ వ్యవధి వెసులుబాటులో ఉన్నాయి'):t('Exactly '+plan.preferences.days+' days','ఖచ్చితంగా '+plan.preferences.days+' రోజులు')}</li>{tour.tier&&<li>{t("Matches your "+tour.tier+" travel style",tour.tier+" ప్రయాణ శైలికి సరిపోతుంది")}</li>}<li>{tx("Within your total package budget")}</li>{plan.preferences.pickup&&<li>{tx("Starts in your selected city")}</li>}{plan.preferences.region&&<li>{tx("Matches your region")}</li>}{plan.preferences.experience&&<li>{tx("Published itinerary matches your chosen theme")}</li>}{plan.preferences.date&&<li>{tx("Enough demo seats at search time")}</li>}</ul></div><div className={styles.resultPrice}><small>{tx("Estimated package total")} • {plan.preferences.travelers} {tx(plan.preferences.travelers===1?'traveller':'travellers')}</small><strong>{money(tour.total)}</strong><span>{money(tour.price)} {tx("/ person")} • {money(plan.preferences.budget-tour.total)} {tx("under budget")}</span></div><p className={styles.muted}>{plan.preferences.date?t('Demo seats matched on '+plan.preferences.date+' (not reserved).',plan.preferences.date+' తేదీకి డెమో సీట్లు సరిపడ్డాయి (రిజర్వ్ కాలేదు).'):tx('Dates and seats not checked.')}</p><details><summary>{tx("What's excluded")}</summary><p lang="en">{tour.exclusions}</p></details><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{tx("View tour & tiers")} →</a></div>
         </article>
       })}</div>
       <p className={styles.muted}>{tx("Indicative package prices only. Taxes, travel to the pickup location and listed extras are excluded. Comfort/Luxury door transfers require a separate origin-based quote. There are no real reservations or payments.")}</p>

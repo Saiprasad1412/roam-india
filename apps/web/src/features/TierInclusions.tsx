@@ -1,3 +1,5 @@
+'use client'
+import {usePackageText} from './packageLocale'
 import type {Tour,TourTier} from '../../../../contracts/catalog'
 import {routeHighlights,experienceSummary} from './routeHighlights'
 const icons={
@@ -8,20 +10,21 @@ const icons={
 } as const
 function Icon({type}:{type:keyof typeof icons}){return <span className="ri-inclusion-icon"><svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{icons[type]}</svg></span>}
 export function TierInclusions({tour,tier}:{tour:Tour;tier:TourTier}){
+ const {locale,tr}=usePackageText()
  const offer=tour.tiers?.[tier],details=offer?.plan_details
  const nights=tour.itinerary?.filter(d=>d.overnight.toLowerCase()!=='none').length??Math.max(0,tour.days-1)
  const mealPolicy=new Map<string,number>()
  for(const meal of details?.day_meals||[])mealPolicy.set(meal,(mealPolicy.get(meal)||0)+1)
  const plans=[...mealPolicy.entries()]
- return <section className="ri-panel ri-inclusions"><header><div><p className="ri-eyebrow">Your chosen experience</p><h2>What your {tier} tier includes</h2></div><span className="ri-inclusion-badge">{tier} · {moneyLabel(offer?.price??tour.price)}</span></header>
- <p className="ri-inclusion-lead">{tour.days} {tour.days===1?'day':'days'} · {nights} {nights===1?'night':'nights'} · {tier==='Essential'?'Shared group travel':'Private road transfers'}. These are planned inclusions for the selected tier, not confirmed supplier arrangements.</p>
+ return <section lang={locale} className="ri-panel ri-inclusions"><header><div><p className="ri-eyebrow">{tr("Your chosen experience")}</p><h2>{locale==="te"?<>{tr("What your")} <span lang="en">{tier}</span> {tr("tier includes")}</>:<>What your {tier} tier includes</>}</h2></div><span className="ri-inclusion-badge">{tier} · {moneyLabel(offer?.price??tour.price)} {tr("/ person")}</span></header>
+ <p className="ri-inclusion-lead">{tour.days} {tr(tour.days===1?'day':'days')} · {nights} {tr(nights===1?'night':'nights')} · {tr(tier==='Essential'?'Shared group travel':'Private road transfers')}. {tr('These are planned inclusions for the selected tier, not confirmed supplier arrangements.')}</p>
  <div className="ri-inclusions-grid">
-  <article><Icon type="stay"/><h3>Accommodation</h3><strong>{nights?String(nights)+(nights===1?' night':' nights'): 'Day trip · no overnight stay'}</strong><p>{offer?.stay??tour.stay}</p>{nights>0&&details?.stay_facilities?.length?<ul>{details.stay_facilities.slice(0,3).map((s,i)=><li key={i}>{s}</li>)}</ul>:null}</article>
-  <article><Icon type="meals"/><h3>Meals & dining</h3><strong>{offer?.meals??tour.meals}</strong>{plans.length?<ul>{plans.map(([meal,count])=><li key={meal}>{meal} <span>· {count} {count===1?'day':'days'}</span></li>)}</ul>:null}<p>Unlisted meals remain at your own expense.</p></article>
-  <article><Icon type="ride"/><h3>Transport & transfers</h3><strong>{tier==='Essential'?'Common meetup & return':tier==='Comfort'?'Private AC vehicle · door pickup':'Premium private vehicle · door pickup'}</strong><p>{offer?.transport??tour.transport}</p>{details?.vehicle_features?.length?<ul>{details.vehicle_features.slice(0,3).map((x,i)=><li key={i}>{x}</li>)}</ul>:null}<p className="ri-inclusion-policy">{tier==='Essential'?'Published route start: '+tour.pickup+'. Independent travel to meetup excluded.':'Door pickup and return require a separate origin-based transfer quote. No confirmed pickup time.'}</p></article>
-  <article><Icon type="sights"/><h3>Sightseeing & activities</h3><strong>Curated {tour.days}-day itinerary</strong>{tier==='Essential'?<ul>{routeHighlights(tour).map((h,i)=><li key={i}>{h}</li>)}</ul>:<p>{experienceSummary(tour,tier)}</p>}<p>{tour.guide}</p><p className="ri-inclusion-policy">Listed allowances are illustrative; access and admissions depend on confirmation.</p></article>
+  <article><Icon type="stay"/><h3>{tr("Accommodation")}</h3><strong>{nights?String(nights)+' '+tr(nights===1?'night':'nights'): tr('Day trip · no overnight stay')}</strong><p lang="en">{offer?.stay??tour.stay}</p>{nights>0&&details?.stay_facilities?.length?<ul>{details.stay_facilities.slice(0,3).map((s,i)=><li lang="en" key={i}>{s}</li>)}</ul>:null}</article>
+  <article><Icon type="meals"/><h3>{tr("Meals & dining")}</h3><strong lang="en">{offer?.meals??tour.meals}</strong>{plans.length?<ul>{plans.map(([meal,count])=><li key={meal}><span lang="en">{meal}</span> <span>· {count} {tr(count===1?'day':'days')}</span></li>)}</ul>:null}<p>{tr("Unlisted meals remain at your own expense.")}</p></article>
+  <article><Icon type="ride"/><h3>{tr("Transport & transfers")}</h3><strong>{tr(tier==='Essential'?'Common meetup & return':tier==='Comfort'?'Private AC vehicle · door pickup':'Premium private vehicle · door pickup')}</strong><p lang="en">{offer?.transport??tour.transport}</p>{details?.vehicle_features?.length?<ul>{details.vehicle_features.slice(0,3).map((x,i)=><li lang="en" key={i}>{x}</li>)}</ul>:null}<p className="ri-inclusion-policy">{tier==='Essential'?<>{tr('Published route start:')} <span lang="en">{tour.pickup}</span>. {tr('Independent travel to meetup excluded.')}</>:tr('Door pickup and return require a separate origin-based transfer quote. No confirmed pickup time.')}</p></article>
+  <article><Icon type="sights"/><h3>{tr("Sightseeing & activities")}</h3><strong>{tour.days} {tr("days")} · {tr("curated fixed itinerary")}</strong>{tier==='Essential'?<ul>{routeHighlights(tour).map((h,i)=><li lang="en" key={i}>{h}</li>)}</ul>:<p lang="en">{experienceSummary(tour,tier)}</p>}<p lang="en">{tour.guide}</p><p className="ri-inclusion-policy">{tr("Listed allowances are illustrative; access and admissions depend on confirmation.")}</p></article>
  </div>
- <div className="ri-inclusion-exclusions"><div><h3>Not included</h3><p>{tour.exclusions}</p></div><p>Taxes and unlisted extras are not included in the displayed starting estimate. No property, restaurant, vehicle or ticket is booked.</p></div>
+ <div className="ri-inclusion-exclusions"><div><h3>{tr("Not included")}</h3><p lang="en">{tour.exclusions}</p></div><p>{tr("Taxes and unlisted extras are not included in the displayed starting estimate. No property, restaurant, vehicle or ticket is booked.")}</p></div>
  </section>
 }
-function moneyLabel(price:number){return '₹'+price.toLocaleString('en-IN')+' / person'}
+function moneyLabel(price:number){return '₹'+price.toLocaleString('en-IN')}

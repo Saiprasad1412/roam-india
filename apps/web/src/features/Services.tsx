@@ -1,6 +1,7 @@
 import {localApiBase} from '@/lib/localApiBase'
 import { notFound } from 'next/navigation'
 import { Header } from '@/components/Header'
+import {PublicTravelText,PublicTravelNotice,PublicTravelState,PublicTravelOption} from './PublicTravelText'
 import {CompactState} from '@/components/CompactState'
 import {ServicePhoto as Photo} from './ServicePhoto'
 import { servicePlanHref, servicePlanPreference } from '@/lib/servicePlanPreference'
@@ -39,19 +40,19 @@ function Icon({kind}:{kind:Kind|'all'|'pin'|'arrow'|'check'|'cross'|'info'}) {
   return <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[kind]}/></svg>
 }
 function Price({item}:{item:Service}) {
-  return <div className={styles.price}><span>Indicative rate</span><strong>{money(item.price)}</strong><small>per {item.unit}</small></div>
+  return <div className={styles.price}><span><PublicTravelText text={"Indicative rate"}/></span><strong>{money(item.price)}</strong><small>per {item.unit}</small></div>
 }
 function ServiceCard({item}:{item:Service}) {
   return <li className={styles.card}>
     <a className={styles.cardImageLink} href={'/services/'+item.slug} aria-label={'View '+item.label}>
       <Photo file={destinationImages[item.destination]} caption={item.place+' · area image'}/>
-      <span className={styles.categoryPill}><Icon kind={item.kind}/>{categories[item.kind].short}</span>
+      <span className={styles.categoryPill}><Icon kind={item.kind}/><PublicTravelText text={categories[item.kind].short}/></span>
     </a>
     <div className={styles.cardBody}>
       <p className={styles.location}><Icon kind="pin"/>{item.locality}, {item.place}</p>
       <h3><a href={'/services/'+item.slug}>{item.label}</a></h3>
       <p className={styles.summary}>{item.summary}</p>
-      <div className={styles.cardFooter}><Price item={item}/><a className={styles.detailLink} href={'/services/'+item.slug} aria-label={'View details for '+item.label}>Details <Icon kind="arrow"/></a></div>
+      <div className={styles.cardFooter}><Price item={item}/><a className={styles.detailLink} href={'/services/'+item.slug} aria-label={'View details for '+item.label}><PublicTravelText text={"Details"}/> <Icon kind="arrow"/></a></div>
     </div>
   </li>
 }
@@ -59,7 +60,7 @@ function CategoryTiles({destination}:{destination:string}) {
   return <nav aria-label="Service categories" className={styles.categoryGrid}>
     {kinds.map(kind=><a key={kind} href={'/'+kind+(destination?'?destination='+encodeURIComponent(destination):'')} className={styles.categoryTile}>
       <div className={styles.categoryIcon}><Icon kind={kind}/></div>
-      <div><h2>{categories[kind].title}</h2><p>{categories[kind].description}</p></div>
+      <div><h2><PublicTravelText text={categories[kind].title}/></h2><p><PublicTravelText text={categories[kind].description}/></p></div>
       <span className={styles.arrowCircle}><Icon kind="arrow"/></span>
     </a>)}
   </nav>
@@ -67,7 +68,7 @@ function CategoryTiles({destination}:{destination:string}) {
 function CategoryTabs({active,destination}:{active?:Kind,destination:string}) {
   return <nav aria-label="Service categories" className={styles.tabs}>
     {(['services',...kinds] as const).map(key=><a key={key} aria-current={key===(active??'services')?'page':undefined}
-      href={'/'+key+(destination?'?destination='+encodeURIComponent(destination):'')}><Icon kind={key==='services'?'all':key}/>{key==='services'?'All services':categories[key].short}</a>)}
+      href={'/'+key+(destination?'?destination='+encodeURIComponent(destination):'')}><Icon kind={key==='services'?'all':key}/><PublicTravelText text={key==='services'?'All services':categories[key].short}/></a>)}
   </nav>
 }
 function Hero({kind,destination}:{kind?:Kind,destination:string}) {
@@ -75,10 +76,10 @@ function Hero({kind,destination}:{kind?:Kind,destination:string}) {
   return <section className={styles.hero} aria-labelledby="service-heading">
     <div className={styles.heroCopy}>
       <a className={styles.breadcrumb} href={kind?'/services':'/'}>{kind?'Local services':'Home'} <span aria-hidden="true">/</span> {kind?category?.short:'Local services'}</a>
-      <p className={styles.eyebrow}>{kind?'Your journey, your choices':'Beyond the itinerary'}</p>
-      <h1 id="service-heading">{category?category.title:<>Make every mile<br/> yours.</>}</h1>
-      <p>{category?category.description:'Find the places to stay, eat, get around and explore. Build the details that make a trip feel like your own.'}</p>
-      <div className={styles.heroActions}><a className={styles.primary} href="#service-results">Explore {kind?category?.short.toLowerCase():'services'} <Icon kind="arrow"/></a><a className={styles.heroSecondary} href="/customize">Build your own trip <Icon kind="arrow"/></a></div>
+      <p className={styles.eyebrow}><PublicTravelText text={kind?'Your journey, your choices':'Beyond the itinerary'}/></p>
+      <h1 id="service-heading">{category?<PublicTravelText text={category.title}/>:<><PublicTravelText text={"Make every mile"}/><br/> <PublicTravelText text="yours."/></>}</h1>
+      <p><PublicTravelText text={category?category.description:'Find the places to stay, eat, get around and explore. Build the details that make a trip feel like your own.'}/></p>
+      <div className={styles.heroActions}><a className={styles.primary} href="#service-results">Explore {kind?category?.short.toLowerCase():'services'} <Icon kind="arrow"/></a><a className={styles.heroSecondary} href="/customize"><PublicTravelText text={"Build your own trip"}/> <Icon kind="arrow"/></a></div>
     </div>
     <div className={styles.heroMedia}>
       <Photo file={category?.photo??destinationImages[destination]??'kerala-hero'} caption={category?.caption??(destinationImages[destination]?'Destination area photograph.':'Alappuzha backwaters · destination photograph.')} priority/>
@@ -104,31 +105,31 @@ export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
   const data = await read<ServicePage>('?'+query)
   const destination = query.get('destination') ?? ''
   const filtered=Boolean(destination||query.get('q')||query.get('budget'))
-  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
+  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang="en"><PublicTravelNotice/>
     <Hero kind={kind} destination={destination}/>
     {!kind ? <CategoryTiles destination={destination}/> : <CategoryTabs active={kind} destination={destination}/>}
     <section id="service-results" className={styles.results} aria-labelledby="service-results-heading">
       <header className={styles.sectionHeader}>
-        <div><p className={styles.eyebrowLight}>{kind?'Discover your options':'A little more local'}</p><h2 id="service-results-heading">{kind?categories[kind].title:'Explore local services'}</h2><p>Choose a destination and find ideas for your trip.</p></div>
+        <div><p className={styles.eyebrowLight}><PublicTravelText text={kind?'Discover your options':'A little more local'}/></p><h2 id="service-results-heading"><PublicTravelText text={kind?categories[kind].title:'Explore local services'}/></h2><p><PublicTravelText text={"Choose a destination and find ideas for your trip."}/></p></div>
         <div className={styles.notice}><Icon kind="info"/> Planning preview · fictional catalogue</div>
       </header>
-      {!data ? <CompactState kind="error" level={3} title="Services are unavailable" description="The catalogue could not load. Retry with your current criteria or reset the filters."><a href={base+(pageQuery.size?'?'+pageQuery:'')}>Try again</a><a href={base}>Reset filters</a></CompactState> : <>
+      {!data ? <PublicTravelState kind="error" level={3} title="Services are unavailable" description="The catalogue could not load. Retry with your current criteria or reset the filters."><a href={base+(pageQuery.size?'?'+pageQuery:'')}><PublicTravelText text={"Try again"}/></a><a href={base}><PublicTravelText text={"Reset filters"}/></a></PublicTravelState> : <>
         <form action={base} role="search" className={styles.search}>
-          <label><span>What are you looking for?</span><input name="q" type="search" placeholder="Search by service or locality" maxLength={100} defaultValue={query.get('q') ?? ''}/></label>
-          <label><span>Destination</span><select name="destination" defaultValue={destination}>
-            <option value="">All destinations</option>
-            {destination && !data.destinations.some(d=>d.destination===destination) && <option value={destination}>Unavailable destination</option>}
+          <label><span><PublicTravelText text={"What are you looking for?"}/></span><input name="q" type="search" placeholder="Search by service or locality" maxLength={100} defaultValue={query.get('q') ?? ''}/></label>
+          <label><span><PublicTravelText text={"Destination"}/></span><select name="destination" defaultValue={destination}>
+            <PublicTravelOption value="" text="All destinations"/>
+            {destination && !data.destinations.some(d=>d.destination===destination) && <PublicTravelOption value={destination} text="Unavailable destination"/>}
             {data.destinations.map(d=><option key={d.destination} value={d.destination}>{d.place}</option>)}
           </select></label>
           {kind && <label><span>Max INR / {categories[kind].unit}</span><input name="budget" type="number" min="1" max="2147483647" placeholder="Any budget" defaultValue={query.get('budget') ?? ''}/></label>}
-          <button className={styles.primary}>Find services <Icon kind="arrow"/></button>
-          {filtered&&<a className={styles.clear} href={base}>Clear</a>}
+          <button className={styles.primary}><PublicTravelText text={"Find services"}/> <Icon kind="arrow"/></button>
+          {filtered&&<a className={styles.clear} href={base}><PublicTravelText text={"Clear"}/></a>}
         </form>
-        <div className={styles.resultMeta}><strong>{data.items.length ? 'Showing '+data.items.length+' '+(data.items.length===1?'service':'services') : 'Search results'}{data.page>1?' · page '+data.page:''}</strong><span>{notice}</span></div>
+        <div className={styles.resultMeta}><strong>{data.items.length ? 'Showing '+data.items.length+' '+(data.items.length===1?'service':'services') : 'Search results'}{data.page>1?' · page '+data.page:''}</strong><span><PublicTravelText text={notice}/></span></div>
         {!kind && <p className={styles.unitNote}>Want to search within a budget? Choose a category first, since rooms, meals, transfers and guides have different pricing units.</p>}
-        {!data.items.length ? <CompactState kind="empty" level={3} title="No matching services" description={'Try another destination, a broader search'+(kind?' or a higher budget.':'.')}><a href={base}>Show all {kind?categories[kind].short.toLowerCase():'services'}</a><a href="/customize">Customize a trip</a></CompactState> : <>
+        {!data.items.length ? <PublicTravelState kind="empty" level={3} title="No matching services" description={'Try another destination, a broader search'+(kind?' or a higher budget.':'.')}><a href={base}>Show all {kind?categories[kind].short.toLowerCase():'services'}</a><a href="/customize"><PublicTravelText text={"Customize a trip"}/></a></PublicTravelState> : <>
           {!kind? kinds.filter(k=>data.items.some(item=>item.kind===k)).map(k=><section key={k} className={styles.collection} aria-labelledby={'collection-'+k}>
-            <div className={styles.collectionHeading}><h3 id={'collection-'+k}><Icon kind={k}/>{categories[k].title}</h3><a href={'/'+k+(destination?'?destination='+encodeURIComponent(destination):'')}>{categories[k].verb} <Icon kind="arrow"/></a></div>
+            <div className={styles.collectionHeading}><h3 id={'collection-'+k}><Icon kind={k}/><PublicTravelText text={categories[k].title}/></h3><a href={'/'+k+(destination?'?destination='+encodeURIComponent(destination):'')}><PublicTravelText text={categories[k].verb}/> <Icon kind="arrow"/></a></div>
             <ul className={styles.grid}>{data.items.filter(item=>item.kind===k).map(item=><ServiceCard key={item.slug} item={item}/>)}</ul>
           </section>) : <ul className={styles.grid}>{data.items.map(item=><ServiceCard key={item.slug} item={item}/>)}</ul>}
           {(data.page>1||data.more)&&<nav aria-label="Results pages" className={styles.pagination}>
@@ -139,35 +140,35 @@ export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
         </>}
       </>}
     </section>
-    <section className={styles.planBanner}><div><p className={styles.eyebrow}>Make it personal</p><h2>One trip. All the pieces.</h2><p>Choose the services you need and plan your route, budget and timings in one custom trip draft.</p></div><a href="/customize" className={styles.lightButton}>Customize your trip <Icon kind="arrow"/></a></section>
+    <section className={styles.planBanner}><div><p className={styles.eyebrow}><PublicTravelText text={"Make it personal"}/></p><h2><PublicTravelText text={"One trip. All the pieces."}/></h2><p><PublicTravelText text={"Choose the services you need and plan your route, budget and timings in one custom trip draft."}/></p></div><a href="/customize" className={styles.lightButton}><PublicTravelText text={"Customize your trip"}/> <Icon kind="arrow"/></a></section>
   </main></>
 }
 export async function ServiceDetail({slug}:{slug:string}) {
   if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound()
   const item = await read<Service>('/'+slug)
-  if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}><CompactState kind="error" level={1} title="Service unavailable" description="The catalogue could not load this listing. Retry or browse other services."><a href={'/services/'+slug}>Try again</a><a href="/services">Browse services</a></CompactState></main></>
+  if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang="en"><PublicTravelNotice/><PublicTravelState kind="error" level={1} title="Service unavailable" description="The catalogue could not load this listing. Retry or browse other services."><a href={'/services/'+slug}><PublicTravelText text={"Try again"}/></a><a href="/services"><PublicTravelText text={"Browse services"}/></a></PublicTravelState></main></>
   const category=categories[item.kind]
   const preference=servicePlanPreference(item)
   const related=await read<ServicePage>('?type='+item.kind+'&destination='+encodeURIComponent(item.destination)+'&limit=6')
-  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell}>
-    <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/services">Local services</a><span aria-hidden="true">/</span><a href={'/'+item.kind}>{category.short}</a><span aria-hidden="true">/</span><span aria-current="page">{item.label}</span></nav>
+  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang="en"><PublicTravelNotice/>
+    <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/services"><PublicTravelText text={"Local services"}/></a><span aria-hidden="true">/</span><a href={'/'+item.kind}>{category.short}</a><span aria-hidden="true">/</span><span aria-current="page">{item.label}</span></nav>
     <div className={styles.detailIntro}><div><p className={styles.eyebrowLight}>{category.title}</p><h1>{item.label}</h1><p className={styles.location}><Icon kind="pin"/>{item.locality}, {item.place}, {item.region}</p></div><span className={styles.notice}><Icon kind="info"/> Fictional planning listing</span></div>
     <div className={styles.detailLayout}>
       <div>
         <div className={styles.detailMedia}><Photo file={destinationImages[item.destination]} caption={item.place+' area photograph · not an image of the provider.'} priority/>
         {item.kind==='hotels'&&<div className={styles.detailInset}><Photo file="room-example-comfort" caption="Illustrative room only; not the listed property."/></div>}</div>
-        <section className={styles.detailPanel}><p className={styles.eyebrowLight}>The experience</p><h2>What to expect</h2><p className={styles.detailSummary}>{item.summary}</p><dl className={styles.facts}><div><dt>Provider</dt><dd>{item.provider}</dd></div><div><dt>Locality</dt><dd>{item.locality}</dd></div><div><dt>Service type</dt><dd>{category.title}</dd></div><div><dt>Pricing basis</dt><dd>{item.unit}</dd></div></dl></section>
-        <section className={styles.detailPanel}><h2>What&apos;s included</h2><div className={styles.inclusion}><div><span className={styles.includeIcon}><Icon kind="check"/></span><div><strong>Included</strong><p>{item.inclusions}</p></div></div><div><span className={styles.excludeIcon}><Icon kind="cross"/></span><div><strong>Not included</strong><p>{item.exclusions}</p></div></div></div></section>
+        <section className={styles.detailPanel}><p className={styles.eyebrowLight}><PublicTravelText text={"The experience"}/></p><h2><PublicTravelText text={"What to expect"}/></h2><p className={styles.detailSummary}>{item.summary}</p><dl className={styles.facts}><div><dt><PublicTravelText text={"Provider"}/></dt><dd>{item.provider}</dd></div><div><dt><PublicTravelText text={"Locality"}/></dt><dd>{item.locality}</dd></div><div><dt><PublicTravelText text={"Service type"}/></dt><dd>{category.title}</dd></div><div><dt><PublicTravelText text={"Pricing basis"}/></dt><dd>{item.unit}</dd></div></dl></section>
+        <section className={styles.detailPanel}><h2><PublicTravelText text={"What's included"}/></h2><div className={styles.inclusion}><div><span className={styles.includeIcon}><Icon kind="check"/></span><div><strong><PublicTravelText text={"Included"}/></strong><p>{item.inclusions}</p></div></div><div><span className={styles.excludeIcon}><Icon kind="cross"/></span><div><strong><PublicTravelText text={"Not included"}/></strong><p>{item.exclusions}</p></div></div></div></section>
       </div>
       <aside className={styles.pricePanel} aria-label="Price and planning options">
-        <p className={styles.eyebrowLight}>Your trip budget</p><Price item={item}/><p>{notice}</p>
-        <div className={styles.priceNote}><Icon kind="info"/><p>This rate is an example, not a booking quote. Plan service allowances in your trip draft.</p></div>
+        <p className={styles.eyebrowLight}><PublicTravelText text={"Your trip budget"}/></p><Price item={item}/><p><PublicTravelText text={notice}/></p>
+        <div className={styles.priceNote}><Icon kind="info"/><p><PublicTravelText text={"This rate is an example, not a booking quote. Plan service allowances in your trip draft."}/></p></div>
         <a className={styles.primary} href={servicePlanHref(item)}>{preference?'Add service preference to trip':'Build a custom trip'} <Icon kind="arrow"/></a>{preference&&<p className={styles.unitNote}>Prefills the destination and service category only. This is not a reservation or this provider&apos;s quoted price.</p>}
         <a className={styles.secondary} href={'/packages?destination='+encodeURIComponent(item.destination)}>Tours in {item.place} <Icon kind="arrow"/></a>
         <a className={styles.textLink} href={'/'+item.kind+'?destination='+encodeURIComponent(item.destination)}>See more {category.short.toLowerCase()} in {item.place}</a>
       </aside>
     </div>
     {related?.items.some(r=>r.slug!==item.slug)&&<section className={styles.collection}><div className={styles.collectionHeading}><h3>More in {item.place}</h3></div><ul className={styles.grid}>{related.items.filter(r=>r.slug!==item.slug).map(r=><ServiceCard key={r.slug} item={r}/>)}</ul></section>}
-    <section className={styles.planBanner}><div><p className={styles.eyebrow}>Explore nearby</p><h2>Go a little further.</h2><p>See curated tours and other local services in {item.place}.</p></div><a href={'/services?destination='+encodeURIComponent(item.destination)} className={styles.lightButton}>All local services <Icon kind="arrow"/></a></section>
+    <section className={styles.planBanner}><div><p className={styles.eyebrow}><PublicTravelText text={"Explore nearby"}/></p><h2><PublicTravelText text={"Go a little further."}/></h2><p>See curated tours and other local services in {item.place}.</p></div><a href={'/services?destination='+encodeURIComponent(item.destination)} className={styles.lightButton}><PublicTravelText text={"All local services"}/> <Icon kind="arrow"/></a></section>
   </main></>
 }

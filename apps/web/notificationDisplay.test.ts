@@ -21,3 +21,10 @@ test('next page requires a nonempty unique cursor and never loops on current his
  assert.equal(nextNoticeCursor({...page,items:[]},[]),null)
  assert.equal(nextNoticeCursor({...page,more:false},[]),null)
 })
+
+test('waitlist observation points to owner waitlist and is explicitly historical',()=>{
+ const item:Notice={...base,kind:'waitlist_available',waitlist_id:id}
+ assert.ok(noticeLabels[item.kind].includes('were available'))
+ assert.equal(isGroupNotice(item),true)
+ assert.deepEqual(noticeDestination(item),{url:'/group-departures#my-waitlist',label:'Check my waitlist'})
+})
