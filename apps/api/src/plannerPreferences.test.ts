@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {candidateSql,preferences,recommend} from './modules/planner.js'
+import {candidateSql,alternativeSql,alternativeBudgetCap,preferences,recommend,recommendAlternatives} from './modules/planner.js'
 import type {Candidate} from '../../../contracts/planner.js'
 
 const base={days:'3',travelers:'2',budget:'18000'}
@@ -61,4 +61,27 @@ test('companion is an optional planning context and cannot contradict traveller 
  assert.equal(preferences({...base,companion:'friends'},clock)?.companion,'friends')
  assert.equal(preferences({...base,companion:'senior-certified'},clock),undefined)
  assert.equal(preferences({...base,experience:'food'},clock)?.experience,'food')
+})
+test('near matches relax exactly one anchored preference with bounded whole-group budget',()=>{
+ const request=preferences({...base,budget:'11000',destination:'araku',region:'Andhra Pradesh',experience:'nature'},clock)!
+ assert.equal(alternativeBudgetCap(request),13200)
+ const rows=[coffee,{...coffee,slug:'boundary',price:6600},{...coffee,slug:'over-cap',price:6601},{...coffee,slug:'duration',price:5400,days:4},{...coffee,slug:'two-changes',days:4},{...coffee,slug:'wrong-place',destination:'other'},{...coffee,slug:'wrong-pickup',pickup:'Other'},{...coffee,slug:'not-demo',demo:false as unknown as true}]
+ const near=recommendAlternatives({...request,pickup:'Visakhapatnam'},rows)
+ assert.deepEqual(near.map(x=>[x.slug,x.relaxed,x.total,x.budgetOver]),[['coffee-walk','budget',11998,998],['boundary','budget',13200,2200],['duration','duration',10800,0]])
+ assert.equal(recommendAlternatives({...request,tier:'Luxury'},rows).length,0)
+ assert.deepEqual(recommendAlternatives({...request,destination:'',region:'',experience:''},[{...coffee,price:5000,days:4}]),[])
+ assert.match(alternativeSql,/FROM public_departures/)
+ assert.match(alternativeSql,/remaining >= \$5/)
+ assert.ok(alternativeSql.includes('p.price::bigint*$5<=$11::bigint'))
+})
+test('alternative region requires selected theme and no selected destination; date capacity never relaxes',async()=>{
+ const request=preferences({...base,region:'Andhra Pradesh',experience:'nature',date:'2027-01-02'},clock)!
+ const dated={...wrongRegion,title:'Munnar tea gardens',departure_id:'actual-demo-id',departure_date:request.date,departure_remaining:2,theme_matched:true}
+ assert.deepEqual(recommendAlternatives(request,[dated]).map(x=>[x.relaxed,x.departureDate]),[['region',request.date]])
+ assert.equal(recommendAlternatives({...request,destination:'araku'},[dated]).length,0)
+ assert.equal(recommendAlternatives({...request,experience:''},[dated]).length,0)
+ assert.equal(recommendAlternatives(request,[{...dated,departure_remaining:1},{...dated,departure_date:'2027-01-03'},{...dated,departure_id:null}]).length,0)
+ assert.equal((await recommend({...request,region:'Kerala'},[{...dated,departure_remaining:1}])).matches.length,0)
+ assert.equal((await recommend({...request,region:'Kerala'},[dated])).matches[0].departure_id,'actual-demo-id')
+ assert.ok(!('departure_remaining' in recommendAlternatives(request,[dated])[0]))
 })

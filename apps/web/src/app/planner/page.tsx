@@ -158,7 +158,25 @@ export default function Planner() {
     {error&&<p className={styles.status} role="alert">{tx(error)}</p>}
     {plan&&<section className={styles.resultSection}>
       <div className={styles.resultHeading}><div><p className={styles.kicker}>{tx("YOUR MATCHES")}</p><h2 ref={heading} tabIndex={-1}>{plan.matches.length?plan.matches.length+' '+t('journeys for your brief','సరిపడే ప్రయాణాలు'):tx('No matches this time')}</h2></div><span>{plan.preferences.days} days{plan.preferences.flexibleDays?' ±1':''} · {plan.preferences.travelers} travellers · up to {money(plan.preferences.budget)}</span></div>
-      {!plan.matches.length&&<div className={styles.emptyState}><h3>{tx("A different route might fit better.")}</h3><p>{tx("Try adjusting your exact trip length or group budget, clear the selected destination, or leave the optional date blank.")}</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/packages">{tx("Browse all tours")}</a><a className="ri-btn ri-btn-outline" href="/customize">{tx("Create my own route")}</a></div></div>}
+      {!plan.matches.length&&!plan.alternatives?.length&&<div className={styles.emptyState}><h3>{tx("A different route might fit better.")}</h3><p>{tx("Try adjusting your exact trip length or group budget, clear the selected destination, or leave the optional date blank.")}</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/packages">{tx("Browse all tours")}</a><a className="ri-btn ri-btn-outline" href="/customize">{tx("Create my own route")}</a></div></div>}
+      {!plan.matches.length&&!!plan.alternatives?.length&&<section aria-labelledby="near-matches" className={styles.emptyState}>
+        <h3 id="near-matches">{t('Close alternatives, not exact matches','దగ్గరగా సరిపోయే ఎంపికలు, ఖచ్చితమైన సరిపోలికలు కావు')}</h3>
+        <p>{t('Each published tour changes only one preference. Your original trip brief remains unchanged.','ప్రతి ప్రచురిత పర్యటన ఒక ప్రాధాన్యత మాత్రమే మారుస్తుంది. మీ అసలు ప్రయాణ ఎంపికలు మారవు.')}</p>
+        <div className={styles.resultGrid}>{plan.alternatives.map(tour=><article className={styles.tripCard} key={tour.slug}>
+          {tour.region&&<div className={styles.cardPhoto}><TravelPhoto region={tour.region} destination={tour.destination} imageKey={tour.image_key}/><span>{tour.days} {tx('days')}</span></div>}
+          <div className={styles.cardBody}>
+            <p className={styles.kicker}>{tour.region||tour.place}</p><h4 lang="en" className="text-xl font-semibold">{tour.title}</h4>
+            <p className={styles.muted}>{t('Start:','ప్రారంభం:')} <span lang="en">{tour.pickup}</span>{tour.tier?' · '+tour.tier:''}</p>
+            {tour.route_stops?.length?<p className={styles.muted} lang="en">{tour.route_stops.join(' → ')}</p>:null}
+            <div className={styles.matchReasons}><strong>{t('One change needed','ఒక మార్పు అవసరం')}</strong><p>
+              {tour.relaxed==='budget'?<>{t('Increase group budget by','సమూహ బడ్జెట్ పెంచాల్సిన మొత్తం')} <strong>{money(tour.budgetOver)}</strong> · {money(plan.preferences.budget)} → {money(tour.total)}</>:tour.relaxed==='duration'?<>{t('Choose a different trip length','వేరే ప్రయాణ వ్యవధిని ఎంచుకోండి')}: {plan.preferences.days}{plan.preferences.flexibleDays?' ±1':''} → <strong>{tour.days} {tx('days')}</strong></>:<>{t('Same selected experience, different region','అదే ఎంచుకున్న అనుభవం, వేరే ప్రాంతం')}: {tx(plan.preferences.region||'')} → <strong>{tx(tour.region||'')}</strong></>}
+            </p></div>
+            <div className={styles.resultPrice}><small>{tx('Estimated package total')} · {plan.preferences.travelers} {tx(plan.preferences.travelers===1?'traveller':'travellers')}</small><strong>{money(tour.total)}</strong><span>{money(tour.price)} {tx('/ person')}</span></div>
+            <p className={styles.muted}>{tour.departureDate?t('Enough demo seats checked on '+tour.departureDate+'; not reserved.',' '+tour.departureDate+' తేదీకి సరిపడా నమూనా సీట్లు పరిశీలించాం; రిజర్వ్ చేయలేదు.'):tx('Dates and seats not checked.')}</p>
+            <details><summary>{tx("What's excluded")}</summary><p lang="en">{tour.exclusions}</p></details>
+            <a className="ri-btn ri-btn-primary w-full" href={'/packages/'+tour.slug+'?tier='+(tour.tier||'Essential')+'&travelers='+plan.preferences.travelers+(tour.departure_id?'&departure='+tour.departure_id+'#departures':'')}>{t('View alternative tour','ప్రత్యామ్నాయ పర్యటన చూడండి')} →</a>
+          </div></article>)}</div>
+      </section>}
             <div className={styles.resultTools}><button type="button" className="ri-btn ri-btn-outline" onClick={()=>{goStep(0);document.querySelector('form')?.scrollIntoView({block:'start',behavior:preferredScrollBehavior()})}}>{tx("Edit preferences")}</button>{share&&<><button className="ri-btn ri-btn-outline" onClick={copyShare}>{tx("Copy trip finder link")}</button><input aria-label={tx("Share link for these public preferences")} readOnly value={share} className={styles.shareField} onClick={e=>e.currentTarget.select()}/></>}<span role="status">{tx(shareNotice)}</span></div>
       <div className={styles.resultGrid}>{plan.matches.map(tour=>{
         const place=places.find(p=>p.slug===tour.destination)

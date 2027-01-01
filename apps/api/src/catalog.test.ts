@@ -44,11 +44,11 @@ test('planner bounds, exact party cost, visibility and provider isolation',async
   assert.match(candidateSql,/FROM public_departures/)
   assert.doesNotMatch(candidateSql,/catalog_packages|demo_holds|users/)
   const item={slug:'coffee-walk',title:'Demo',place:'Araku Valley',destination:'araku',price:9800,
-    currency:'INR',days:3,pickup:'Visakhapatnam',exclusions:'Taxes',demo:true} as const
-  assert.equal((await recommend(request,[item])).matches[0].total,19600)
-  assert.deepEqual((await recommend({...request,budget:19599},[item])).matches,[])
-  assert.deepEqual((await recommend(request,[{...item,days:4},{...item,destination:'other'}])).matches,[])
-  const result=await recommend(request,[item],{rank:async()=>['private-slug',item.slug,item.slug]})
+    currency:'INR',days:3,pickup:'Visakhapatnam',exclusions:'Taxes',demo:true,departure_id:'test-departure'} as const
+  assert.equal((await recommend(request,[{...item,departure_date:request.date,departure_remaining:2}])).matches[0].total,19600)
+  assert.deepEqual((await recommend({...request,budget:19599},[{...item,departure_date:request.date,departure_remaining:2}])).matches,[])
+  assert.deepEqual((await recommend(request,[{...item,days:4,departure_date:request.date,departure_remaining:2},{...item,destination:'other',departure_date:request.date,departure_remaining:2}])).matches,[])
+  const result=await recommend(request,[{...item,departure_date:request.date,departure_remaining:2}],{rank:async()=>['private-slug',item.slug,item.slug]})
   assert.deepEqual(result.matches,[{...item,total:19600}])
   assert.deepEqual((await recommend(request,[])).matches,[])
 })
@@ -79,7 +79,7 @@ test('read-only catalogue HTTP boundary',async t => {
     assert.equal(exact.matches.length,1)
     assert.equal(exact.matches[0].slug,'coffee-walk')
     assert.equal(exact.matches[0].total,price*2)
-    assert.deepEqual((await (await fetch(planner+criteria+String(price*2-1))).json()).matches,[])
+    const near=await (await fetch(planner+criteria+String(price*2-1))).json(); assert.deepEqual(near.matches,[]); assert.equal(near.alternatives[0].slug,'coffee-walk'); assert.equal(near.alternatives[0].total,price*2); assert.equal(near.alternatives[0].budgetOver,1); assert.deepEqual(exact.alternatives,[])
     assert.ok(pool)
     const {rows}=await pool.query("SELECT date FROM public_departures WHERE slug='coffee-walk' AND remaining>=2 ORDER BY date LIMIT 1")
     assert.ok(rows.length,'Seed upcoming demo departures on the disposable database')
