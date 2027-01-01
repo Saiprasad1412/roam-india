@@ -279,3 +279,9 @@ After migration, as the existing database owner grant only INSERT(custom_itinera
 
 ## 034 - group status in-app notices
 Existing restricted runtime EXECUTE on customer_inbox is retained; no additional table grants. No backfill; group state is observed only by authenticated owners on inbox refresh. No external sends.
+
+## 035 - demo group waitlist
+Grant EXECUTE ON FUNCTION public.demo_group_waitlist_action(uuid,bytea,text,uuid,integer) TO travel_app (existing restricted role); no direct table permissions. Additive private interest records only; no existing seats/reservations changed. Waiting status is derived on refresh, no automatic allocation, priority or external messages.
+
+## 036 - preserve active waitlist visibility
+Only private waitlist projection ordering changes. All active entries precede bounded removed history; no new grants or inventory mutation.

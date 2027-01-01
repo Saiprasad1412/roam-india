@@ -52,3 +52,5 @@ GRANT EXECUTE ON FUNCTION demo_group_action(uuid,bytea,text,uuid,integer,uuid), 
 
 -- 033: optional private day plan, same existing owner RLS.
 GRANT INSERT(custom_itinerary), UPDATE(custom_itinerary) ON trip_plans TO travel_app;
+
+GRANT EXECUTE ON FUNCTION public.demo_group_waitlist_action(uuid,bytea,text,uuid,integer) TO travel_app;

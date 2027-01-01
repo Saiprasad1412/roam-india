@@ -7,6 +7,8 @@ import type {Tour} from '../../../../contracts/catalog'
 import {money} from './tours'
 import styles from './GroupDeparturesEditorial.module.css'
 import {groupAvailability,availabilityCheckedLabel} from './groupAvailability'
+import {GroupWaitlist} from './GroupWaitlistPanel'
+import {waitlistOpportunity} from './groupWaitlist'
 export interface Group {id:string;slug:string;title:string;destination:string;region:Tour['region'];days:number;pickup:string;end_city:string;route_stops:string[];date:string;remaining:number;capacity:number;booked:number;held:number;state:string;confirmation_deadline:string;price:number;price_basis:string;stay:string;demo:true}
 export interface Reservation {id:string;slug:string;title:string;date:string;deadline:string;seats:number;price:number;total:number;held_until:string;state:string;reservation:string}
 export type Action='hold'|'reserve'|'cancel'
@@ -56,6 +58,7 @@ function GroupCard({row,busy,change,refreshing}:{row:Group;busy:string;refreshin
      <p className={styles.batchNote}>{row.state==='Filling up'?'The departure confirms only when all '+row.capacity+' seats are reserved before the cutoff; temporary holds do not count.':row.state==='Confirmed'?'All seats reserved. Demo batch confirmed; no real travel booking.':row.state==='Cancelled'?'This fictional departure was cancelled. No new reservations.':'Closed demo batch; no proof of actual travel.'}</p>
      <div className={styles.cardActions}><div className={styles.price}><span>Demo rate</span><strong>{money(row.price)}</strong><small> / person</small></div><a href={'/group-departures/'+row.id} className={styles.details}>View details <Icon name="arrow"/></a></div>
      <p className={styles.pricePolicy}>Illustrative demo rate. Taxes and independent travel to meetup excluded.</p>{eligible?<form className={styles.holdForm} onSubmit={e=>{e.preventDefault();if(valid&&!refreshing)void change('hold',row.id,Number(new FormData(e.currentTarget).get('seats')))}}><label htmlFor={'seats-'+row.id}>Seats<input id={'seats-'+row.id} name="seats" type="number" min={1} max={cap} value={quantity} onChange={e=>setQuantity(e.target.value)} required/></label><div><span className={styles.estimate}>{valid?money(row.price*units)+' estimate for '+units+' '+(units===1?'seat':'seats'):'Choose 1–'+cap+' seats'}</span><button className={styles.primary} disabled={!!busy||!valid||refreshing}>{busy===row.id?'Holding…':'Hold seats'} <Icon name="arrow"/></button></div></form>:<div className={styles.closed}>{availability.availability==='Temporarily unavailable'?'Seats temporarily held · check again later':availability.availability+' · reservations closed'}</div>}
+     {!refreshing&&waitlistOpportunity(row)&&<a href={'/group-departures/'+row.id+'#waitlist'} className={styles.textLink}>Need more seats? Check waitlist <Icon name="arrow"/></a>}
    </div>
  </article>
 }
@@ -121,6 +124,7 @@ export function GroupDepartures(){
      <div className={styles.reservationHeader}><div><p className={styles.eyebrowLight}>Your plans</p><h2 id="my-reservations-title" ref={reservationHeading} tabIndex={-1}>My trip reservations</h2></div>{reservationStatus==='guest'&&<a className={styles.secondary} href="/login?returnTo=%2Fgroup-departures">Sign in <Icon name="arrow"/></a>}</div>
      {reservationStatus==='loading'?<p className={styles.subtle}>Checking your reservations…</p>:reservationStatus==='guest'?<p className={styles.subtle}>Sign in to see your holds and reservations. Browsing does not require an account.</p>:reservationStatus==='error'?<p className={styles.subtle}>Could not load your reservations. <button type="button" className={styles.textButton} onClick={()=>setRetry(n=>n+1)}>Try again</button></p>:!mine.length?<p className={styles.subtle}>You haven&apos;t joined any demo batches yet. Start with a departure below.</p>:<div className={styles.reservationList}>{mine.map(item=><ReservationCard key={item.id} item={item} busy={reservationStatus==='ready'?busy:'refresh'} change={change} batchId={rows?.find(row=>row.slug===item.slug&&row.date===item.date)?.id}/>)}</div>}
    </section>
+   <GroupWaitlist revision={retry+publicRefresh} onInventoryRefresh={()=>{setRefreshing(true);setPublicRefresh(n=>n+1)}}/>
    <section id="departures" className={styles.departures} aria-labelledby="departures-title">
      <header className={styles.sectionHeader}><div><p className={styles.eyebrowLight}>Choose your next adventure</p><h2 id="departures-title">Join a Trip</h2><p>Shared Essential-tier trips, fixed meetups and actual demo seat counts. Dates in India (IST); no live booking.</p></div><a href="#how-it-works" className={styles.textLink}>Before you join <Icon name="arrow"/></a></header>
      <div className={styles.filters} role="group" aria-label="Filter trips">
