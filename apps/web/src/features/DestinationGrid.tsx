@@ -68,7 +68,7 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
           {guide&&photoRegion&&<a className={styles.visual} href={'/destinations/'+item.slug} aria-label={'Read the guide to '+item.place}><TravelPhoto region={photoRegion} destination={item.slug} imageKey={guide.image}/><span className={styles.imageCredit}>{guide.caption}</span></a>}
           <div className={styles.guideCardBody} lang={locale}><p className={styles.kicker}>{guide&&translated?t(guide.headline,translated[0]):guide?.headline||item.region}</p><h3 lang="en"><a href={'/destinations/'+item.slug}>{item.place}</a></h3><p>{guide&&translated?t(guide.intro,translated[1]):guide?.intro||'Explore this destination and the published routes in our catalogue.'}</p>
           <div className={styles.tags} lang="en">{guide?.tags.map(tag=><span key={tag}>{tag}</span>)}</div><p className={styles.catalogueStat} lang="en"><strong>{item.packages}</strong> published {item.packages===1?"route":"routes"} · From <strong>{money(item.minimum)}</strong> / person <small>Illustrative demo rates</small></p>
-          <a className={styles.guideLink} href={'/destinations/'+item.slug}>Explore the destination →</a></div>
+          <a className={styles.guideLink} href={'/destinations/'+item.slug}>Explore the destination</a></div>
         </article>
       })}</div>
     </section>)}

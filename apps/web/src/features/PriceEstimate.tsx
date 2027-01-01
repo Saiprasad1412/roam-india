@@ -1,10 +1,10 @@
 'use client'
-import {usePackageText} from './packageLocale'
+import {usePackagePriceText} from './packagePriceLocale'
 import type {TourTier} from '../../../../contracts/catalog'
 import {packageEstimate} from './packagePricing'
 import {money} from './tours'
 export function PriceEstimate({price,travellers,tier,compact=false}:{price:number;travellers:number;tier?:TourTier;compact?:boolean}){
- const {locale,tr}=usePackageText()
+ const {locale,tr}=usePackagePriceText()
  const estimate=packageEstimate(price,travellers)
  return <div lang={locale} className={'ri-estimate '+(compact?'ri-estimate-compact':'')}>
    <div aria-live="polite" aria-atomic="true" className="ri-estimate-total"><span>{tr("Estimated package subtotal")}</span><strong>{estimate?money(estimate.subtotal):tr('Choose valid travellers')}</strong><small>{estimate?`${money(estimate.perPerson)} × ${estimate.travellers} ${tr(estimate.travellers===1?'traveller':'travellers')}`:'Select 1–12 travellers'}</small></div>

@@ -1,4 +1,5 @@
 'use client'
+import {LineIcon} from './LineIcon'
 import {useLocale} from '@/lib/locale'
 import {discoveryText} from '@/features/discoveryLocale'
 import { useEffect, useId, useRef, useSyncExternalStore, type ReactNode } from 'react'
@@ -61,7 +62,7 @@ export function FilterSheet({open,onOpenChange,activeCount=0,title='Filter packa
   return <>
     <button ref={trigger} type="button" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
       onClick={()=>onOpenChange(true)}>
-      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.5" fill="white"/><circle cx="15" cy="17" r="2.5" fill="white"/></svg>
+      <LineIcon name="filters" size={22}/>
       {triggerLabel}{activeCount>0&&<span className={styles.count} aria-label={activeCount+t(' active filters',' అమలులో ఉన్న ఫిల్టర్లు')}>{activeCount}</span>}
     </button>
     <dialog lang={locale} ref={dialog} id={id} aria-labelledby={titleId} aria-describedby={description?descriptionId:undefined} className={styles.sheet}
@@ -71,7 +72,7 @@ export function FilterSheet({open,onOpenChange,activeCount=0,title='Filter packa
         <header className={styles.header}>
           <div><h2 id={titleId}>{title}</h2>{description&&<p id={descriptionId}>{description}</p>}</div>
           <button ref={closeButton} type="button" className={styles.close} aria-label={tx("Close filters")} onClick={()=>onOpenChange(false)}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            <LineIcon name="close" size={24}/>
           </button>
         </header>
         <div className={styles.content}>{children}</div>

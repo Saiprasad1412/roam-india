@@ -1,17 +1,17 @@
 'use client'
-import {usePackageText} from './packageLocale'
+import {usePackagePlanText} from './packagePlanLocale'
 import {useState} from 'react'
 import type {Tour,TourTier,SightCard} from '../../../../contracts/catalog'
 import {money} from './tours'
 import {travelImageSources} from '@/lib/travelImageSources'
 function Photo({file,label}:{file:string;label:string}){
- const {tr}=usePackageText()
+ const {tr}=usePackagePlanText()
  const [failed,setFailed]=useState(false)
  if(failed)return <div className="grid place-items-center bg-canvas border border-ink/10 rounded-xl min-h-24 text-xs text-muted">{tr("Photo reference unavailable")}</div>
  return <figure lang="en" className="min-w-0"><img className="w-full aspect-[1.65] object-cover rounded-xl" loading="lazy" {...travelImageSources(file)} sizes="(max-width:700px) 88vw, 35vw" decoding="async" alt={label} onError={()=>setFailed(true)}/><figcaption lang={label===tr(label)?"en":undefined} className="text-xs text-muted mt-1">{tr(label)}</figcaption></figure>
 }
 function Visit({sight,tour}:{sight:SightCard;tour:Tour}){
- const {tr}=usePackageText()
+ const {tr}=usePackagePlanText()
  const title=sight.title.split(';')[0]
  const areaPhoto=(!sight.image_key && tour.destination==='araku' && /valley viewpoint/i.test(sight.description))?'araku-mist':null
  const image=sight.image_key||areaPhoto
@@ -26,7 +26,7 @@ function Visit({sight,tour}:{sight:SightCard;tour:Tour}){
  </article>
 }
 export function TierDetailedPlan({tour,tier,collapsible=true}:{tour:Tour;tier:TourTier;collapsible?:boolean}){
- const {locale,tr}=usePackageText()
+ const {locale,tr}=usePackagePlanText()
  const days=tour.itinerary||[]
  const [expanded,setExpanded]=useState<number[]>(()=>days.map(day=>day.day))
  const setDay=(day:number,open:boolean)=>setExpanded(prev=>open?prev.includes(day)?prev:[...prev,day]:prev.filter(value=>value!==day))

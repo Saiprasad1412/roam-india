@@ -1,5 +1,5 @@
 'use client'
-import {usePackageText} from './packageLocale'
+import {usePackageDepartureText} from './packageDepartureLocale'
 import {deadlineRead} from '@/lib/deadlineRead'
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
@@ -14,14 +14,14 @@ import {readCollection,type CollectionState} from '@/lib/collectionLoad'
 const expiry = (v:string)=>new Date(v).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})
 
 function HoldCountdown({expires}:{expires:string}){
- const {tr}=usePackageText()
+ const {tr}=usePackageDepartureText()
  const [now,setNow]=useState<number|null>(null)
  useEffect(()=>{setNow(Date.now());const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer)},[expires])
  const remaining=now===null?null:holdTimeRemaining(expires,now)
  return <p className="font-semibold text-brand text-sm mt-2">{now===null?tr('Checking hold window.'):remaining?tr('Time left:')+' '+remaining:tr('Hold window ended; refresh to confirm')}</p>
 }
 export function DepartureHolds({slug,tier,price,travellers,setTravellers,initialDeparture}:{slug?:string;tier?:TourTier;price?:number;travellers?:number;setTravellers?:Dispatch<SetStateAction<number>>;initialDeparture?:string}) {
- const {locale,tr}=usePackageText()
+ const {locale,tr}=usePackageDepartureText()
   const [collection,setCollection] = useState<CollectionState<Departure|Hold>>({status:'loading'})
   const rows = collection.status==='ready'?collection.rows:[]
   const [busy,setBusy] = useState(true)

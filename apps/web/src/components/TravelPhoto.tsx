@@ -1,4 +1,5 @@
 'use client'
+import {LineIcon} from './LineIcon'
 
 import type { Destination } from '../../../../contracts/catalog'
 import { money } from '../features/tours'
@@ -39,7 +40,7 @@ export function DestinationCard({item}:{item:Destination}) {
     </span>}
     <span className="ri-card-body"><span className="flex items-center justify-between gap-2 text-xl font-semibold tracking-tight lg:text-2xl">
       {item.place}
-      <span aria-hidden="true" className="ri-arrow motion-safe:transition-transform group-hover:translate-x-1">→</span>
+      <LineIcon name="arrow-right" size={18} className="ri-arrow motion-safe:transition-transform group-hover:translate-x-1"/>
     </span>
     <span className="mt-1 block text-sm text-muted">{item.region} · {descriptions[item.slug]||'Explore local tours'}</span>
     <span className="mt-3 block text-sm font-semibold text-brand group-hover:underline">
