@@ -38,11 +38,11 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
   const visible=preview?data.items.filter((item,i,all)=>all.findIndex(x=>x.region===item.region)===i).slice(0,5):data.items
   if(preview)return <>
     {visible.length ? <div className="ri-home-destinations" lang="en">
-      {visible.map(item=><DestinationCard key={item.slug} item={item}/>)}
-    </div> : <CompactState kind="empty" level={3} title="No destinations found" description="See the destination catalogue for other published guides."><a href="/destinations">Browse all destinations</a></CompactState>}
+      {visible.map(item=><DestinationCard key={item.slug} item={item} browseTours/>)}
+    </div> : <CompactState kind="empty" level={3} title="No destinations found" description="See the destination catalogue for other published guides."><a href="/packages#destination-choices">Browse all destinations</a></CompactState>}
     <div className="mt-6 flex gap-6 text-brand underline">
       {page>1 && <a href={'?page='+(page-1)}>{t("Previous destinations","\u0c2e\u0c41\u0c28\u0c41\u0c2a\u0c1f\u0c3f \u0c17\u0c2e\u0c4d\u0c2f\u0c38\u0c4d\u0c25\u0c3e\u0c28\u0c3e\u0c32\u0c41")}</a>}
-      {(data.more||data.items.length>visible.length)&&page<10000&&<a href="/destinations">{t("All destinations","\u0c05\u0c28\u0c4d\u0c28\u0c3f \u0c17\u0c2e\u0c4d\u0c2f\u0c38\u0c4d\u0c25\u0c3e\u0c28\u0c3e\u0c32\u0c41")}</a>}
+      {(data.more||data.items.length>visible.length)&&page<10000&&<a href="/packages#destination-choices">{t("All destinations","\u0c05\u0c28\u0c4d\u0c28\u0c3f \u0c17\u0c2e\u0c4d\u0c2f\u0c38\u0c4d\u0c25\u0c3e\u0c28\u0c3e\u0c32\u0c41")}</a>}
     </div>
   </>
   const matching=visible.filter(item=>!experience||destinationGuides[item.slug]?.tags.includes(experience))

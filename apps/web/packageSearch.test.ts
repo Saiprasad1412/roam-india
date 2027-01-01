@@ -47,3 +47,30 @@ test('long-weekend is a 3-4 day length choice while exact days and reviewed acti
  for(const value of ['wildlife','family','__proto__','hike&activity=canoe'])assert.equal(parsePackageSearch(new URLSearchParams('activity='+value)).criteria.activity,'')
  assert.equal(parsePackageSearch({days:'weekend-special'}).criteria.days,'')
 })
+
+import {parseDestinationChoices,mergeDestinationChoices,changeDiscoveryLocation,legacyDestinationIndex} from './src/features/packageSearch'
+test('published destination choices are validated and merged without duplicate cards or options',()=>{
+ const a={slug:'araku',region:'Andhra Pradesh',place:'Araku',packages:2}
+ const b={slug:'munnar',region:'Kerala',place:'Munnar',packages:1}
+ const first=parseDestinationChoices({items:[a],more:true})
+ assert.deepEqual(mergeDestinationChoices(first.items,[a,b]),[a,b])
+ assert.throws(()=>parseDestinationChoices({items:[{...a,slug:'../admin'}],more:false}))
+ assert.throws(()=>parseDestinationChoices({items:[{...a,region:'unknown'}],more:false}))
+ assert.throws(()=>parseDestinationChoices({items:[],more:true}))
+})
+test('region and destination selections preserve other criteria and reset package pagination',()=>{
+ const a={slug:'araku',region:'Andhra Pradesh',place:'Araku',packages:2}
+ const b={slug:'munnar',region:'Kerala',place:'Munnar',packages:1}
+ const current=parsePackageSearch(new URLSearchParams('destination=araku&region=Andhra+Pradesh&q=coast&budget=5000&page=2'))
+ const next=changeDiscoveryLocation(current.criteria,'destination','munnar',[a,b])
+ assert.equal(next.criteria.region,'Kerala');assert.equal(next.criteria.destination,'munnar')
+ assert.equal(next.criteria.q,'coast');assert.equal(next.criteria.budget,'5000');assert.equal(next.page,1)
+ assert.equal(changeDiscoveryLocation(next.criteria,'region','Andhra Pradesh',[a,b]).criteria.destination,'')
+ assert.equal(changeDiscoveryLocation(next.criteria,'region','',[a,b]).criteria.destination,'munnar')
+ assert.equal(changeDiscoveryLocation(next.criteria,'destination','',[a,b]).criteria.region,'Kerala')
+ assert.equal(packageSearchPath(next),'/packages?q=coast&destination=munnar&region=Kerala&budget=5000')
+})
+test('legacy destinations index validates its page without misapplying package pagination',()=>{
+ for(const page of ['1','2','10000'])assert.equal(legacyDestinationIndex(page),'/packages#destination-choices')
+ for(const page of ['0','-1','10001','1.0','01',['1','2'],null])assert.equal(legacyDestinationIndex(page),null)
+})

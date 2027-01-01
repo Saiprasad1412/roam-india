@@ -60,3 +60,35 @@ export function sliderBudget(value:number){
  if(!Number.isInteger(value)||value<500||value>MAX_QUICK_BUDGET||value%500!==0)return undefined
  return value===MAX_QUICK_BUDGET?'':String(value)
 }
+/** Public destination choices come from the actual published catalogue. */
+export type DestinationChoice={slug:string;region:string;place:string;packages:number}
+export function parseDestinationChoices(value:unknown):{items:DestinationChoice[];more:boolean}{
+ if(!value||typeof value!=='object')throw Error('Invalid destinations')
+ const v=value as Record<string,unknown>
+ if(!Array.isArray(v.items)||v.items.length>24||typeof v.more!=='boolean'||(v.more&&v.items.length===0))throw Error('Invalid destinations')
+ const items=v.items.map(item=>{
+   if(!item||typeof item!=='object'||typeof item.slug!=='string'||item.slug.length>80||!(/^[a-z0-9]+(-[a-z0-9]+)*$/).test(item.slug)||!filters.region.options.some(([key])=>key===item.region)||typeof item.place!=='string'||!item.place.trim()||!Number.isInteger(item.packages)||item.packages<1)throw Error('Invalid destination')
+   return {slug:item.slug,region:item.region,place:item.place,packages:item.packages} as DestinationChoice
+ })
+ return {items,more:v.more}
+}
+export function mergeDestinationChoices(previous:DestinationChoice[],next:DestinationChoice[]){
+ const bySlug=new Map(previous.map(item=>[item.slug,item]))
+ next.forEach(item=>bySlug.set(item.slug,item))
+ return [...bySlug.values()]
+}
+export function changeDiscoveryLocation(criteria:PackageCriteria,field:'region'|'destination',value:string,choices:DestinationChoice[]):SearchState{
+ const next={...criteria}
+ if(field==='region'){
+   next.region=value
+   if(value&&next.destination&&!choices.some(item=>item.slug===next.destination&&item.region===value))next.destination=''
+ }else{
+   next.destination=value
+   const destination=choices.find(item=>item.slug===value)
+   if(destination)next.region=destination.region
+ }
+ return normalizeSearch({criteria:next,page:1})
+}
+export function legacyDestinationIndex(page:unknown):string|null{
+ return typeof page==='string'&&/^[1-9]\d{0,4}$/.test(page)&&Number(page)<=10000?'/packages#destination-choices':null
+}

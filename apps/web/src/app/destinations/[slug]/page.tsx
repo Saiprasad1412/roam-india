@@ -31,7 +31,7 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
   const durations=routes?.items.map(tour=>tour.days).filter(days=>Number.isInteger(days)&&days>0)??[]
   const durationText=durations.length&&routes&&routes.total===routes.items.length ? (Math.min(...durations)===Math.max(...durations)?String(durations[0]):Math.min(...durations)+"–"+Math.max(...durations)) : null
   return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang="en">
-    <div className={styles.crumb}><a href="/"><DestinationText en={"Home"} te={"\u0c39\u0c4b\u0c2e\u0c4d"}/></a><span aria-hidden="true">/</span><a href="/destinations"><DestinationText en={"Destinations"} te={"\u0c17\u0c2e\u0c4d\u0c2f\u0c38\u0c4d\u0c25\u0c3e\u0c28\u0c3e\u0c32\u0c41"}/></a>{item&&<><span aria-hidden="true">/</span><span>{item.place}</span></>}</div>
+    <div className={styles.crumb}><a href="/"><DestinationText en={"Home"} te={"\u0c39\u0c4b\u0c2e\u0c4d"}/></a><span aria-hidden="true">/</span><a href="/packages#destination-choices"><DestinationText en={"Tour packages"} te={"టూర్ ప్యాకేజీలు"}/></a>{item&&<><span aria-hidden="true">/</span><span>{item.place}</span></>}</div>
     {item ? <>
       <section className={styles.detailHero}>
         <div className={styles.detailHeroText}><p className={styles.kicker}>{item.region} · DESTINATION GUIDE</p><h1>{item.place}</h1><h2 className={styles.sectionTitle}>{guides&&translated?<DestinationText en={guides.headline} te={translated[0]}/>:guides?.headline||'Discover this part of South India'}</h2><p className="mt-4">{guides&&translated?<DestinationText en={guides.intro} te={translated[1]}/>:guides?.intro||'Get to know the destination through the published tour routes in our demo catalogue.'}</p><div className={styles.tags}>{guides?.tags.map(tag=><span key={tag}>{tag}</span>)}</div></div>
@@ -80,6 +80,6 @@ export default async function Place({params}:{params:Promise<{slug:string}>}) {
           <a className={styles.guideLink} href="/customize">Customize a trip →</a>
         </aside>
       </div>
-    </> : <CompactState kind="error" level={1} title="Destination unavailable" description="This guide could not load. Retry or browse another destination."><a href={'/destinations/'+slug}>Try again</a><a href="/destinations">Browse destinations</a></CompactState>}
+    </> : <CompactState kind="error" level={1} title="Destination unavailable" description="This guide could not load. Retry or browse another destination."><a href={'/destinations/'+slug}>Try again</a><a href="/packages#destination-choices">Explore destinations and tours</a></CompactState>}
   </main></>
 }

@@ -6,12 +6,13 @@ import {useEffect,useRef,useState} from 'react'
 import {Header} from '@/components/Header'
 import {FilterSheet} from '@/components/FilterSheet'
 import {readCustomerSession} from '@/lib/customerSessionRead'
+import {deadlineRead} from '@/lib/deadlineRead'
 import {RecentlyViewedTrips} from './RecentlyViewedTrips'
 import {searchSuggestions} from './searchSuggestions'
 import {readRecentSearches,recordRecentSearch,clearRecentSearches,RECENT_SEARCH_KEY} from './recentTravel'
 import {PackageCard} from '@/components/PackageCard'
 import {filters,money,type CatalogPage,type Tour} from './tours'
-import {packageDefaults,parsePackageSearch,packageSearchQuery,packageSearchPath,normalizeSearch,validBudget,budgetSliderValue,sliderBudget,MAX_QUICK_BUDGET,packageDateBounds,PACKAGE_THEMES,PACKAGE_ACTIVITIES,type PackageActivity,type PackageTheme,type PackageCriteria,type SearchState} from './packageSearch'
+import {packageDefaults,parsePackageSearch,packageSearchQuery,packageSearchPath,normalizeSearch,validBudget,budgetSliderValue,sliderBudget,MAX_QUICK_BUDGET,packageDateBounds,parseDestinationChoices,mergeDestinationChoices,changeDiscoveryLocation,type DestinationChoice,PACKAGE_THEMES,PACKAGE_ACTIVITIES,type PackageActivity,type PackageTheme,type PackageCriteria,type SearchState} from './packageSearch'
 import styles from './PackageSearch.module.css'
 import {departureDate} from './departureSchedule'
 import {captureResultsScroll,readResultsScroll,mergeResultsScroll,restoreResultsY,isResultHistoryReturn,type ResultsLayout,type ResultsScroll} from './packageScroll'
@@ -37,6 +38,9 @@ export function PackageBrowser({initial}:{initial:SearchState}){
  const {criteria,page}=search
  const [draftQ,setDraftQ]=useState(initial.criteria.q),[draftBudget,setDraftBudget]=useState(initial.criteria.budget)
  const [retry,setRetry]=useState(0),[result,setResult]=useState<CardsPage>(),[error,setError]=useState(''),[cities,setCities]=useState<string[]>([])
+ const [destinations,setDestinations]=useState<DestinationChoice[]>([]),[destinationPage,setDestinationPage]=useState(1),[destinationMore,setDestinationMore]=useState(false),[destinationLoading,setDestinationLoading]=useState(true),[destinationError,setDestinationError]=useState(false),[destinationRetry,setDestinationRetry]=useState(0)
+ const selectedDestination=destinations.find(item=>item.slug===criteria.destination)
+ const destinationOptions=destinations.filter(item=>!criteria.region||item.region===criteria.region)
  const matches=result?.items??[],active=Object.entries(criteria).filter(([,value])=>value) as [keyof PackageCriteria,string][]
  const budgetInvalid=!validBudget(draftBudget)
  const budget=criteria.budget?Number(criteria.budget):0
@@ -60,6 +64,20 @@ export function PackageBrowser({initial}:{initial:SearchState}){
    return()=>{clearTimeout(timer);if(timeout)clearTimeout(timeout);controller.abort()}
  },[search,retry,page])
 
+ useEffect(()=>{
+   const controller=new AbortController()
+   setDestinationLoading(true);setDestinationError(false)
+   deadlineRead('/api/destinations?page='+destinationPage+'&limit=24',{signal:controller.signal,cache:'no-store'},async response=>{
+     if(!response.ok)throw Error('Catalogue unavailable')
+     return parseDestinationChoices(await response.json())
+   }).then(data=>{
+     if(!controller.signal.aborted){
+       setDestinations(old=>mergeDestinationChoices(old,data.items));setDestinationMore(data.more)
+     }
+   }).catch(()=>{if(!controller.signal.aborted)setDestinationError(true)})
+     .finally(()=>{if(!controller.signal.aborted)setDestinationLoading(false)})
+   return()=>controller.abort()
+ },[destinationPage,destinationRetry])
  useEffect(()=>{
    let mounted=true
    async function check(){
@@ -192,6 +210,7 @@ export function PackageBrowser({initial}:{initial:SearchState}){
  function changeFilter<K extends keyof PackageCriteria>(key:K,value:PackageCriteria[K]){
    cancelPending()
    const next={...searchRef.current.criteria,q:draftQ,budget:validBudget(draftBudget)?draftBudget:searchRef.current.criteria.budget,[key]:value}
+   if(key==='region'||key==='destination'){transition(changeDiscoveryLocation(next,key,String(value),destinations));return}
    transition({criteria:next,page:1})
  }
  function clear(){cancelPending();transition({criteria:packageDefaults,page:1});setDraftQ('');setDraftBudget('');field.current?.focus()}
@@ -202,11 +221,21 @@ export function PackageBrowser({initial}:{initial:SearchState}){
  const cityValue=selectedCity||criteria.pickup
  return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow ri-results mx-auto max-w-7xl px-5 pt-5 pb-16 lg:px-10">
    <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted"><a href="/" className="text-brand">{tx("Home")}</a> <span aria-hidden="true" className="mx-2">/</span> {tx("Tour packages")}</nav>
-   <section className="ri-page-lead"><h1>{t("Curated tour packages","ఎంచుకున్న టూర్ ప్యాకేజీలు")}</h1><p>{t("Compare routes and travel tiers, then review demo dates or plan independently.","మార్గాలు, ప్రయాణ స్థాయిలను పోల్చి డెమో తేదీలను చూడండి లేదా స్వతంత్రంగా ప్లాన్ చేయండి.")} <small>{t("Illustrative per-person rates; no real booking or charge.","ఉదాహరణ వ్యక్తిగత ధరలు; నిజమైన బుకింగ్ లేదా ఛార్జీ లేదు.")}</small></p>{locale==="te"&&<p lang="te">పేర్లు, ప్రయాణ వివరాలు ప్రస్తుతం ఇంగ్లీష్‌లో ఉంటాయి. ప్రదేశాలను ఇంగ్లీష్‌లో వెతకండి.</p>}</section>
+   <section className="ri-page-lead"><h1>{t("Explore tours & destinations","టూర్లు, గమ్యస్థానాలు చూడండి")}</h1><p>{t("Compare routes and travel tiers, then review demo dates or plan independently.","మార్గాలు, ప్రయాణ స్థాయిలను పోల్చి డెమో తేదీలను చూడండి లేదా స్వతంత్రంగా ప్లాన్ చేయండి.")} <small>{t("Illustrative per-person rates; no real booking or charge.","ఉదాహరణ వ్యక్తిగత ధరలు; నిజమైన బుకింగ్ లేదా ఛార్జీ లేదు.")}</small></p>{locale==="te"&&<p lang="te">పేర్లు, ప్రయాణ వివరాలు ప్రస్తుతం ఇంగ్లీష్‌లో ఉంటాయి. ప్రదేశాలను ఇంగ్లీష్‌లో వెతకండి.</p>}</section>
+   <section id="destination-choices" className={styles.discoveryChooser} aria-labelledby="destination-heading">
+     <h2 id="destination-heading" className={styles.discoveryCompactTitle}>{tx("Explore by destination")}</h2>
+     <div className={styles.discoveryControls}>
+       <label>{tx("Region")}<select className={control} value={criteria.region} onChange={e=>changeFilter('region',e.target.value)}><option value="">{tx("Any region")}</option>{filters.region.options.map(([value,label])=><option key={value} value={value}>{tx(label)}</option>)}</select></label>
+       <label>{tx("Destination")}<select className={control} value={criteria.destination} onChange={e=>changeFilter('destination',e.target.value)}><option value="">{tx("Any destination")}</option>{criteria.destination&&!destinationOptions.some(item=>item.slug===criteria.destination)&&<option value={criteria.destination}>{selectedDestination?.place||criteria.destination.replace(/-/g,' ')} ({tx("Current selection")})</option>}{destinationOptions.map(item=><option key={item.slug} value={item.slug}>{item.place}</option>)}</select></label>
+       {selectedDestination&&<div className={styles.discoveryGuide}><a href={'/destinations/'+selectedDestination.slug}>{tx("About this destination")} &rarr;</a></div>}
+     </div>
+     {destinationLoading&&<p role="status" className={styles.discoveryStatus}>{tx("Loading destination choices.")}</p>}
+     {destinationError&&<p role="status" className={styles.discoveryStatus}>{tx("Destination choices could not load. Package search is still available.")} <button type="button" onClick={()=>setDestinationRetry(n=>n+1)}>{tx("Retry")}</button></p>}
+     {destinationMore&&!destinationLoading&&!destinationError&&destinationPage<10000&&<button type="button" className={styles.moreDestinations} onClick={()=>setDestinationPage(n=>n+1)}>{tx("Load more destinations")}</button>}
+   </section>
    <FilterSheet open={filtersOpen} onOpenChange={setFiltersOpen} activeCount={active.length} title={tx("Filter packages")} triggerLabel={tx("Filters")} description={tx("Adjust your criteria. Changes update your search; close when ready.")}><form role="search" onSubmit={e=>{e.preventDefault();applyInputs();if(filtersOpen)setFiltersOpen(false);else count.current?.focus()}} className={'ri-panel ri-results-filter '+styles.filters}>
      <div className={styles.query}><label htmlFor="package-search-text">{tx("Find a place or attraction")}</label><div className={styles.searchInput}><input id="package-search-text" ref={field} type="search" maxLength={100} className={control+(draftQ?' pr-12':'')} placeholder="Araku, Borra Caves, Charminar" value={draftQ} onChange={e=>{setDraftQ(e.target.value);schedule(e.target.value,draftBudget)}}/>{draftQ&&<button type="button" aria-label={tx("Clear search text")} title={tx("Clear search text")} className={styles.clearInput} onClick={clearSearchText}>×</button>}</div></div>
      <label>{tx("Departure city")}<select className={control} value={cityValue} onChange={e=>changeFilter('pickup',e.target.value)}><option value="">{tx("Any departure city")}</option>{criteria.pickup&&!selectedCity&&<option value={criteria.pickup}>{criteria.pickup} {t("(not in current options)","(ప్రస్తుత ఎంపికల్లో లేదు)")}</option>}{cities.map(city=><option key={city} value={city}>{city}</option>)}</select></label>
-     <label>{tx("Region")}<select className={control} value={criteria.region} onChange={e=>changeFilter('region',e.target.value)}><option value="">{tx("Any region")}</option>{filters.region.options.map(([value,label])=><option key={value} value={value}>{tx(label)}</option>)}</select></label>
      <label>{tx("Duration")}<select className={control} value={criteria.days} onChange={e=>changeFilter('days',e.target.value)}><option value="">{tx("Any duration")}</option><option value="long-weekend">{tx("Long-weekend length (3-4 days)")}</option>{criteria.days&&criteria.days!=='long-weekend'&&!filters.days.options.some(([id])=>id===criteria.days)&&<option value={criteria.days}>{criteria.days} {tx("days")}</option>}{filters.days.options.map(([value,label])=><option key={value} value={value}>{tx(label)}</option>)}</select></label>
      <div className={styles.budgetControl}><label htmlFor="package-budget">{tx("Max INR / person")}</label><input id="package-budget" type="number" min={1} max={999999999} step={1} list="package-budget-ideas" className={control} placeholder={tx("Any budget")} value={draftBudget} onChange={e=>{setDraftBudget(e.target.value);schedule(draftQ,e.target.value)}} aria-invalid={budgetInvalid||undefined}/><datalist id="package-budget-ideas">{filters.budget.options.map(([value,label])=><option key={value} value={value} label={tx(label)}/>)}</datalist><label className={styles.budgetSliderLabel} htmlFor="quick-budget">{tx("Quick budget")} <span>{budgetInvalid?tx('Enter exact amount'):draftBudget&&Number(draftBudget)>50000?tx('Custom amount'):draftBudget?money(Number(draftBudget)):tx('Any budget')}</span></label><input id="quick-budget" className={styles.budgetSlider} type="range" min={500} max={MAX_QUICK_BUDGET} step={500} value={budgetSliderValue(draftBudget)} aria-valuetext={draftBudget&&validBudget(draftBudget)&&Number(draftBudget)>50000?tx('Custom amount in field'):draftBudget&&validBudget(draftBudget)?money(Number(draftBudget)):tx('Any budget')} onChange={e=>{const value=sliderBudget(Number(e.target.value));if(value!==undefined){setDraftBudget(value);schedule(draftQ,value)}}}/></div>
      <label>{tx("Sort by")}<select className={control} value={criteria.sort} onChange={e=>changeFilter('sort',e.target.value)}><option value="">{tx("Featured")}</option>{filters.sort.options.map(([value,label])=><option key={value} value={value}>{tx(label)}</option>)}</select></label>

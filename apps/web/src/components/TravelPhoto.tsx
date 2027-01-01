@@ -32,9 +32,9 @@ export function TravelPhoto({ region, destination, imageKey, hero = false, sizes
 
 const photos = new Map<string,Region>([['alappuzha','Kerala'],['araku','Andhra Pradesh'],['hyderabad','Telangana'],['warangal','Telangana'],['vizag','Andhra Pradesh'],['munnar','Kerala'],['gokarna','Karnataka'],['mysuru','Karnataka'],['madurai','Tamil Nadu'],['rameswaram','Tamil Nadu']])
 
-export function DestinationCard({item}:{item:Destination}) {
+export function DestinationCard({item,browseTours=false}:{item:Destination;browseTours?:boolean}) {
   const region = photos.get(item.slug)
-  return <a className="ri-destination-card group block" href={'/destinations/'+item.slug}>
+  return <a className="ri-destination-card group block" href={browseTours?'/packages?destination='+encodeURIComponent(item.slug):'/destinations/'+item.slug}>
     {region && <span className="relative block aspect-[1.55] overflow-hidden">
       <TravelPhoto region={region} destination={item.slug} sizes="(max-width:760px) 45vw, (max-width:1200px) 33vw, 19vw"/>
     </span>}

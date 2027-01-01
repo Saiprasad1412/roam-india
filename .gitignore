@@ -48,3 +48,5 @@ client_secret*.json
 .next-improvements-ux/
 .next-improvements-ux-final/
 .next-improvements-footer-locale/
+.next-improvements-explore/
+.next-improvements-explore-final/
