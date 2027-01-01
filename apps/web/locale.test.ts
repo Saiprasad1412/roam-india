@@ -53,3 +53,12 @@ test('blocked storage falls back to a session-local setting, SSR remains English
  const readOnly=createLocaleStore(()=>({target:new EventTarget(),storage:()=>({getItem:()=> 'en',setItem:denied})}))
  readOnly.setLocale('te');assert.equal(readOnly.snapshot(),'te')
 })
+
+import {readFileSync} from 'node:fs'
+test('public locale preference is a labelled footer control, absent from primary navigation',()=>{
+ const header=readFileSync(new URL('./src/components/Header.tsx',import.meta.url),'utf8'),footer=readFileSync(new URL('./src/components/Footer.tsx',import.meta.url),'utf8')
+ assert.doesNotMatch(header,/setLocale\(|ri-locale-control/)
+ assert.match(header,/ri-locale-preview/)
+ assert.match(footer,/ri-footer-language/);assert.match(footer,/setLocale\(event.target.value==='te'\?'te':'en'\)/)
+ assert.match(footer,/<option value="en" lang="en">English<\/option>/);assert.match(footer,/<option value="te" lang="te">/)
+})
