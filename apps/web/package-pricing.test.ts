@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {packageEstimate,packageReturnPath,restoredPackageSelection,validTravellers} from './src/features/packagePricing'
+import {packageEstimate,packageReturnPath,restoredPackageSelection,validTravellers,packageMealChoice,packageMealPrice,packageMealExtra,packagePriceRange} from './src/features/packagePricing'
 test('package totals update exactly for every tier and selected traveller count',()=>{
  assert.deepEqual(packageEstimate(5999,2),{perPerson:5999,travellers:2,subtotal:11998})
  assert.equal(packageEstimate(8500,2)?.subtotal,17000)
@@ -18,4 +18,19 @@ test('guest return restores only bounded public style and party/date identifiers
  assert.equal(packageReturnPath('coffee-walk','Luxury',2,departure),`/packages/coffee-walk?tier=Luxury&travelers=2&departure=${departure}#departures`)
  assert.equal(packageReturnPath('//evil.invalid','Luxury',2),'/packages')
  assert.equal(packageReturnPath('coffee-walk','Luxury',13),'/packages')
+})
+
+test('all meal options and catalogue range derive from the same base and trip length',()=>{
+ const offer=(price:number)=>({price,stay:'stay',meals:'meals',transport:'transport',activities:'activities'})
+ assert.equal(packageMealChoice('Essential','self-arranged'),'included')
+ assert.equal(packageMealChoice('Comfort',undefined),'self-arranged')
+ assert.equal(packageMealPrice(offer(5999),'Essential','included',3),5999)
+ assert.equal(packageMealPrice(offer(5999),'Essential','self-arranged',3),null)
+ assert.equal(packageMealPrice(offer(8500),'Comfort','self-arranged',3),8500)
+ assert.equal(packageMealPrice(offer(8500),'Comfort','included',3),10300)
+ assert.equal(packageMealPrice(offer(11900),'Luxury','included',3),14600)
+ assert.equal(packageMealExtra('Luxury',3),2700)
+ const tour={price:5999,days:3,tiers:{Essential:offer(5999),Comfort:offer(8500),Luxury:offer(11900)}} as import('../../contracts/catalog').Tour
+ assert.deepEqual(packagePriceRange(tour),{min:5999,max:14600})
+ assert.deepEqual(packagePriceRange({...tour,tiers:undefined,price_range:{min:5999,max:14600}}),{min:5999,max:14600})
 })

@@ -1,4 +1,4 @@
-import type {TourTier} from './catalog'
+import type {TourTier,MealChoice} from './catalog'
 export interface CustomDay {stop:string; attractions:string[]}
 export interface CustomPreferences {
   roomOccupancy: 1|2|3|4
@@ -14,6 +14,7 @@ export interface PlanInput {
   destination:string
   slug:string | null
   tier?:TourTier|null
+  meal_option?:MealChoice|null
   date:string
   travelers:number
   stay:string

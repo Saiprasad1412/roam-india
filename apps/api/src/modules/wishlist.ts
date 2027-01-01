@@ -29,8 +29,9 @@ export async function wishlist(db:PoolClient, userId:string, read:boolean, body:
     }
   }
   const {rows} = await db.query< Omit<SavedPackage,'saved_at'> & {saved_at:Date} >(
-    `SELECT c.slug,c.title,c.region,c.price,c.days,c.pickup,w.saved_at
+    `SELECT c.slug,c.title,c.region,c.price,c.days,c.pickup,c.price_range,w.saved_at
      FROM customer_wishlist w JOIN public_catalog c ON c.slug=w.package_slug
      WHERE w.user_id=$1 ORDER BY w.saved_at DESC,c.slug`,[userId])
   return {status:200,items:rows.map(row => ({...row,saved_at:row.saved_at.toISOString()}))}
 }
+

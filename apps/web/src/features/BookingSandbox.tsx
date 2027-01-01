@@ -1,4 +1,5 @@
 'use client'
+import {AccountSectionNav} from '@/components/AccountSectionNav'
 import {useLocale} from '@/lib/locale'
 import {recordsText} from '@/features/recordsLocale'
 import { TestPayment } from './TestPayment'
@@ -119,8 +120,8 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
 
   return <>
     <Header/>
-    <main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
-      <nav className="flex flex-wrap gap-5 text-brand underline">
+    <main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow ri-account-records mx-auto max-w-5xl px-5 py-10">
+      {!checkout&&<AccountSectionNav/>}<nav className="flex flex-wrap gap-5 text-brand underline">
         <a href="/account">{tx('Account')}</a>{checkout?<a href="/trips">{tx('My trips')}</a>:detail?<a href="/bookings">{tx('Demo bookings')}</a>:null}
       </nav>
       <section className="ri-page-lead"><h1>{tx(checkout ? 'Demo checkout' : detail ? 'Demo booking details' : 'Demo booking history')}</h1></section>

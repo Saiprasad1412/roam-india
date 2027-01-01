@@ -5,7 +5,7 @@ export function validName(value: unknown): value is string {
 }
 
 export function validPassword(value:unknown):value is string {
-  return typeof value==='string' && value.length>=12 && value.length<=128 && !!value.trim()
+  return typeof value==='string' && value.length>=8 && value.length<=128 && !!value.trim()
 }
 
 export function credentials(input: unknown, registering: boolean) {

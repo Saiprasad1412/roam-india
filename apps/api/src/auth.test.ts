@@ -6,7 +6,7 @@ import { once } from 'node:events'
 import { randomUUID } from 'node:crypto'
 import { app } from './app.js'
 import { pool } from './db.js'
-import { credentials, access, hashPassword, verifyPassword, limiter } from './modules/security.js'
+import { credentials, access, hashPassword, verifyPassword, limiter, validPassword } from './modules/security.js'
 
 const input = {email: randomUUID() + '@example.invalid', password: randomUUID()}
 test('input, privilege boundaries and throttle', () => {
@@ -21,6 +21,17 @@ test('input, privilege boundaries and throttle', () => {
   const allow = limiter()
   for (let i=0;i<12;i++) assert.ok(allow())
   assert.equal(allow(),false)
+})
+
+test('eight-character password minimum applies to registration, login and change',()=>{
+  for (const size of [7,8,128,129]){
+    const password='a'.repeat(size),expected=size>=8&&size<=128
+    assert.equal(validPassword(password),expected)
+    assert.equal(Boolean(credentials({...input,password,name:'Test'},true)),expected)
+    assert.equal(Boolean(credentials({...input,password},false)),expected)
+    assert.equal(Boolean(changeInput({currentPassword:input.password,newPassword:password})),expected)
+  }
+  assert.equal(validPassword('        '),false)
 })
 
 test('salted password verification',async () => {

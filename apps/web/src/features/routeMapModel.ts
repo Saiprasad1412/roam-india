@@ -1,6 +1,7 @@
 import type {Tour} from '../../../../contracts/catalog'
 import land from './routeMapLand.json'
 import water from './routeMapWater.json'
+import states from './routeMapStates.json'
 
 interface GeoPoint {lat:number;lon:number;source:string;aliases?:readonly string[];area?:boolean}
 const wiki=(id:string)=>'https://www.wikidata.org/wiki/'+id
@@ -128,3 +129,33 @@ export function groupedMapMarkers(items:MapItem[]){
  return groups
 }
 export const landAttribution={source:land.source,license:land.license,sha256:land.sha256,waterSources:water.sources}
+
+/** Generalized internal state boundaries, not operational or legal survey lines. */
+export const stateAttribution={source:states.source,license:states.license,sha256:states.sha256}
+export const stateLabelLocations=[
+ {name:'Maharashtra',lon:75.7,lat:18.8},{name:'Goa',lon:74.1,lat:15.3},
+ {name:'Karnataka',lon:76.2,lat:14.8},{name:'Kerala',lon:76.4,lat:10.6},
+ {name:'Tamil Nadu',lon:78.5,lat:10.9},{name:'Telangana',lon:79.1,lat:17.9},
+ {name:'Andhra Pradesh',lon:80.3,lat:15.6},{name:'Odisha',lon:83.9,lat:19.2},
+ {name:'Chhattisgarh',lon:81.5,lat:19.1},
+] as const
+const locationStates:Record<string,string>={
+ 'Alappuzha':'Kerala','Kochi':'Kerala','Munnar':'Kerala','Thekkady':'Kerala',
+ 'Visakhapatnam':'Andhra Pradesh','Araku Valley':'Andhra Pradesh','Borra Caves':'Andhra Pradesh',
+ 'Hyderabad':'Telangana','Warangal':'Telangana','Hanamkonda':'Telangana',
+ 'Mangaluru':'Karnataka','Gokarna':'Karnataka','Murudeshwar':'Karnataka','Udupi':'Karnataka',
+ 'Bengaluru':'Karnataka','Mysuru':'Karnataka','Madikeri':'Karnataka','Bylakuppe':'Karnataka',
+ 'Madurai':'Tamil Nadu','Kodaikanal':'Tamil Nadu','Rameswaram':'Tamil Nadu','Dhanushkodi':'Tamil Nadu',
+}
+export function routeStates(items:MapItem[]){
+ const result=new Set<string>()
+ for(const item of items){const found=Object.entries(routeLocations).find(([name,point])=>[name,...(point.aliases??[])].some(n=>normalize(n)===normalize(item.name))); if(found&&locationStates[found[0]])result.add(locationStates[found[0]])}
+ return result
+}
+export function mapStatePaths(frame:MapFrame,activeStates:ReadonlySet<string>){
+ return states.lines.map(line=>({states:line.states,active:line.states.some(state=>activeStates.has(state)),path:line.points.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')}))
+}
+/** Two-finger gesture preserves geographic position under the midpoint while allowing pan. */
+export function pinchMapFrame(frame:MapFrame,ratio:number,fromX:number,fromY:number,toX:number,toY:number){
+ return panMapFrame(zoomMapFrame(frame,Math.max(.05,Math.min(20,ratio)),fromX,fromY),toX-fromX,toY-fromY)
+}

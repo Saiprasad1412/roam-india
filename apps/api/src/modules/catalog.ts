@@ -36,7 +36,7 @@ export function parseQuery(input:Record<string,unknown>,now=Date.now()) {
     budget:Number(budget)||null, order, page:Number(page), limit:Number(limit),view,pickup:pickup.trim(),date:date||null,flex:date&&flex==='3'?3:0,theme:theme as CatalogueTheme|'',activity:activity as CatalogueActivity|''}
 }
 
-const fields = 'id,slug,region,destination,place,title,days,price,currency,demo,operator_name,pickup,includes,exclusions,stay,meals,transport,guide,route_stops,end_city,itinerary,price_basis,tiers,image_key'
+const fields = 'id,slug,region,destination,place,title,days,price,currency,demo,operator_name,pickup,includes,exclusions,stay,meals,transport,guide,route_stops,end_city,itinerary,price_basis,tiers,image_key,price_range'
 
 export function listing(input:Record<string,unknown>) {
   const query = parseQuery(input)

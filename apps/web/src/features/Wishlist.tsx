@@ -9,13 +9,13 @@ import { changedWishlistPrices, undoScopeMatches, confirmedWishlistUndo } from '
 import './wishlist-heart.css'
 
 async function loadGuestItems(slugs:string[],signal:AbortSignal):Promise<SavedPackage[]>{
- const result=await Promise.all(slugs.map(async slug=>{
+ const result=await Promise.all(slugs.map(async (slug):Promise<SavedPackage|null>=>{
   try{
    const response=await fetch('/api/packages/'+slug,{cache:'no-store',signal})
    if(!response.ok)return null
    const item:Tour=await response.json()
    if(item.slug!==slug||!item.title)return null
-   return {slug:item.slug,title:item.title,region:item.region,price:item.price,days:item.days,pickup:item.pickup,saved_at:''} satisfies SavedPackage
+   return {slug:item.slug,title:item.title,region:item.region,price:item.price,price_range:item.price_range,days:item.days,pickup:item.pickup,saved_at:''} satisfies SavedPackage
   }catch{return null}
  }))
  return result.filter((value):value is SavedPackage=>value!==null)
@@ -129,3 +129,5 @@ export function WishlistHeart({tour,inline=false}:{tour:Pick<SavedPackage,'slug'
 export function Heart({filled=false}:{filled?:boolean}){
   return <svg width="25" height="25" viewBox="0 0 24 24" fill={filled?'currentColor':'none'} stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M12 20.5 4.6 13.2A5.4 5.4 0 0 1 12 5.4a5.4 5.4 0 0 1 7.4 7.8Z"/></svg>
 }
+
+

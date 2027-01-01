@@ -69,11 +69,11 @@ function CategoryTiles({destination}:{destination:string}) {
 function CategoryTabs({active,destination}:{active?:Kind,destination:string}) {
   return <nav aria-label="Service categories" className={styles.tabs}>
     {(['services',...kinds] as const).map(key=><a key={key} aria-current={key===(active??'services')?'page':undefined}
-      href={'/'+key+(destination?'?destination='+encodeURIComponent(destination):'')}><Icon kind={key==='services'?'all':key}/><PublicTravelText text={key==='services'?'All services':categories[key].short}/></a>)}
+      href={key==='services'?'/customize?tool=services'+(destination?'&serviceDestination='+encodeURIComponent(destination):'')+'#trip-services':'/'+key+(destination?'?destination='+encodeURIComponent(destination):'')}><Icon kind={key==='services'?'all':key}/><PublicTravelText text={key==='services'?'All services':categories[key].short}/></a>)}
   </nav>
 }
 function Breadcrumb({kind,label}:{kind?:Kind;label?:string}){
- return <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/"><PublicTravelText text="Home"/></a><span aria-hidden="true">/</span>{kind?<><a href="/services"><PublicTravelText text="Local services"/></a><span aria-hidden="true">/</span>{label?<><a href={'/'+kind}><PublicTravelText text={categories[kind].short}/></a><span aria-hidden="true">/</span><span aria-current="page">{label}</span></>:<span aria-current="page"><PublicTravelText text={categories[kind].short}/></span>}</>:<span aria-current="page"><PublicTravelText text="Local services"/></span>}</nav>
+ return <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/"><PublicTravelText text="Home"/></a><span aria-hidden="true">/</span>{kind?<><a href="/customize?tool=services#trip-services"><PublicTravelText text="Local services"/></a><span aria-hidden="true">/</span>{label?<><a href={'/'+kind}><PublicTravelText text={categories[kind].short}/></a><span aria-hidden="true">/</span><span aria-current="page">{label}</span></>:<span aria-current="page"><PublicTravelText text={categories[kind].short}/></span>}</>:<span aria-current="page"><PublicTravelText text="Local services"/></span>}</nav>
 }
 function ServiceEntry({kind,destination}:{kind?:Kind;destination:string}) {
  if(kind)return <section className={styles.categoryLead} aria-labelledby="service-heading"><div className={styles.categoryIcon}><Icon kind={kind}/></div><div><h1 id="service-heading"><PublicTravelText text={categories[kind].title}/></h1><p><PublicTravelText text={categories[kind].description}/></p><p className={styles.categoryBasis}><PublicTravelText text="Compare indicative rates using the same pricing unit."/> <strong>{categories[kind].unit}</strong></p></div></section>
@@ -143,7 +143,7 @@ export async function Browse({searchParams,kind}:{kind?:Kind} & BrowseProps) {
 export async function ServiceDetail({slug}:{slug:string}) {
   if (slug.length>80 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) notFound()
   const item = await read<Service>('/'+slug)
-  if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang="en"><PublicTravelNotice/><PublicTravelState kind="error" level={1} title="Service unavailable" description="The catalogue could not load this listing. Retry or browse other services."><a href={'/services/'+slug}><PublicTravelText text={"Try again"}/></a><a href="/services"><PublicTravelText text={"Browse services"}/></a></PublicTravelState></main></>
+  if (!item) return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang="en"><PublicTravelNotice/><PublicTravelState kind="error" level={1} title="Service unavailable" description="The catalogue could not load this listing. Retry or browse other services."><a href={'/services/'+slug}><PublicTravelText text={"Try again"}/></a><a href="/customize?tool=services#trip-services"><PublicTravelText text={"Browse services"}/></a></PublicTravelState></main></>
   const category=categories[item.kind]
   const preference=servicePlanPreference(item)
   const related=await read<ServicePage>('?type='+item.kind+'&destination='+encodeURIComponent(item.destination)+'&limit=6')

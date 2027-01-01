@@ -1,5 +1,5 @@
 import React,{type ReactNode} from 'react'
-export type LineIconName='chevron-down'|'menu'|'close'|'heart'|'filters'|'search'|'arrow-right'|'arrow-left'|'grid'|'list'
+export type LineIconName='chevron-down'|'menu'|'close'|'heart'|'filters'|'search'|'arrow-right'|'arrow-left'|'grid'|'list'|'user'
 const shapes:Record<LineIconName,ReactNode>={
  'chevron-down':<path d="m6 9 6 6 6-6"/>,
  menu:<path d="M3 6h18M3 12h18M3 18h18"/>,
@@ -10,6 +10,7 @@ const shapes:Record<LineIconName,ReactNode>={
  'arrow-right':<path d="M4 12h15m-6-6 6 6-6 6"/>,
  'arrow-left':<path d="M20 12H5m6-6-6 6 6 6"/>,
  grid:<><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></>,
+ user:<><circle cx="12" cy="8" r="3.4"/><path d="M4.5 20c.4-4.1 3-6 7.5-6s7.1 1.9 7.5 6"/></>,
  list:<path d="M4 6h16M4 12h16M4 18h16"/>
 }
 /** Decorative line icon. The containing action supplies its accessible name. */

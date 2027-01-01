@@ -1,5 +1,3 @@
-import { Browse, type BrowseProps } from '@/features/Services'
-
-export default function Page({searchParams}:BrowseProps) {
-  return <Browse searchParams={searchParams}/>
-}
+import {redirect} from 'next/navigation'
+import {legacyServicesHref} from '@/features/planToolRoutes'
+export default async function Page({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){return redirect(legacyServicesHref(await searchParams))}

@@ -153,6 +153,7 @@ test('read-only catalogue HTTP boundary',async t => {
     assert.equal(compact.total,all.total);assert.equal(compared.total,all.total)
     assert.deepEqual(compact.items.map(t=>t.slug),all.items.map(t=>t.slug))
     assert.ok(compact.items.every(t=>!('itinerary' in t)&&!('tiers' in t)))
+    for(const item of compact.items){const full=all.items.find(t=>t.slug===item.slug)!;assert.deepEqual(item.price_range,full.price_range);assert.deepEqual(item.price_range,{min:Math.min(full.price,...Object.values(full.tiers||{}).map(t=>t!.price)),max:Math.max(full.price,...Object.values(full.tiers||{}).map(t=>t!.price+(t!.meal_price||0)))})}
     assert.deepEqual(compact.departureCities,[...new Set(all.items.map(t=>t.pickup))].sort())
     const city=await read('?view=cards&pickup=Visakhapatnam&limit=24')
     assert.ok(city.total>0);assert.ok(city.items.every(t=>t.pickup==='Visakhapatnam'))

@@ -1,7 +1,8 @@
 export type TourTier = 'Essential' | 'Comfort' | 'Luxury'
+export type MealChoice = 'included' | 'self-arranged'
 export interface SightCard {title:string;description:string;image_key?:string|null;image_label?:string|null}
 export interface TierPlanDetails {stay_images:string[];stay_facilities:string[];dining:string;vehicle_features:string[];activity_policy:string;day_meals?:string[];day_schedule?:string[];day_logistics?:string[]}
-export interface TierOffer {price:number;stay:string;meals:string;transport:string;activities:string;pace?:string;plan_details?:TierPlanDetails}
+export interface TierOffer {price:number;meal_price?:number;meal_option?:MealChoice;stay:string;meals:string;transport:string;activities:string;pace?:string;plan_details?:TierPlanDetails}
 export interface Tour {
   id:string
   slug:string
@@ -11,6 +12,7 @@ export interface Tour {
   title:string
   days:number
   price:number // Whole INR per person
+  price_range?:{min:number;max:number}
   currency:'INR'
   demo:true
   operator_name:string
@@ -30,7 +32,7 @@ export interface Tour {
   tiers?:Partial<Record<TourTier,TierOffer>>
 }
 export interface CatalogPage { items:Tour[], total:number, page:number, limit:number }
-export type SavedPackage = Pick<Tour,'slug'|'title'|'region'|'price'|'days'|'pickup'> & {saved_at:string}
+export type SavedPackage = Pick<Tour,'slug'|'title'|'region'|'price'|'days'|'pickup'|'price_range'> & {saved_at:string}
 
 
 export interface Destination {
@@ -42,3 +44,4 @@ export interface Destination {
   currency:'INR'
   demo:true
 }
+

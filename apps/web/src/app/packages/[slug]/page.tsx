@@ -13,6 +13,7 @@ export default async function Details({params,searchParams}:{params:Promise<{slu
  const {slug}=await params,result=await readTour(slug)
  if(result.status===404)notFound()
  if(!result.tour)return <main id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-xl p-10"><p role="alert"><PackageLabel text="Package details unavailable."/></p><a className="mr-6 underline" href={'/packages/'+slug}><PackageLabel text="Retry"/></a><a className="underline" href="/packages"><PackageLabel text="All packages"/></a></main>
- const selection=restoredPackageSelection(await searchParams)
- return <PackageDetails tour={result.tour} initialTier={selection.tier} initialTravellers={selection.travellers} initialDeparture={selection.departure}/>
+ const query=await searchParams; const selection=restoredPackageSelection(query)
+ return <PackageDetails tour={result.tour} initialTier={query.tier===selection.tier?selection.tier:undefined} initialTravellers={selection.travellers} initialMeal={query.meal==="included"?"included":"self-arranged"}/>
 }
+

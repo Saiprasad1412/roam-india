@@ -56,8 +56,16 @@ test('temporary guest plan excludes all notes, exact address, arbitrary stops an
 })
 test('return destinations preserve exact pricing context, reject arbitrary or forged URLs',()=>{
  const slug='coffee-walk',id='deadbeef-0000-4000-8000-0123456789ab'
- for(const path of ['/customize?package='+slug+'&tier=Comfort&start=door&travelers=4','/packages/'+slug+'?tier=Luxury&travelers=4&departure='+id+'#departures'])
+ for(const path of ['/customize?package='+slug+'&tier=Comfort&start=door&travelers=4&meal=included','/customize?package='+slug+'&tier=Comfort&start=door&travelers=4','/packages/'+slug+'?tier=Luxury&travelers=4&departure='+id+'#departures'])
   assert.equal(customerReturn('?returnTo='+encodeURIComponent(path)),path)
  for(const path of ['/customize?package='+slug+'&tier=Comfort&travelers=13','/packages/'+slug+'?tier=Luxury&travelers=4&departure='+id+'#other','/packages/'+slug+'?tier=Luxury&travelers=4&departure='+id+'&next=//evil.test#departures'])
   assert.equal(customerReturn('?returnTo='+encodeURIComponent(path)),'/account')
+})
+test('meal choice survives only a valid public package handoff',()=>{
+ const plan:PlanInput={destination:'Araku',slug:'coffee-walk',tier:'Comfort',meal_option:'included',date:'2027-03-04',travelers:2,stay:'Flexible',meals:'Flexible',transport:'Flexible',origin_city:'private',start_mode:'door',transfer_band:'unknown'}
+ const path='/customize?package=coffee-walk&tier=Comfort&start=door&travelers=2&meal=included'
+ assert.equal(safeGuestHandoff(plan,path)?.meal_option,'included')
+ assert.equal(safeGuestHandoff({...plan,slug:null,tier:null},'/customize')?.meal_option,null)
+ assert.equal(safeGuestHandoff({...plan,tier:'Essential',meal_option:'self-arranged'},path)?.meal_option,'included')
+ assert.equal(customerReturn('?returnTo='+encodeURIComponent(path.replace('included','forged'))),'/account')
 })

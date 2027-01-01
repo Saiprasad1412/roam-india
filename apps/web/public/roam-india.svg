@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+ <title>Roam India</title>
+ <circle cx="32" cy="32" r="32" fill="#165b4f"/>
+ <g transform="translate(13 14)">
+  <circle cx="23" cy="12" r="9" fill="#efbb80"/>
+  <path d="M1 23Q11 1 21 19L28 14L37 23ZM2 27Q11 23 20 27T36 27M7 32Q13 29 20 32T32 32" fill="#fff" stroke="#fff" stroke-width="2"/>
+ </g>
+</svg>

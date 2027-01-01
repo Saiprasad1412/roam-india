@@ -4,6 +4,8 @@ import {approximateMapScale,clampMap,indexedRouteSegments,mapWaterPaths,panMapFr
 import evidence from './packageRouteMapFixtures.json'
 import land from './src/features/routeMapLand.json'
 import water from './src/features/routeMapWater.json'
+import states from './src/features/routeMapStates.json'
+import {mapStatePaths,pinchMapFrame,routeStates,stateAttribution,MIN_MAP_SCALE} from './src/features/routeMapModel'
 test('published route places have verified approximate coordinates and ordered repeated stops',()=>{
  assert.equal(Object.keys(routeLocations).length,22)
  for(const [place,point] of Object.entries(routeLocations)){
@@ -77,4 +79,33 @@ test('10m authoritative clipped physical vectors preserve closed rings, bounds, 
  const points=[...rings.flat(),...water.rivers.flatMap(r=>r.points)]
  assert.ok(points.every(([lon,lat])=>lon>=72.5&&lon<=84.5&&lat>=7.5&&lat<=19.5))
  assert.ok(JSON.stringify(land).length+JSON.stringify(water).length<=110*1024)
+})
+
+test('state boundaries are source-attributed India internal divisions clipped to regional bounds, including actual multi-state routes',()=>{
+ assert.match(stateAttribution.source,/ne_10m_admin_1_states_provinces_lines\.geojson$/)
+ assert.equal(stateAttribution.sha256,'1a1f30ccaaf4cc9c4bde34266f0b8cbb955d3a4cf254b756912255f2ec7c75b6')
+ assert.match(stateAttribution.license,/naturalearthdata\.com/)
+ assert.ok(states.lines.length>150)
+ assert.ok(states.lines.every(l=>l.states.length===2&&l.states[0]!==l.states[1]&&l.points.length>=2&&l.points.every(([lon,lat])=>lon>=72.5&&lon<=84.5&&lat>=7.5&&lat<=19.5)))
+ assert.ok(JSON.stringify(states).length<40*1024)
+ const {stops}=routeMapItems({route_stops:['Kochi','Kodaikanal','Bangalore'],pickup:'Kochi',place:'Kodaikanal',region:'Kerala'})
+ const relevant=routeStates(stops)
+ assert.deepEqual([...relevant],['Kerala','Tamil Nadu','Karnataka'])
+ const paths=mapStatePaths(fitMap(stops),relevant)
+ assert.ok(paths.some(p=>p.active&&p.states.includes('Kerala')&&p.states.includes('Tamil Nadu')))
+ assert.ok(paths.some(p=>!p.active))
+ assert.ok(paths.every(p=>p.path.startsWith('M')&&!/NaN|Infinity/.test(p.path)))
+})
+
+test('pinch gesture zooms in and out around moving midpoint and remains bounded',()=>{
+ const frame={lon:78,lat:13,scale:200}
+ const start=projectMap(78.5,13.3,frame)
+ const end=[start[0]+20,start[1]-15]
+ const zoomed=pinchMapFrame(frame,1.7,start[0],start[1],end[0],end[1])
+ const actual=projectMap(78.5,13.3,zoomed)
+ assert.ok(Math.abs(actual[0]-end[0])<1e-8&&Math.abs(actual[1]-end[1])<1e-8)
+ const reverse=pinchMapFrame(zoomed,1/1.7,end[0],end[1],start[0],start[1])
+ assert.ok(Math.abs(reverse.lon-frame.lon)<1e-8&&Math.abs(reverse.lat-frame.lat)<1e-8&&Math.abs(reverse.scale-frame.scale)<1e-8)
+ assert.equal(pinchMapFrame(frame,.01,320,195,320,195).scale,MIN_MAP_SCALE)
+ assert.equal(pinchMapFrame(frame,50,320,195,320,195).scale,1600)
 })

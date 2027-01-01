@@ -1,0 +1,12 @@
+.ri-account-section-nav{display:flex;gap:6px;flex-wrap:wrap;padding:7px;background:#f3f6f0;border:1px solid #d8e4da;border-radius:12px;margin:0 0 20px}
+.ri-account-section-nav a{border-radius:8px;color:#385b4d;padding:11px 14px;min-height:44px;font-size:13px;font-weight:650;text-decoration:none}
+.ri-account-section-nav a:hover,.ri-account-section-nav a[aria-current=page]{background:white;color:#114e42;box-shadow:0 2px 7px #193e3110}
+.ri-account-section-nav a[aria-current=page]{border:1px solid #c1d7cb;padding:10px 13px}
+.ri-account-section-nav a:focus-visible{outline:3px solid #b98b52;outline-offset:2px}
+.ri-account-records .ri-page-lead{padding:22px;background:#eff5ed;border:1px solid #d8e3d8;border-radius:16px;margin:18px 0}
+.ri-account-records .ri-panel,.ri-account-records .ri-hold-history{border:1px solid #dce5db;border-radius:14px;background:white;padding:20px;box-shadow:0 4px 18px #153e3107}
+.ri-account-records .ri-hold-history>ul{margin-top:17px}
+.ri-account-records [role=alert]{color:#8d332c;padding:10px;background:#fff2ec;border-radius:8px}
+.ri-account-records a:focus-visible,.ri-account-records button:focus-visible,.ri-account-records input:focus-visible{outline:3px solid #b98b52;outline-offset:2px}
+.ri-account-records h2{color:#153e31}
+@media(max-width:500px){.ri-account-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.ri-account-section-nav a{padding:9px 8px;display:flex;align-items:center;font-size:12px}.ri-account-section-nav a[aria-current=page]{padding:8px 7px}.ri-account-records .ri-panel,.ri-account-records .ri-hold-history,.ri-account-records .ri-page-lead{padding:14px}}

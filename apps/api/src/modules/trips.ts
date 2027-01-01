@@ -46,13 +46,14 @@ export function validCustomPreferences(value:unknown,plan:PlanInput):boolean{
 }
 export function validPlan(value:unknown,today=indiaToday()):value is PlanInput {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const keys = ['destination','slug','tier','date','travelers','stay','meals','transport','notes','custom_days','custom_stops','custom_itinerary','start_mode','origin_city','transfer_band','custom_services','custom_preferences']
+  const keys = ['destination','slug','tier','date','travelers','stay','meals','transport','notes','custom_days','custom_stops','custom_itinerary','meal_option','start_mode','origin_city','transfer_band','custom_services','custom_preferences']
   if (Object.keys(value).some(k => !keys.includes(k))) return false
-  const {destination,slug,tier,date,travelers,stay,meals,transport,notes='',custom_days,custom_stops,custom_itinerary,start_mode,origin_city,transfer_band,custom_services,custom_preferences} = value as PlanInput
+  const {destination,slug,tier,date,travelers,stay,meals,transport,notes='',custom_days,custom_stops,custom_itinerary,meal_option,start_mode,origin_city,transfer_band,custom_services,custom_preferences} = value as PlanInput
   return typeof destination==='string' && !!destination.trim() && destination.length<=100 &&
     !/[\u0000-\u001f]/.test(destination) &&
     (slug===null || (typeof slug==='string' && slug.length<=80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))) &&
     (tier==null || (!!slug && ['Essential','Comfort','Luxury'].includes(tier))) &&
+    (meal_option==null||!!slug&&(tier==='Essential'&&meal_option==='included'||(tier==='Comfort'||tier==='Luxury')&&['included','self-arranged'].includes(meal_option))) &&
     typeof date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(date) && date>today &&
     Number.isFinite(Date.parse(date)) && new Date(date).toISOString().slice(0,10)===date &&
     Number.isInteger(travelers) && travelers>=1 && travelers<=12 &&
@@ -108,20 +109,28 @@ export async function trips(db:PoolClient,user:string,read:boolean,query:Record<
         customPrefs=previous.rows[0].custom_preferences
       }
     }
-    const values = [user,plan.slug,destination,plan.date,plan.travelers,plan.stay,plan.meals,plan.transport,plan.notes?.trim() || '',plan.tier??null,plan.custom_days??null,plan.custom_stops?.map(s=>s.trim())??[],plan.start_mode??null,plan.origin_city?.trim()??null,plan.transfer_band??null,plan.custom_services??null,dayPlan===null?null:JSON.stringify(dayPlan),customPrefs===null?null:JSON.stringify(customPrefs)]
+    // Older clients may omit the field. Preserve unchanged tier's explicit choice.
+    let mealChoice=plan.slug&&plan.tier?plan.tier==='Essential'?'included':plan.meal_option??'self-arranged':null
+    if(id&&plan.meal_option===undefined&&plan.slug&&['Comfort','Luxury'].includes(plan.tier||'')){
+      const previous=await db.query('SELECT package_slug,tier,meal_option FROM trip_plans WHERE user_id=$1 AND id=$2',[user,id])
+      if(!previous.rowCount)return {status:404}
+      const prior=previous.rows[0]
+      if(prior.package_slug===plan.slug&&prior.tier===plan.tier&&prior.meal_option)mealChoice=prior.meal_option
+    }
+    const values = [user,plan.slug,destination,plan.date,plan.travelers,plan.stay,plan.meals,plan.transport,plan.notes?.trim() || '',plan.tier??null,plan.custom_days??null,plan.custom_stops?.map(s=>s.trim())??[],plan.start_mode??null,plan.origin_city?.trim()??null,plan.transfer_band??null,plan.custom_services??null,dayPlan===null?null:JSON.stringify(dayPlan),customPrefs===null?null:JSON.stringify(customPrefs),mealChoice]
     const result = id
       ? await db.query(`UPDATE trip_plans SET package_slug=$2,destination=$3,start_date=$4,
-          travelers=$5,stay=$6,meals=$7,transport=$8,notes=$9,tier=$10,custom_days=$11,custom_stops=$12,start_mode=$13,origin_city=$14,transfer_band=$15,custom_services=$16,custom_itinerary=$17::jsonb,custom_preferences=$18::jsonb,updated_at=now()
-          WHERE user_id=$1 AND id=$19 RETURNING id`,[...values,id])
-      : await db.query(`INSERT INTO trip_plans(user_id,package_slug,destination,start_date,travelers,stay,meals,transport,notes,tier,custom_days,custom_stops,start_mode,origin_city,transfer_band,custom_services,custom_itinerary,custom_preferences)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb,$18::jsonb) RETURNING id`,values)
+          travelers=$5,stay=$6,meals=$7,transport=$8,notes=$9,tier=$10,custom_days=$11,custom_stops=$12,start_mode=$13,origin_city=$14,transfer_band=$15,custom_services=$16,custom_itinerary=$17::jsonb,custom_preferences=$18::jsonb,meal_option=$19,updated_at=now()
+          WHERE user_id=$1 AND id=$20 RETURNING id`,[...values,id])
+      : await db.query(`INSERT INTO trip_plans(user_id,package_slug,destination,start_date,travelers,stay,meals,transport,notes,tier,custom_days,custom_stops,start_mode,origin_city,transfer_band,custom_services,custom_itinerary,custom_preferences,meal_option)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb,$18::jsonb,$19) RETURNING id`,values)
     if (!result.rowCount) return {status:404}
     await audit(id?'trip_updated':'trip_created')
     id = result.rows[0].id
   }
   const result = await db.query<Trip>(`SELECT p.id,p.destination,to_char(p.start_date,'YYYY-MM-DD') AS date,
-    p.travelers,p.stay,p.meals,p.transport,p.notes,p.custom_days,p.custom_stops,p.custom_itinerary,p.start_mode,p.origin_city,p.transfer_band,p.custom_services,p.custom_preferences,c.slug,c.title,p.tier, CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int END AS price,
-    ((CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int END)::numeric*p.travelers)::float8 AS estimate
+    p.travelers,p.stay,p.meals,p.transport,p.notes,p.custom_days,p.custom_stops,p.custom_itinerary,p.start_mode,p.origin_city,p.transfer_band,p.custom_services,p.custom_preferences,c.slug,c.title,p.tier,p.meal_option, CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int+CASE WHEN p.meal_option='included' THEN package_meal_allowance(p.tier,c.days) ELSE 0 END END AS price,
+    ((CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int+CASE WHEN p.meal_option='included' THEN package_meal_allowance(p.tier,c.days) ELSE 0 END END)::numeric*p.travelers)::float8 AS estimate
     FROM trip_plans p LEFT JOIN public_catalog c ON c.slug=p.package_slug
     WHERE p.user_id=$1 AND ($2::uuid IS NULL OR p.id=$2)
     ORDER BY p.updated_at DESC,p.id`,[user,id])

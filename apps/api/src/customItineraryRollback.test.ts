@@ -45,3 +45,46 @@ test('optional custom day plan persists, rearranges, protects owner and legacy u
   assert.deepEqual((await trips(db,user,false,{id},{action:'update',plan:{...oldClient,custom_preferences:null}})).items![0].custom_preferences,null)
  }finally{await db.query('ROLLBACK');db.release();await fixturePool.end()}
 })
+
+test('package meal options and range are authoritative under owner-scoped runtime grants (rollback only)',{skip:process.env.RUN_DB_TESTS!=='1'||!process.env.ROAM_TEST_PROVISIONER_PASSWORD},async()=>{
+ const fixturePool=new pg.Pool({host:'127.0.0.1',port:55432,database:'travel_local',user:'travel_provisioner',password:process.env.ROAM_TEST_PROVISIONER_PASSWORD,max:1})
+ const db=await fixturePool.connect(),user=randomUUID(),other=randomUUID()
+ try{
+  assert.deepEqual((await db.query('SELECT current_database() AS database, inet_server_port() AS port, inet_server_addr()::text AS host, current_user AS role')).rows,[{database:'travel_local',port:55432,host:'127.0.0.1/32',role:'travel_provisioner'}])
+  await db.query('BEGIN')
+  for(const id of [user,other])await db.query("INSERT INTO users(id,email,display_name,password_hash,role) VALUES($1,$2,'Local rollback meal QA','non-authentic rollback fixture','customer')",[id,id+'@example.invalid'])
+  await db.query('SET LOCAL ROLE travel_app')
+  const published=(await db.query("SELECT slug,days,price,price_range,tiers FROM public_catalog WHERE tiers<>'{}'::jsonb")).rows
+  assert.ok(published.length>=13)
+  for(const tour of published){
+   assert.deepEqual(tour.price_range,{min:tour.tiers.Essential.price,max:tour.tiers.Luxury.price+900*tour.days})
+   assert.match(tour.tiers.Essential.meals,/Breakfast, lunch and dinner/)
+   assert.ok(tour.tiers.Essential.plan_details.day_meals.every((s:string)=>/Breakfast, lunch and dinner/.test(s)))
+   assert.equal(tour.tiers.Comfort.meal_price,600*tour.days)
+   assert.equal(tour.tiers.Luxury.meal_price,900*tour.days)
+  }
+  const tour=published.find(t=>t.slug==='coffee-walk')!
+  const base:PlanInput={destination:'Araku Valley',slug:'coffee-walk',tier:'Comfort',date:'2099-04-01',travelers:3,stay:'Flexible',meals:'Flexible',transport:'Flexible',start_mode:'door',origin_city:'Hyderabad',transfer_band:'unknown',meal_option:'included'}
+  const created=await trips(db,user,false,{}, {action:'create',plan:base})
+  assert.equal(created.status,200)
+  const item=created.items![0], id=item.id
+  assert.equal(item.meal_option,'included')
+  assert.equal(item.price,tour.tiers.Comfort.price+600*tour.days)
+  assert.equal(item.estimate,item.price!*3)
+  assert.equal((await trips(db,other,true,{id},null)).status,404)
+  const {meal_option:_,...legacy}=base
+  assert.equal((await trips(db,user,false,{id},{action:'update',plan:legacy})).items![0].meal_option,'included')
+  const self=await trips(db,user,false,{id},{action:'update',plan:{...base,meal_option:'self-arranged'}})
+  assert.equal(self.items![0].estimate,tour.tiers.Comfort.price*3)
+  const luxury=await trips(db,user,false,{id},{action:'update',plan:{...base,tier:'Luxury',meal_option:'included'}})
+  assert.equal(luxury.items![0].estimate,(tour.tiers.Luxury.price+900*tour.days)*3)
+  const essential={...base,tier:'Essential' as const,start_mode:'meetup' as const,origin_city:null,transfer_band:null}
+  assert.equal((await trips(db,user,false,{id},{action:'update',plan:{...essential,meal_option:'self-arranged'}})).status,400)
+  const included=await trips(db,user,false,{id},{action:'update',plan:{...essential,meal_option:'included'}})
+  assert.equal(included.items![0].estimate,tour.tiers.Essential.price*3)
+  const checkout=await db.query("SELECT tier_snapshot,price FROM demo_checkout WHERE user_id=$1 AND draft=$2",[user,id])
+  assert.equal(checkout.rows[0].tier_snapshot.meal_option,'included')
+  assert.equal(checkout.rows[0].price,tour.tiers.Essential.price)
+  assert.equal((await trips(db,user,false,{id},{action:'update',plan:{...base,price:1}})).status,400)
+ }finally{await db.query('ROLLBACK');db.release();await fixturePool.end()}
+})

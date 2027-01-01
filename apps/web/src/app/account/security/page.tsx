@@ -1,5 +1,5 @@
 'use client'
-import { Header } from '@/components/Header'
+import { Header } from '@/components/Header';import {AccountSectionNav} from '@/components/AccountSectionNav'
 import {useLocale} from '@/lib/locale'
 import {accountText} from '@/features/accountLocale'
 import {deadlineRead} from '@/lib/deadlineRead'
@@ -65,13 +65,13 @@ export default function SecurityPage() {
     finally {setBusy(false)}
   }
 
-  return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-xl px-5 py-10">
-    <a href="/account" className="text-brand underline">{tr("Account")}</a>
-    <h1 className="my-5 text-3xl font-semibold">{tr("Account security")}</h1>
+  return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow ri-account-records mx-auto max-w-5xl px-5 py-8">
+    <AccountSectionNav/>
+    <section className="ri-page-lead"><h1>{tr("Account security")}</h1><p>{tr("Manage passwords and active sessions.")}</p></section>
     <p role="status">{busy?'Updating…':message}</p>
     {error && <p role="alert">{tr(error)}</p>}
     <button className="my-4 underline" disabled={busy} onClick={()=>reload(v=>v+1)}>{tr("Refresh sessions")}</button>
-    {data && <>
+    {data && <div className="grid gap-4 md:grid-cols-2"><section className="ri-panel">
       <h2 className="text-xl font-semibold">{tr("This session")}</h2>
       <p>{tr("Started")} {date(data.created_at)} IST</p>
       <p>{tr("Expires")} {date(data.expires_at)} IST</p>
@@ -80,19 +80,19 @@ export default function SecurityPage() {
         <button className={button} disabled={busy || !data.others} onClick={()=>save()}>{tr("Sign out other sessions")}</button>
         <button className="underline" disabled={busy} onClick={()=>save(undefined,true)}>{tr("Sign out here")}</button>
       </div>
-      <h2 className="mt-8 text-xl font-semibold">{tr("Password")}</h2>
+      </section><section className="ri-panel"><h2 className="text-xl font-semibold">{tr("Password")}</h2>
       {data.has_password?<form method="post" onSubmit={e=>{e.preventDefault();void save(e.currentTarget)}}>
         <fieldset className="grid gap-4 py-4" disabled={busy}>
-          <p>Use a different password of 12–128 characters. Changing it signs out all other sessions.</p>
+          <p>{tr("Use a different password of 8-128 characters. Longer passwords are stronger. Changing it signs out all other sessions.")}</p>
           {['currentPassword','newPassword','confirm'].map((name,i)=><label key={name}>
             {tr(['Current password','New password','Confirm new password'][i])}
-            <input className={field} type="password" name={name} required minLength={12} maxLength={128}
+            <input className={field} type="password" name={name} required minLength={8} maxLength={128}
               autoComplete={i?'new-password':'current-password'}/>
           </label>)}
           <button className={button}>{tr("Change password")}</button>
         </fieldset>
       </form>:<p>{tr("This account uses Google sign-in. Adding a password is unavailable.")}</p>}
       <p className="mt-3 text-muted">{tr("Password reset and recovery delivery are disabled.")}</p>
-    </>}
+    </section></div>}
   </main></>
 }

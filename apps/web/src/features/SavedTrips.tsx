@@ -2,7 +2,7 @@
 import {useLocale} from '@/lib/locale'
 import {privateText} from './privateLocale'
 import {useEffect,useRef,useState} from 'react'
-import {Header} from '@/components/Header'
+import {Header} from '@/components/Header';import {AccountSectionNav} from '@/components/AccountSectionNav'
 import {TravelPhoto} from '@/components/TravelPhoto'
 import {money} from './tours'
 import dynamic from 'next/dynamic'
@@ -29,7 +29,7 @@ export function SavedTrips() {
   return <>
     <Header/>
     <main lang={locale} id="main-content" tabIndex={-1} className={styles.shell}>
-      <div className={styles.breadcrumb}><a href="/">{tx("Home")}</a><span aria-hidden="true">/</span><a href="/account">{tx("Your account")}</a><span aria-hidden="true">/</span><span>{tx("Wishlist")}</span></div>
+      <AccountSectionNav/><div className={styles.breadcrumb}><a href="/">{tx("Home")}</a><span aria-hidden="true">/</span><a href="/account">{tx("Your account")}</a><span aria-hidden="true">/</span><span>{tx("Wishlist")}</span></div>
       <section className={styles.planningLead}><div><p className={styles.kicker}>{t("Saved package shortlist","సేవ్ చేసిన ప్యాకేజీల జాబితా")}</p><h1>{tx("Wishlist")}</h1><p>{t("Save packages you like with the heart. Return here to review current prices and compare travel tiers.","మీకు నచ్చిన ప్యాకేజీలను హార్ట్‌తో సేవ్ చేయండి. ప్రస్తుత ధరలు, ప్రయాణ టియర్లను మళ్లీ ఇక్కడ పరిశీలించండి.")}</p>{locale==="te"&&<small className={styles.planningNote}>కేటలాగ్ పేర్లు, ప్రయాణ వివరాలు ప్రస్తుతం ఇంగ్లీష్‌లో ఉన్నాయి.</small>}</div><div className={styles.planningActions}><a className="ri-btn ri-btn-primary" href="/packages">{t("Explore packages","ప్యాకేజీలు చూడండి")}</a><a className="ri-btn ri-btn-outline" href="/collections">{tx("Travel collections")}</a><span>{t("Collections are separate lists you organize by trip.","సేకరణలు మీరు ప్రయాణాల వారీగా ఏర్పాటు చేసుకునే ప్రత్యేక జాబితాలు.")}</span></div></section><div className={styles.planningToolbar}><h2 ref={heading} tabIndex={-1}>{tx("Saved journeys")}</h2>{(status==="ready"||status==="guest")&&<span>{items.length} {t("saved","సేవ్ చేసినవి")}</span>}</div>
       {status==='loading'&&<div className={styles.status} role="status">Loading your saved journeys…</div>}
       {status==='guest'&&!guestSlugs.length&&<section className={styles.wishEmpty}><div className={styles.emptyHeart}><Heart/></div><h3>{t('No saved packages yet','ఇంకా సేవ్ చేసిన ప్యాకేజీలు లేవు')}</h3><p>{tx(guestSlugs.length?'These journeys are saved only in this browser. Sign in when you want them added to your account for later.':'Tap the heart on any package to save it here without an account. Sign in any time to keep your collection across visits.')}</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/login?returnTo=%2Fwishlist">{tx(guestSlugs.length?'Sign in & keep my shortlist':'Sign in')}</a></div></section>}
@@ -37,7 +37,7 @@ export function SavedTrips() {
       {status==='ready'&&guestSlugs.length>0&&<section className={styles.status}><p>{t(guestSlugs.length+" journeys are still saved only in this browser. Add them to this account?",guestSlugs.length+" ప్రయాణాలు ఇంకా ఈ బ్రౌజర్‌లో మాత్రమే ఉన్నాయి. ఈ ఖాతాలో జోడించాలా?")}</p><button className="ri-btn ri-btn-primary mt-3" disabled={busy} onClick={mergeBrowser}>{tx("Add browser shortlist to my account")}</button></section>}
       {status==='error'&&<section className={styles.wishEmpty} role="alert"><h3>{tx("We couldn't load your wishlist.")}</h3><p>{tx("Your saved trips may still be in your account. Try again.")}</p><button className="ri-btn ri-btn-primary" disabled={busy} onClick={()=>request()}>{tx("Retry wishlist")}</button></section>}
       {status==='guest'&&guestSlugs.some(slug=>!items.some(item=>item.slug===slug))&&<div className={styles.status}><p>{tx("Some saved journey details are currently unavailable.")}</p>{guestSlugs.filter(slug=>!items.some(item=>item.slug===slug)).map(slug=><div key={slug} className="flex flex-wrap items-center justify-between gap-3 mt-3"><span>{slug.replaceAll('-',' ')}</span><button className="ri-btn ri-btn-outline" type="button" disabled={busy} onClick={()=>request({slug,saved:false})}>{tx("Remove saved journey")}</button></div>)}</div>}
-      {status==='ready'&&!items.length&&<section className={styles.wishEmpty}><div className={styles.emptyHeart}><Heart/></div><h3>{t("No saved packages yet","ఇంకా సేవ్ చేసిన ప్యాకేజీలు లేవు")}</h3><p>{tx("Save a trip from its package page to build a shortlist. Open a saved package to review its tiers and compare genuinely similar trips when available.")}</p><div className={styles.actionRow}><a className="ri-btn ri-btn-outline" href="/planner">{tx("Find a trip")}</a></div></section>}
+      {status==='ready'&&!items.length&&<section className={styles.wishEmpty}><div className={styles.emptyHeart}><Heart/></div><h3>{t("No saved packages yet","ఇంకా సేవ్ చేసిన ప్యాకేజీలు లేవు")}</h3><p>{tx("Save a trip from its package page to build a shortlist. Open a saved package to review its tiers and compare genuinely similar trips when available.")}</p><div className={styles.actionRow}><a className="ri-btn ri-btn-outline" href="/packages">{tx("Find a trip")}</a></div></section>}
       {(status==='ready'||status==='guest')&&items.length>0&&<>
         <p className={styles.muted}>{tx(status==='guest'?'This browser shortlist does not create a reservation.':'Your saved journeys are private.')} {tx("Open a package to review tiers and related trips. Rates are illustrative per person; no reservation is made.")}</p>
         <div className="flex flex-wrap justify-end my-3"><ShareShortlist items={items}/></div>
@@ -54,7 +54,7 @@ export function SavedTrips() {
           const photo=savedPhotos[item.slug]
           return <li key={item.slug} className={styles.tripCard}>
             <div className={styles.cardPhoto}><a aria-label={'View '+item.title} href={'/packages/'+item.slug}><TravelPhoto region={item.region} destination={photo?.destination} imageKey={photo?.image}/></a><span>{item.days} {item.days===1?'day':'days'}</span><WishlistHeart tour={item}/></div>
-            <div className={styles.cardBody}><p className={styles.kicker}>{item.region}</p><h3><a href={'/packages/'+item.slug}>{item.title}</a></h3><p className={styles.muted}>{tx("Starts in")} {item.pickup}</p><div className={styles.resultPrice}><small>From · indicative per person</small><strong>{money(item.price)}</strong>{priceChanges[item.slug]!==undefined&&<span role="status">{tx("Updated since last check: was")} {money(priceChanges[item.slug])}</span>}</div><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+item.slug}>{t("Explore tour & tiers","టూర్, టియర్లు చూడండి")} →</a></div>
+            <div className={styles.cardBody}><p className={styles.kicker}>{item.region}</p><h3><a href={'/packages/'+item.slug}>{item.title}</a></h3><div className={styles.resultPrice}><small>Estimate per person</small><strong>{item.price_range?money(item.price_range.min)+" – "+money(item.price_range.max):money(item.price)}</strong>{priceChanges[item.slug]!==undefined&&<span role="status">{tx("Updated since last check: was")} {money(priceChanges[item.slug])}</span>}</div><a className="ri-btn ri-btn-primary w-full" href={'/packages/'+item.slug}>{t("Explore tour & tiers","టూర్, టియర్లు చూడండి")} →</a></div>
           </li>
         })}</ul>
 
@@ -63,3 +63,4 @@ export function SavedTrips() {
     </main>
   </>
 }
+

@@ -3,6 +3,7 @@ import {usePackageText} from './packageLocale'
 import {useRef,useState} from 'react'
 import type {Tour,TourTier,SightCard} from '../../../../contracts/catalog'
 import {highlightLabel} from './routeHighlights'
+import type {MealChoice} from './packagePricing'
 import {travelImageSources} from '@/lib/travelImageSources'
 import './itinerary-journey.css'
 function JourneyPhoto({sight,tour}:{sight:SightCard;tour:Tour}){
@@ -14,7 +15,7 @@ function JourneyPhoto({sight,tour}:{sight:SightCard;tour:Tour}){
  if(!key||failed)return <div lang="en" className="ri-journey-step"><span aria-hidden="true">{highlightLabel(sight)?'✳':'↗'}</span><div><strong>{title}</strong>{title!==sight.description&&<p lang="en">{sight.description}</p>}</div></div>
  return <article className="ri-journey-photo-card"><div><img loading="lazy" {...travelImageSources(key)} sizes="(max-width:700px) 82vw, 26vw" decoding="async" alt={area?'Araku valley area landscape':sight.image_label||'Destination reference photograph'} onError={()=>setFailed(true)}/><span>{area?tr('Area reference · not exact viewpoint'):sight.image_label||tr('Destination photograph')}</span></div><h4 lang="en">{title}</h4>{title!==sight.description&&<p>{sight.description}</p>}</article>
 }
-export function ItineraryJourney({tour,tier}:{tour:Tour;tier:TourTier}){
+export function ItineraryJourney({tour,tier,meal="included"}:{tour:Tour;tier:TourTier;meal?:MealChoice}){
  const {locale,tr}=usePackageText()
  const days=tour.itinerary||[]
  const [active,setActive]=useState(0)
@@ -33,7 +34,7 @@ export function ItineraryJourney({tour,tier}:{tour:Tour;tier:TourTier}){
   <div id="journey-day-panel" role="tabpanel" aria-labelledby={'journey-day-tab-'+day.day} className="ri-journey-day" key={day.day}>
     <div className="ri-journey-day-heading"><span className="ri-day-number">{String(day.day).padStart(2,'0')}</span><div><p className="ri-eyebrow">{tr("Day")} {day.day} {tr("of")} {days.length}</p><h3 lang="en">{day.title}</h3></div><span className="ri-day-location">{nights?<>{tr('Overnight')} · <span lang="en">{day.overnight}</span></>:tr('Return day / no overnight')}</span></div>
     <div className="ri-journey-visited"><h4>{tr("Along the way")}</h4><div className="ri-journey-experiences">{sights.map((sight,i)=><JourneyPhoto key={day.day+'-'+i} sight={sight} tour={tour}/>)}</div></div>
-    <div className="ri-day-essentials"><div><span aria-hidden="true">⌂</span><div><strong>{tr("Stay")}</strong><p>{nights?<span lang="en">{day.overnight+' · '+(offer?.stay||tour.stay)}</span>:tr('No overnight stay')}</p></div></div><div><span aria-hidden="true">◉</span><div><strong>{tr("Meals")}</strong><p lang="en">{details?.day_meals?.[dayIndex]||offer?.meals||tour.meals}</p></div></div></div>
+    <div className="ri-day-essentials"><div><span aria-hidden="true">⌂</span><div><strong>{tr("Stay")}</strong><p>{nights?<span lang="en">{day.overnight+' · '+(offer?.stay||tour.stay)}</span>:tr('No overnight stay')}</p></div></div><div><span aria-hidden="true">◉</span><div><strong>{tr("Meals")}</strong><p lang="en">{meal==="included"?"Breakfast, lunch and dinner planned":"Self-arranged meals"}</p></div></div></div>
     <button type="button" className="ri-journey-expand" aria-expanded={expanded} aria-controls="day-plan-logistics" onClick={()=>setExpanded(x=>!x)}><span>{tr(expanded?'Hide':'Show')} {tr('travel arrangements & estimated timing')}</span><span aria-hidden="true">{expanded?'−':'+'}</span></button>
     {expanded&&<div id="day-plan-logistics" className="ri-journey-logistics"><div><strong>{tr("Travel & transfers")}</strong><p lang="en">{details?.day_logistics?.[dayIndex]||offer?.transport||tour.transport}</p></div><div><strong>{tr("Timing & pacing · illustrative")}</strong><p lang="en">{details?.day_schedule?.[dayIndex]||offer?.pace||'Confirm timing against the published route.'}</p></div></div>}
     <div className="ri-journey-controls"><button type="button" className="ri-btn ri-btn-outline" disabled={active===0} onClick={()=>select(active-1)}>← {tr("Previous day")}</button><span>{day.day} / {days.length}</span><button type="button" className="ri-btn ri-btn-primary" disabled={active===days.length-1} onClick={()=>select(active+1)}>{tr("Next day")} →</button></div>

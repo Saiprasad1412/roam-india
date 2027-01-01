@@ -6,6 +6,7 @@ import {readCustomerSession} from '@/lib/customerSessionRead'
 import {TravelPhoto} from '@/components/TravelPhoto'
 import type {Tour,CatalogPage} from '../../../../contracts/catalog'
 import {money} from './tours'
+import {packagePriceRange} from './packagePricing'
 import {readRecentViews,recordRecentView,clearRecentViews,RECENT_VIEW_KEY,RECENT_TRAVEL_EVENT} from './recentTravel'
 import styles from './PackageSearch.module.css'
 
@@ -73,7 +74,7 @@ export function RecentlyViewedTrips({currentSlug,accountPanel=false}:{currentSlu
    {!loading&&!failed&&slugs.length>0&&!rows.length&&<p className="text-sm text-muted">{tx(key?'No other recently viewed journey is currently published.':'Your next viewed journey will appear here.')}</p>}
    {rows.length>0&&<ul className={styles.recentViewGrid}>{rows.map(tour=><li key={tour.slug}><a href={'/packages/'+tour.slug}>
     <div className={styles.recentPhoto}><TravelPhoto region={tour.region} destination={tour.destination} imageKey={tour.slug==='canal-stay'?'kerala-hero':tour.image_key}/></div>
-    <div><p className="ri-eyebrow">{tx(tour.region)}</p><h3 lang="en">{tour.title}</h3><p>{tour.days} {tx(tour.days===1?'day':'days')} · {tour.route_stops?.join(' → ')||tour.place}</p><strong>{money(tour.price)} / person</strong></div>
+    <div><p className="ri-eyebrow">{tx(tour.region)}</p><h3 lang="en">{tour.title}</h3><p>{tour.days} {tx(tour.days===1?'day':'days')} · {tour.place}</p><strong>{money(packagePriceRange(tour).min)}{packagePriceRange(tour).max!==packagePriceRange(tour).min&&<> – {money(packagePriceRange(tour).max)}</>} / person</strong></div>
    </a></li>)}</ul>}
    {rows.length>0&&<p className="text-xs text-muted mt-3">{tx("Current illustrative price estimates, not reserved or locked rates.")}</p>}
  </section>

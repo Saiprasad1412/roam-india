@@ -7,8 +7,8 @@ import {shellText} from '@/lib/shellLocale'
 import './footer.css'
 const groups=[
  {title:'Explore',links:[['Explore tours & destinations','/packages'],['Solo Trips','/group-departures']]},
- {title:'Plan',links:[['Trip Finder','/planner'],['Plan a Trip','/customize'],['Travel Services','/services'],['Trip Cost Calculator','/cost-calculator']]},
- {title:'Manage',links:[['Trip dashboard','/account'],['Saved trip plans','/trips'],['My reservations','/bookings'],['Wishlist','/wishlist']]},
+ {title:'Plan',links:[['Plan a Trip','/customize']]},
+ {title:'Manage',links:[['Trip dashboard','/account'],['Saved trip plans','/trips'],['My reservations','/bookings']]},
  {title:'Help & Information',links:[['Help Centre','/help'],['Contact Support','/support'],['About Roam India','/about'],['Become a Partner','/become-partner'],['Privacy Policy','/privacy'],['Cancellation & refund','/terms#cancellation'],['Preview Terms','/terms'],['Photo Credits','/photo-credits']]}
 ] as const
 export function Footer(){

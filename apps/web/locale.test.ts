@@ -11,7 +11,7 @@ test('common nav, account and footer translations use actual Telugu script and p
  assert.equal(shellText('Untranslated catalogue entry','te'),'Untranslated catalogue entry');assert.ok(Object.keys(shellTelugu).length>50)
 })
 test('authentication errors and login actions have genuine Telugu text without translating enum values',()=>{
- for(const text of ['Sign in','Create account','Email or password is incorrect.','Use 12 to 128 characters.','Forgot password?']){assert.match(authText(text,'te'),/[\u0c00-\u0c7f]/);assert.equal(authText(text,'en'),text)}
+ for(const text of ['Sign in','Create account','Email or password is incorrect.','Use 8 to 128 characters. Longer passwords are stronger.','Forgot password?']){assert.match(authText(text,'te'),/[\u0c00-\u0c7f]/);assert.equal(authText(text,'en'),text)}
  assert.equal(authText('customer','te'),'customer')
 })
 
@@ -65,6 +65,6 @@ test('public locale preference is a labelled footer control, absent from primary
 
 test('Plan a Trip is the independent builder navigation label, not Trip Finder',()=>{
  const header=readFileSync(new URL('./src/components/Header.tsx',import.meta.url),'utf8'),footer=readFileSync(new URL('./src/components/Footer.tsx',import.meta.url),'utf8')
- for(const source of [header,footer]){assert.match(source,/'Plan a Trip','\/customize'/);assert.match(source,/'Trip Finder','\/planner'/);assert.doesNotMatch(source,/Build a custom trip/)}
+ for(const source of [header,footer]){assert.match(source,/'Plan a Trip','\/customize'|'\/customize','Plan a Trip'/);assert.doesNotMatch(source,/Trip Finder|Build a custom trip|\/planner/)}
  assert.match(shellText('Plan a Trip','te'),/[\u0c00-\u0c7f]/)
 })

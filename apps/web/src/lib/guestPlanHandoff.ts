@@ -1,4 +1,5 @@
 import {guestCustomPreferences,doorRequested} from '../features/customPreferences'
+import {packageMealChoice} from '../features/packagePricing'
 import type { PlanInput } from '../../../../contracts/trips'
 import { validGuestSlug } from './guestWishlist'
 import { customerReturn } from './customerNavigation'
@@ -9,7 +10,7 @@ const allowedStops=new Map(PUBLIC_TRIP_STOPS.map(s=>[s.toLowerCase(),s]))
 const services=['stay','meals','transport','activities'] as const
 const preferences={stay:['Flexible','Hotel','Homestay','Lodge'],meals:['Flexible','Vegetarian','Vegan','Non-vegetarian'],transport:['Flexible','Shared','Private','Self-arranged']}
 
-export type Handoff=Pick<PlanInput,'slug'|'tier'|'date'|'travelers'|'stay'|'meals'|'transport'|'custom_days'|'custom_stops'|'custom_services'|'transfer_band'|'custom_preferences'>&{path:string;expires:number;needsReview:boolean;dayPlanOmitted:boolean;baselineSignature?:string}
+export type Handoff=Pick<PlanInput,'slug'|'tier'|'meal_option'|'date'|'travelers'|'stay'|'meals'|'transport'|'custom_days'|'custom_stops'|'custom_services'|'transfer_band'|'custom_preferences'>&{path:string;expires:number;needsReview:boolean;dayPlanOmitted:boolean;baselineSignature?:string}
 const allowedPath=(path:string)=>(path==='/customize'||path.startsWith('/customize?'))&&!path.includes('?id=')&&customerReturn('?returnTo='+encodeURIComponent(path))===path
 function pick<T extends readonly string[]>(choices:T,value:unknown,fallback:T[number]):T[number]{return typeof value==='string'&&choices.includes(value)?value:fallback}
 export function safeGuestHandoff(plan:PlanInput,path:string,now=Date.now(),baselineSignature?:string):Handoff|null{
@@ -19,6 +20,7 @@ export function safeGuestHandoff(plan:PlanInput,path:string,now=Date.now(),basel
  const dayPlanOmitted=!slug&&Array.isArray(plan.custom_itinerary)
  const stops=slug?[]:candidate.map(s=>typeof s==='string'?allowedStops.get(s.trim().toLowerCase())||'':'')
  return {path,expires:now+30*60*1000,slug,tier:slug&&['Essential','Comfort','Luxury'].includes(plan.tier||'')?plan.tier:null,
+  meal_option:slug?packageMealChoice(plan.tier??null,plan.meal_option):null,
   date:/^\d{4}-\d{2}-\d{2}$/.test(plan.date)?plan.date:'',travelers:plan.travelers,
   stay:pick(preferences.stay,plan.stay,'Flexible'),meals:pick(preferences.meals,plan.meals,'Flexible'),transport:pick(preferences.transport,plan.transport,'Flexible'),
   custom_days:Number.isInteger(plan.custom_days)&&Number(plan.custom_days)>=1&&Number(plan.custom_days)<=14?plan.custom_days:3,

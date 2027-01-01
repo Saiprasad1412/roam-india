@@ -30,7 +30,7 @@ export function WorkspaceActions({login=false}:{login?:boolean}) {
   }}>
     {login && <>
       <label><StaffText text={"Workspace email"}/><input name="email" type="email" autoComplete="username" required maxLength={254} className={input}/></label>
-      <label><StaffText text="Password"/><input name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={128} className={input}/></label>
+      <label><StaffText text="Password"/><input name="password" type="password" autoComplete="current-password" required minLength={8} maxLength={128} className={input}/></label>
     </>}
     <button disabled={busy} className="cursor-pointer rounded-lg bg-brand px-5 py-3 font-semibold text-white disabled:opacity-60">
       <StaffText text={login?'Sign in':'Sign out'}/>
