@@ -24,7 +24,7 @@ import { wishlist } from './modules/wishlist.js'
 import { catalog, destinations } from './modules/catalog.js'
 import type { Request } from 'express'
 import type { PoolClient } from 'pg'
-import { flow, google, lifetime, resolveCustomer, web } from './modules/google.js'
+import { flow, google, lifetime, resolveCustomer } from './modules/google.js'
 import express, { type ErrorRequestHandler } from 'express'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { pool, transaction } from './db.js'
@@ -127,17 +127,18 @@ async function issue(db: PoolClient, req: Request, id:string, token:string, acti
   await db.query('INSERT INTO audit_events(actor_id,action) VALUES ($1,$2)', [id,action])
 }
 
-const provider = hosted ? undefined : google(process.env.GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_SECRET, origin)
+const provider = google(process.env.GOOGLE_CLIENT_ID,process.env.GOOGLE_CLIENT_SECRET,origin,{hosted,enabled:process.env.ROAM_GOOGLE_ENABLED==='1'})
 const attempts = provider && flow(provider)
 const googleLimit = limiter()
 const bindingCookie = 'travel_google_state'
 
 app.get('/auth/google/status', (_,res) => { res.json({enabled:!!attempts && !!pool}) })
 
-app.post('/auth/google/start', (_,res) => {
+app.post('/auth/google/start', (req,res) => {
   if (!attempts || !pool) { res.sendStatus(503); return }
   if (!googleLimit()) { res.sendStatus(429); return }
-  const attempt = attempts.start()
+  if(Object.keys(req.body).some(key=>key!=='returnTo')||(req.body.returnTo!==undefined&&typeof req.body.returnTo!=='string')){res.sendStatus(400);return}
+  const attempt = attempts.start(req.body.returnTo)
   if (!attempt) { res.sendStatus(429); return }
   res.cookie(bindingCookie,attempt.binding,{...options,maxAge:lifetime})
   res.json({url:attempt.url})
@@ -146,7 +147,7 @@ app.post('/auth/google/start', (_,res) => {
 app.get('/auth/google/callback', async (req,res) => {
   res.set('Referrer-Policy','no-referrer')
   if (!attempts || !pool) { res.sendStatus(503); return }
-  const failed = web + '/login?google=failed'
+  const failed = origin + '/login?google=failed'
   const binding = /(?:^|; *)travel_google_state=([\w-]{43})(?:;|$)/.exec(req.headers.cookie || '')?.[1]
   try {
     const identity = await attempts.finish(req.query,binding)
@@ -169,11 +170,11 @@ app.get('/auth/google/callback', async (req,res) => {
       return customer
     })
     if (!id) {
-      res.redirect(303,id === null ? failed : web + '/login?google=collision')
+      res.redirect(303,id === null ? failed : origin + '/login?google=collision&returnTo='+encodeURIComponent(identity.returnTo))
       return
     }
     res.cookie(cookie,token,{...options,maxAge:ttl*1000})
-    res.redirect(303,web + '/account')
+    res.redirect(303,origin + identity.returnTo)
   } catch {
     // Provider errors can include codes and credentials. Never log or forward them.
     res.redirect(303,failed)

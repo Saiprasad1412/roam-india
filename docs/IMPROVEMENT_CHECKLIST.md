@@ -31,7 +31,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 019 [Verified] Display the last availability update when useful. — Browser 12 of 12 available, zero held/reserved, timestamp; group and transactional rollback tests; full-capacity rule retained.
 
 ### 2.3 Authentication Issues — P0
-- 020 [Blocked] Configure working Google authentication. — Separate OAuth or verified email-delivery/recovery setup required; no provider credentials configured
+- 020 [Blocked] Configure working Google authentication. - Hosted fail-closed scaffold prepared and seven mocked/security tests passed: exact HTTPS callback, explicit opt-in, one-use state/PKCE/nonce, verified identity, subject-only collision policy and safe return. No separate credentials/consent setup or actual Google login; live remains disabled.
 - 021 [Verified] Hide Google authentication when it is unavailable. — Browser guest browsing/custom review, password show/hide, Google hidden; guestFlows/navigation secure handoff tests.
 - 022 [Verified] Remove technical configuration messages from customer-facing screens. — Browser guest browsing/custom review, password show/hide, Google hidden; guestFlows/navigation secure handoff tests.
 - 023 [Verified] Verify registration and login functionality. — Browser: disposable customer registration/session (separate existing-account login form not replayed), 2-seat hold, saved Essential draft, server-reviewed ₹11,998, explicit simulated consent, booking reference and linked hold, dashboard 1 draft/1 booking. The sole test account and its records were transactionally removed.
@@ -385,7 +385,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 287 [Verified] Display updated prices. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 288 [Verified] Provide meaningful empty states. — Browser guest heart save/Undo/remove and count 0→1→0; actual price, filtering; wishlist tests.
 - 289 [Deferred] Support organized travel collections. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 290 [Deferred] Allow optional wishlist sharing with privacy controls. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 290 [Implemented] Allow optional wishlist sharing with privacy controls. - Actual guest shortlist modal defaults to zero selections; preview only selected published names/clean URLs, reviewed gate before clipboard. Browser checked text and button gating, no clipboard/external sharing performed. No account IDs, dates or prices.
 
 ## 17. Trip Finder Improvements — P1
 - 291 [Verified] Step-by-step progress indicator. — Browser AP/nature/Vizag/3 days/two/₹18k: two ₹11,998 matches; planner tests.
@@ -426,7 +426,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 322 [Verified] Display estimated costs dynamically. — Browser route/date validation, transport-only ₹5,100 service estimate, guest review; builder tests.
 - 323 [Deferred] Validate travel feasibility. — No business rule, contracted provider or real validated price/availability; keep clearly labelled illustrative planning only [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 324 [Implemented] Save itinerary drafts. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
-- 325 [Deferred] Share customized itineraries. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 325 [Implemented] Share customized itineraries. - Actual synthetic private draft modal previews explicitly selected recognized public stops and attractions, optional duration/services; arbitrary home/detail text, private notes, exact date, origin, account/draft IDs and private URLs excluded. Review gate tested; no clipboard or external sends.
 - 326 [Implemented] Request a quotation. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 327 [Verified] Ask for authentication when necessary. — Browser route/date validation, transport-only ₹5,100 service estimate, guest review; builder tests.
 - 328 [Implemented] Resume incomplete travel plans. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
@@ -622,7 +622,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 476 [Implemented] Lazy-load below-the-fold images. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 477 [Implemented] Prioritize the main hero image. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 478 [Implemented] Prevent layout shifts. - Mobile filter SSR one form hidden before hydration; trigger-sized placeholder reserves space. SSR assertion passed; no complete CLS performance measurement or site-wide zero-shift guarantee.
-- 479 [Deferred] Optimize JavaScript bundles. — Route code splitting verified; homepage first load 125 kB versus 114 kB previously, not universal bundle reduction. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 479 [Deferred] Optimize JavaScript bundles. - Targeted code splitting: optional share dialog reduced homepage build first-load JS from 133 kB to 129 kB (prior before new feature 128 kB); actual lazy-loaded shortlist and private draft dialogs reverified. Whole-site bundle reduction remains open. [Local follow-up: measured route-level bundle audit.]
 - 480 [Implemented] Implement route-level code splitting. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 481 [Implemented] Reduce unnecessary API requests. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 482 [Implemented] Optimize database queries. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
@@ -662,12 +662,12 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 
 ### 31.2 Friends and Family Trip Planning
 - 508 [Deferred] Invite friends. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 509 [Deferred] Shared itinerary. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 510 [Deferred] Shared wishlist. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 509 [Deferred] Shared itinerary. - Local opt-in redacted planning summary copying implemented; collaborative shared access/editing not implemented. Requires explicit permission/revocation design and secure testing. [Local follow-up: dedicated permission-aware collaboration phase.]
+- 510 [Deferred] Shared wishlist. - Local selected published links copy implemented; synchronized multi-user shared list not implemented. Requires explicit permission/revocation design. [Local follow-up: dedicated permission-aware collaboration phase.]
 - 511 [Deferred] Destination voting. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 512 [Deferred] Travel date voting. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 513 [Deferred] Individual expense estimates. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 514 [Deferred] Group expense splitting. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 513 [Verified] Individual expense estimates. - Actual standalone calculator 3 travellers with known 100 rupees gives 34/33/33, unknown categories remain unknown; no payments or personal identifiers.
+- 514 [Verified] Group expense splitting. - Actual equal and weighted anonymous allocations sum exactly to known subtotal, weights 1/2/0 give 33/67/0; all-zero invalid blocked; whole-rupee largest-remainder tests. No real debt, payment or sharing of funds.
 - 515 [Deferred] Shared booking management with permission controls. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 
 ### 31.3 Travel EMI
@@ -777,3 +777,11 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - Shared bounded GET deadline covers headers and body and propagates cancellation without retrying mutations; actual controlled local fault injector restored before release. Browser showed a loading-to-error transition on deliberately stalled destination read, Retry restored ten published destinations. No database change, no external data. API 58 standard pass, 16 skipped opt-in, 62 web pass after final safe-return fix; final build 49 generated pages.
 
 - Final browser verified sign-in link after changing activity filter preserves /packages?days=long-weekend&activity=hike; login rendered. Canonical query validation rejects duplicates and arbitrary control fields; no real account session changed. Final candidate 114/114 routes and 72/72 assets, median 31ms/P90 42ms in current local sample (not a universal benchmark).
+
+## 2027-01-01: Private planning shares, exact expense allocation and dormant hosted OAuth
+- Existing private draft created via local API; actual password login with isolated synthetic account, My Trips share preview defaults off; explicit checked preview included Araku Valley, Borra Caves, 2 planning days, accommodation category and omitted arbitrary private synthetic home/detail, note, exact date, identity and draft ID. Review gate enabled only after check. Guest shortlist similarly previewed only public package name/link; no clipboard or external send during QA. Synthetic user signed out and exact fixture removed; 333 users/56 bookings/3 reservations/117 notices retained.
+- Equal 100/3 and weighted 1/2/0 whole INR allocation actual UI, invalid all-zero blocked, 390px no overflow. Known costs and unquoted unknowns remain distinct; no financial transaction, debt or identity persisted.
+- Optional Google hosted integration exact verified service origin, explicit enable flag, separate credentials, callback-bound relative return, prior local compatibility and seven synthetic/mocked security tests. Real Google remains hidden in actual local browser and disabled hosted; ordinary password login verified. Setup guide docs/GOOGLE_OAUTH_SETUP.md; no actual credentials viewed, external setup or deployment.
+- Combined 60 API tests pass (16 optional DB tests skipped), 66 web tests pass. Candidate build 49 generated pages; 114/114 routes and 72/72 assets in initial candidate before optional-share lazy-load optimization.
+
+- Final lazy-loaded sharing dialogs both reverified in actual synthetic signed-in browser, no console errors; second fixture signed out and removed, original data counts exact. Homepage first-load JS 133 kB → 129 kB by loading optional dialog only on its surfaces. Final 114/114 routes, 72/72 assets, warm local median 13ms/P90 17ms (environment-dependent sample, not universal speedup).

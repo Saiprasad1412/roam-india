@@ -42,7 +42,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
       : 'Google sign-in failed or expired. Please try again.')
     fetch('/api/auth/google/status',{cache:'no-store'})
       .then(response => response.ok?response.json():null)
-      .then(data => setGoogleEnabled(data?.enabled === true && location.origin === 'http://127.0.0.1:3100'))
+      .then(data => setGoogleEnabled(data?.enabled === true && ['http://127.0.0.1:3100','https://roam-india.onrender.com'].includes(location.origin)))
       .catch(() => setGoogleEnabled(false))
   },[account])
 
@@ -50,7 +50,7 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
     setBusy(true)
     try {
       const response = await fetch('/api/auth/google/start',{
-        method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},body:'{}',
+        method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},body:JSON.stringify({returnTo:back}),
       })
       if (!response.ok) { setNotice(messages[response.status] || unavailable); return }
       const target = new URL((await response.json()).url)

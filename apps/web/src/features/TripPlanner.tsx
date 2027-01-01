@@ -11,8 +11,10 @@ import './trip-builder.css'
 import { builderEstimate, doorEstimate } from './builderEstimate'
 import { servicePlanPreference } from '@/lib/servicePlanPreference'
 import {CustomItinerary,DayPlanSummary} from './DayPlanEditor'
+import dynamic from 'next/dynamic'
 import {initialDayPlan,itineraryError,normalizeDayPlan,tripPlanFitsRequest,type DayPlan} from './customItinerary'
 
+const ShareCustomDraft=dynamic(()=>import('./SharePlanningSummary').then(module=>module.ShareCustomDraft),{ssr:false,loading:()=> <button type='button' disabled className='ri-btn ri-btn-outline'>Share plan summary</button>})
 const endpoint = '/api/auth/trips'
 const field = 'mt-1 block w-full min-w-0 rounded-lg border border-ink/25 bg-white p-3'
 const button = 'ri-btn ri-btn-primary'
@@ -41,6 +43,7 @@ function TripSummary({trip,busy,remove}:{trip:Trip,busy:boolean,remove:()=>void}
       {trip.slug && trip.start_mode!=='door'&&trip.date > new Date(Date.now()+330*60000).toISOString().slice(0,10) &&
         <a className="font-semibold text-brand underline" href={'/checkout?draft='+trip.id}>Review demo checkout</a>}
       <a className="font-semibold text-brand underline" href={'/customize?id='+trip.id}>Edit draft</a>
+      {!trip.slug&&<ShareCustomDraft trip={trip}/>}
       <button className="cursor-pointer underline" disabled={busy} onClick={()=>{
         if (window.confirm('Permanently delete this trip draft? This cannot be undone.')) remove()
       }}>Delete draft</button>

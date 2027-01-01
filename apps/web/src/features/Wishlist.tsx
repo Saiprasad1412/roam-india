@@ -6,9 +6,11 @@ import { readGuestWishlist, writeGuestWishlist, nextGuestWishlist, syncGuestWish
 import { Header } from '@/components/Header'
 import { TravelPhoto } from '@/components/TravelPhoto'
 import { money } from './tours'
+import dynamic from 'next/dynamic'
 import { visibleWishlist, changedWishlistPrices, undoScopeMatches, confirmedWishlistUndo, type WishlistSort } from './wishlistView'
 import styles from '../app/journey-tools.module.css'
 import './wishlist-heart.css'
+const ShareShortlist=dynamic(()=>import('./SharePlanningSummary').then(module=>module.ShareShortlist),{ssr:false,loading:()=> <button type='button' disabled className='ri-btn ri-btn-outline'>Share shortlist</button>})
 
 async function loadGuestItems(slugs:string[],signal:AbortSignal):Promise<SavedPackage[]>{
  const result=await Promise.all(slugs.map(async slug=>{
@@ -161,6 +163,7 @@ export function SavedTrips() {
       {status==='ready'&&!items.length&&<section className={styles.wishEmpty}><div className={styles.emptyHeart}><Heart/></div><h3>Your next adventure awaits.</h3><p>Save a trip from its package page to build a shortlist. Open a saved package to review its tiers and compare genuinely similar trips when available.</p><div className={styles.actionRow}><a className="ri-btn ri-btn-primary" href="/packages">Explore journeys →</a><a className="ri-btn ri-btn-outline" href="/planner">Find a trip</a></div></section>}
       {(status==='ready'||status==='guest')&&items.length>0&&<>
         <p className={styles.muted}>{status==='guest'?'This browser shortlist does not create a reservation.':'Your saved journeys are private.'} Open a package to review tiers and related trips. Rates are illustrative per person; no reservation is made.</p>
+        <div className="flex flex-wrap justify-end my-3"><ShareShortlist items={items}/></div>
         <section className={styles.wishControls} aria-label="Filter and sort saved journeys">
           <label>Region<select value={region} onChange={e=>setRegion(e.target.value)} className={styles.field}><option value="">All regions</option>{[...new Set(items.map(item=>item.region))].sort().map(r=><option key={r}>{r}</option>)}</select></label>
           <label>Trip length<select value={duration} onChange={e=>setDuration(e.target.value)} className={styles.field}><option value="">Any duration</option>{[...new Set(items.map(item=>item.days))].sort((a,b)=>a-b).map(days=><option key={days} value={days}>{days} {days===1?'day':'days'}</option>)}</select></label>
