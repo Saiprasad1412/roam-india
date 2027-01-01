@@ -66,3 +66,25 @@ test('recent search accepts only reviewed activity enums and canonical long-week
  assert.equal(new URLSearchParams(query??'').get('activity'),'canoe')
  assert.deepEqual(normalizeRecentSearches(['activity=wildlife','activity=hike&activity=canoe','days=long-weekend&activity=hike'],now),['days=long-weekend&activity=hike'])
 })
+
+import {homeRecentQueries,addHomeQuery,canonicalHomeQuery,recordHomeQuery,removeHomeQuery} from './src/features/recentTravel'
+test('home history migrates only exact public queries, discards other legacy filters and refuses private terms',()=>{
+ assert.deepEqual(homeRecentQueries(['q=Araku&budget=5000','q=araku','q=Hyderabad&pickup=Kochi','q=private+note','q=Araku&q=Kochi','q=Araku&unknown=secret','region=Kerala']),['Araku','Hyderabad'])
+ assert.equal(canonicalHomeQuery('person@example.com'),null)
+ assert.equal(canonicalHomeQuery('Arkau'),null)
+ assert.deepEqual(addHomeQuery(['Araku','Hyderabad'],'hyderabad'),['Hyderabad','Araku'])
+ assert.deepEqual(addHomeQuery(['Araku'],'private note'),['Araku'])
+})
+test('home history saves query only and supports scoped removal without touching unrelated browser data',()=>{
+ const values=new Map<string,string>([[RECENT_SEARCH_KEY,'["q=Araku&budget=5000","q=Hyderabad"]'],['unrelated','keep']])
+ const events=new EventTarget()
+ Object.defineProperty(globalThis,'localStorage',{configurable:true,value:{getItem:(key:string)=>values.get(key)||null,setItem:(key:string,value:string)=>values.set(key,value),removeItem:(key:string)=>values.delete(key)}})
+ Object.defineProperty(globalThis,'window',{configurable:true,value:events})
+ try{
+   const result=recordHomeQuery('Munnar')
+   assert.deepEqual(result.queries,['Munnar','Araku','Hyderabad']);assert.equal(result.saved,true)
+   assert.deepEqual(JSON.parse(values.get(RECENT_SEARCH_KEY)!),['q=Munnar','q=Araku','q=Hyderabad'])
+   assert.deepEqual(removeHomeQuery('Araku').queries,['Munnar','Hyderabad'])
+   assert.equal(values.get('unrelated'),'keep')
+ }finally{Reflect.deleteProperty(globalThis,'localStorage');Reflect.deleteProperty(globalThis,'window')}
+})

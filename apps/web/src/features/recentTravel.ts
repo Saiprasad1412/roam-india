@@ -90,3 +90,34 @@ export function recordRecentView(publicSlug:string){
  return next
 }
 export function clearRecentViews(){return write(RECENT_VIEW_KEY,[])}
+// Home search is query-only. Older local filter history is read solely for
+// exact allowlisted public place names, never for dates, budgets or free text.
+export function canonicalHomeQuery(query:unknown):string|null{
+ if(typeof query!=='string'||query.length>100||/[\u0000-\u001f]/.test(query))return null
+ return terms.get(query.trim().toLowerCase())??null
+}
+export function homeRecentQueries(value:unknown):string[]{
+ if(!Array.isArray(value))return []
+ const entries=value.slice(0,40).flatMap(entry=>{
+   if(typeof entry!=='string'||entry.length>500)return []
+   const params=new URLSearchParams(entry)
+   if(params.getAll('q').length!==1||[...params.keys()].some(key=>!keys.includes(key)||params.getAll(key).length!==1))return []
+   const query=canonicalHomeQuery(params.get('q'))
+   return query?[query]:[]
+ })
+ return [...new Set(entries)].slice(0,RECENT_LIMIT)
+}
+export function addHomeQuery(history:string[],query:unknown){
+ const normalized=canonicalHomeQuery(query)
+ return normalized?[normalized,...history.filter(item=>item!==normalized)].slice(0,RECENT_LIMIT):history
+}
+const encodeHomeQueries=(queries:string[])=>queries.map(q=>new URLSearchParams({q}).toString())
+export function readHomeQueries(){return homeRecentQueries(read(RECENT_SEARCH_KEY))}
+export function recordHomeQuery(query:unknown){
+ const next=addHomeQuery(readHomeQueries(),query)
+ return {queries:next,saved:write(RECENT_SEARCH_KEY,encodeHomeQueries(next))}
+}
+export function removeHomeQuery(query:string){
+ const next=readHomeQueries().filter(item=>item!==query)
+ return {queries:next,saved:write(RECENT_SEARCH_KEY,encodeHomeQueries(next))}
+}

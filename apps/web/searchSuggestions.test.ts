@@ -15,3 +15,13 @@ test('exact public matches, short or unrelated phrases, and sensitive-looking qu
  for(const query of ['Araku','  borra caves  ','abc','private home address','sai@example.com','12345678','flat 3','https://example.com','random phrase unrelated'])assert.deepEqual(searchSuggestions(query),[],query)
  assert.equal(canonicalRecentSearch(parsePackageSearch(new URLSearchParams('q=Arkau'))),null)
 })
+
+import {homeSearchSuggestions} from './src/features/searchSuggestions'
+test('home proposals use direct catalogue and public term matches before conservative spelling and do not invent unrelated fallback',()=>{
+ assert.equal(homeSearchSuggestions('araku').direct[0],'Araku')
+ assert.ok(homeSearchSuggestions('borra').direct.includes('Borra Caves'))
+ assert.ok(homeSearchSuggestions('Arkau').spelling.includes('Araku'))
+ assert.ok(homeSearchSuggestions('Telangana').direct.includes('Telangana'))
+ assert.ok(homeSearchSuggestions('new town',['New Town']).direct.includes('New Town'))
+ for(const q of ['123456','email@example.com','private unrelated request',''])assert.deepEqual(homeSearchSuggestions(q),{direct:[],spelling:[]})
+})

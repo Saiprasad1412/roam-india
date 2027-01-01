@@ -25,3 +25,15 @@ export function searchSuggestions(query:string):string[]{
   .sort((a,b)=>a.score-b.score||a.term.localeCompare(b.term))
   .slice(0,3).map(({term})=>term)
 }
+
+/** Prefix/word matches only; a conservative spelling suggestion if no direct match. */
+export function homeSearchSuggestions(query:string,published:readonly string[]=[]):{direct:string[];spelling:string[]}{
+ const typed=normalized(query)
+ if(!/^[a-z]+(?:[ -][a-z]+)*$/.test(typed)||typed.length>40)return {direct:[],spelling:[]}
+ const candidates=[...new Map([...published,...PUBLIC_SEARCH_TERMS].filter(term=>typeof term==='string'&&term.length<=80&&/^[a-z][a-z -]*$/i.test(term)).map(term=>[normalized(term),term])).values()]
+ const direct=candidates.filter(term=>normalized(term).includes(typed)).sort((a,b)=>{
+  const score=(term:string)=>normalized(term)===typed?0:normalized(term).startsWith(typed)?1:2
+  return score(a)-score(b)||a.localeCompare(b)
+ }).slice(0,6)
+ return {direct,spelling:direct.length?[]:searchSuggestions(query)}
+}
