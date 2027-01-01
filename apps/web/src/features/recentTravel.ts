@@ -22,7 +22,7 @@ export const PUBLIC_SEARCH_TERMS:readonly string[]=Object.freeze([...new Map(pub
 const terms=new Map(PUBLIC_SEARCH_TERMS.map(term=>[term.toLowerCase(),term]))
 const starts=new Map(PUBLIC_TRIP_STOPS.map(stop=>[stop.toLowerCase(),stop]))
 const destinations=new Set(Object.keys(destinationGuides))
-const keys=['q','destination','region','pickup','date','flex','days','budget','sort','theme']
+const keys=['q','destination','region','pickup','date','flex','days','budget','sort','theme','activity']
 
 export function canonicalRecentSearch(state:SearchState,now=Date.now(),publishedStarts?:readonly string[]):string|null{
  const c=parsePackageSearch(packageSearchQuery(state),now).criteria

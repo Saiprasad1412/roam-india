@@ -1,3 +1,4 @@
+import {parsePackageSearch,packageSearchPath,packageSearchQuery} from '../features/packageSearch'
 export const groups = [
   ['Explore and plan', [['/packages','Tour packages'],['/group-departures','Group trips'],['/services','Local services'],['/planner','Trip planner'],['/emi','Savings planner'],['/wishlist','Wishlist']]],
   ['Organize a trip', [['/customize','Customize trip'],['/trips','My trips and demo checkout'],['/holds','Demo holds']]],
@@ -10,6 +11,13 @@ export function customerReturn(search:string) {
   if (values.length!==1) return '/account'
   const path = values[0]
   if (groups.some(([,links])=>links.some(([href])=>href.startsWith('/') && href===path))) return path
+  // Only preserve canonical public catalogue filters; never allow arbitrary return parameters.
+  if(path.startsWith('/packages?')&&path.length<=1000&&!path.includes('#')){
+    const input=new URLSearchParams(path.slice('/packages?'.length)),state=parsePackageSearch(input),canonical=packageSearchQuery(state)
+    const entries=[...input.entries()]
+    if(entries.length>0&&entries.length===canonical.size&&entries.every(([key,value])=>input.getAll(key).length===1&&canonical.get(key)===value))return packageSearchPath(state)
+    return '/account'
+  }
   if (/^\/packages\/[a-z0-9][a-z0-9-]{0,79}$/.test(path)) return path
   if (/^\/packages\/[a-z0-9][a-z0-9-]{0,79}\?tier=(Essential|Comfort|Luxury)&travelers=([1-9]|1[0-2])&departure=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}#departures$/.test(path)) return path
   if (/^\/group-departures\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(path)) return path

@@ -41,3 +41,21 @@ test('catalogue themes accept only named public itinerary vocabulary and paramet
  assert.ok((plain.values[8] as readonly string[]).includes('backwater'))
  assert.equal(listing({view:'cards'})!.values.length,10)
 })
+
+test('long-weekend is exact 3-4-day length and reviewed activities use exact public day phrases',()=>{
+ const range=listing({days:'long-weekend'})!
+ assert.equal(range.values[1],null)
+ assert.match(range.text,/c\.days BETWEEN 3 AND 4/)
+ assert.equal(listing({days:'3'})!.values[1],3)
+ assert.doesNotMatch(listing({days:'3'})!.text,/BETWEEN 3 AND 4/)
+ for(const invalid of ['wildlife','family','__proto__','adventure'])assert.equal(listing({activity:invalid}),undefined)
+ assert.equal(listing({activity:['canoe','hike']}),undefined)
+ const hike=listing({activity:'hike',view:'cards',theme:'nature',days:'long-weekend',budget:'1'})!
+ assert.match(hike.text,/jsonb_array_elements\(c\.itinerary\)/)
+ assert.match(hike.text,/lower\(btrim\(a\.text\)\)=ANY\(\$12::text\[\]\)/)
+ assert.deepEqual(hike.values.at(-1),['weather-permitting local guided hike','guide-led short hike and scenic viewpoints'])
+ assert.match(hike.text,/FROM matched/)
+ const canoe=listing({activity:'canoe'})!
+ assert.match(canoe.text,/=ANY\(\$9::text\[\]\)/)
+ assert.deepEqual(canoe.values.at(-1),['guided canoe itinerary subject to weather'])
+})

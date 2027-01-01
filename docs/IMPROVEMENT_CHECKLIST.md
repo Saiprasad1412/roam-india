@@ -225,7 +225,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 163 [Deferred] Honeymoon Packages — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 164 [Implemented] Solo-Friendly Trips — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 165 [Deferred] Friends' Getaways — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 166 [Deferred] Adventure Trips — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 166 [Implemented] Adventure Trips - Honest outdoor itinerary facets: guided hiking on hill-trails and canoe itinerary on canal-stay, actual published day activities only. Weather/access conditional; no adventure-sport or safety guarantees.
 - 167 [Implemented] Nature Escapes — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 168 [Implemented] Spiritual Journeys — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 169 [Implemented] Beach Holidays — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
@@ -235,7 +235,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 173 [Deferred] Senior-Friendly Tours — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 174 [Deferred] Luxury Holidays — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 175 [Implemented] Budget-Friendly Trips — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
-- 176 [Deferred] Long Weekend Specials — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 176 [Implemented] Long Weekend Specials - Long-weekend-length 3–4 day filter: nine matching published demo routes verified by actual API, no fabricated holiday schedule or special offer.
 - 177 [Deferred] Seasonal Experiences — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 
 ## 10. Advanced Filters and Sorting — P1
@@ -268,7 +268,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 194 [Implemented] Sticky mobile booking action. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
 - 195 [Implemented] Interactive route map. — Named external map link and route schematic, not embedded navigation.
 - 196 [Implemented] Expandable itinerary timeline. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
-- 197 [Deferred] Expand all and collapse all. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 197 [Verified] Expand all and collapse all. - Actual Comfort detailed plan modal all three native day disclosures collapsed and expanded; selected private transfer details remain. Printable plan always fully visible.
 - 198 [Implemented] Hotel details and images. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
 - 199 [Deferred] Exact pickup and drop points. — No business rule, contracted provider or real validated price/availability; keep clearly labelled illustrative planning only [Business/provider: requires validated business terms, contracted services or reliable source/configuration.]
 - 200 [Deferred] Meeting time and reporting time. — No business rule, contracted provider or real validated price/availability; keep clearly labelled illustrative planning only [Business/provider: requires validated business terms, contracted services or reliable source/configuration.]
@@ -577,8 +577,8 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 
 ### Mobile requirements
 - 439 [Verified] No horizontal overflow. — Fixed detail 320–1920 zero document overflow at all 10 widths; 390px sticky CTA visible; 10 other route types passed 5 widths.
-- 440 [Deferred] No clipped text. — Responsive sample passed after fix, complete pixel/contrast WCAG certification remains. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 441 [Deferred] No overlapping components. — Responsive sample passed after fix, complete pixel/contrast WCAG certification remains. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 440 [Deferred] No clipped text. - Actual 10 viewport widths (320–1390) package result document had no horizontal overflow; narrow date/filter fits. Whole-site text clipping verification remains open. [Local follow-up: route-level visual and screen reader audit.]
+- 441 [Deferred] No overlapping components. - Actual 10 viewport widths and mobile dialog/desktop header controls measured, no horizontal overflow on sampled route; all route/component overlaps remain to verify. [Local follow-up: route-level visual audit.]
 - 442 [Implemented] Comfortable touch targets. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 443 [Implemented] Responsive navigation. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 444 [Implemented] Mobile-friendly search interface. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
@@ -589,7 +589,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 449 [Implemented] Swipeable image galleries. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
 - 450 [Implemented] Responsive package cards. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 451 [Implemented] Responsive tier comparison. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
-- 452 [Deferred] Proper mobile keyboard behaviour. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 452 [Implemented] Proper mobile keyboard behaviour. - Browser tested desktop menu Enter/Escape + focus, 320px native filter Escape restores trigger focus; actual Android keyboard/device behavior not verified.
 - 453 [Implemented] Safe-area support. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 454 [Deferred] Android back-button compatibility. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 455 [Implemented] Optimized mobile images. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
@@ -608,7 +608,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 464 [Implemented] Proper heading hierarchy. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 465 [Implemented] Accessible form validation. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 466 [Implemented] Accessible dropdowns. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
-- 467 [Deferred] Accessible date pickers. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 467 [Implemented] Accessible date pickers. - Native named date input, min/max India dates, full-row narrow layout tested at 320px; mobile OS picker behavior not independently certified.
 - 468 [Implemented] Modal focus management. — Detail gallery, tier controls and route schematic; source photos only, no supplier confirmation; browser print route not a generated PDF
 - 469 [Implemented] Skip-to-content navigation. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
 - 470 [Implemented] Descriptive button labels. — Shared navigation/footer and existing design tokens retained; targeted responsive styles, not whole-site visual certification
@@ -621,17 +621,17 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 475 [Implemented] Implement responsive image sizes. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 476 [Implemented] Lazy-load below-the-fold images. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 477 [Implemented] Prioritize the main hero image. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
-- 478 [Deferred] Prevent layout shifts. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 478 [Implemented] Prevent layout shifts. - Mobile filter SSR one form hidden before hydration; trigger-sized placeholder reserves space. SSR assertion passed; no complete CLS performance measurement or site-wide zero-shift guarantee.
 - 479 [Deferred] Optimize JavaScript bundles. — Route code splitting verified; homepage first load 125 kB versus 114 kB previously, not universal bundle reduction. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 480 [Implemented] Implement route-level code splitting. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 481 [Implemented] Reduce unnecessary API requests. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 482 [Implemented] Optimize database queries. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 483 [Implemented] Implement appropriate caching. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
-- 484 [Deferred] Optimize fonts. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 484 [Implemented] Optimize fonts. - Shared CSS uses system font stacks (Segoe UI/Arial, Georgia/Times), no remote custom-font downloads; no unnecessary font dependency introduced.
 - 485 [Deferred] Remove unused dependencies. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 486 [Deferred] Minimize unnecessary component rerenders. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 - 487 [Deferred] Improve server startup experience. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 488 [Implemented] Handle API timeouts gracefully. - Package search uses abortable 10-second deadline and clear retry; core server reads and owner export already bounded. Other routes still need systematic low-network verification.
+- 488 [Implemented] Handle API timeouts gracefully. - Bounded cancellable GETs for package/destination/group/holds/account/notice reads; no automatic mutation retry. Actual isolated 15-second stalled catalogue read reached retry state within browser deadline and recovered ten destinations after genuine API restored; other low-network routes not exhaustively replayed.
 - 489 [Implemented] Implement retry options. — Production candidate route metadata/read-only tests; demo noindex intentional, sitemap empty pending real production catalogue
 - 490 [Deferred] Test low-bandwidth connections. — Distinct product enhancement or full verification still required; not silently represented as implemented [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
 
@@ -770,3 +770,10 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - Original local data restored exactly: 333 users, 56 bookings, 3 group reservations, 117 notices. No hosted changes. API tests 57 passed, 16 opt-in skipped; web tests 56 passed; both isolated rollout rollback fixtures separately passed. SSR and API rewrite target unified across local candidate and hosted mode; no credentials or remote URL override. Browser keyboard slider/filter/clear and 390px sheet passed.
 
 - Actual destination and Trip Finder browser checks found missing shared wishlist provider; fixed both segment layouts, rebuilt and rechecked: destination guide rendered with routes, save and Undo returned 0 saved; Trip Finder 3 actual matching journeys, save and Undo returned 0 saved; no console errors. Guest /account/privacy correctly returned to sign-in with exact safe return path. Final production build 49 generated pages; 114/114 route audit, 71/71 assets, warm local median 30ms/P90 47ms (environment-dependent; not a claim of universal speedup).
+
+## 2027-01-01: Accessible discovery and bounded network handling
+- Actual 10 viewport widths 320/360/375/760/768/1024/1200/1280/1281/1390 show document scrollWidth equal clientWidth. Desktop disclosure target 28x44px, Enter opens and Escape returns focus, controls references valid only while open. Mobile 320px filter dialog 305px, date field 231px, native min/max set; Escape returns to trigger. Full WCAG/actual hardware keyboard and CLS certification remains open.
+- Genuine API filters: 9 long-weekend length, 1 guided hiking route, 1 canoe route, combined hike+budget 1 yields zero results and only actual hike alternative. Browser saw actual single Araku Valley Trails result; safe canonical filtered login return patched after QA observation. Comfort plan collapse/expand all state verified, printable retains full detail.
+- Shared bounded GET deadline covers headers and body and propagates cancellation without retrying mutations; actual controlled local fault injector restored before release. Browser showed a loading-to-error transition on deliberately stalled destination read, Retry restored ten published destinations. No database change, no external data. API 58 standard pass, 16 skipped opt-in, 62 web pass after final safe-return fix; final build 49 generated pages.
+
+- Final browser verified sign-in link after changing activity filter preserves /packages?days=long-weekend&activity=hike; login rendered. Canonical query validation rejects duplicates and arbitrary control fields; no real account session changed. Final candidate 114/114 routes and 72/72 assets, median 31ms/P90 42ms in current local sample (not a universal benchmark).

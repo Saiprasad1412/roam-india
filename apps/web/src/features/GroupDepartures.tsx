@@ -1,4 +1,5 @@
 'use client'
+import {deadlineRead} from '@/lib/deadlineRead'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Header} from '@/components/Header'
 import {TravelPhoto} from '@/components/TravelPhoto'
@@ -76,13 +77,13 @@ export function GroupDepartures(){
    const c=new AbortController();setRefreshing(true);setError('')
    const queryKey=JSON.stringify([q,region]);if(queryRef.current!==queryKey){queryRef.current=queryKey;setRows(null);setLastChecked(null)}
    const timer=setTimeout(()=>{
-     fetch('/api/group-departures?'+new URLSearchParams({region,q}),{signal:c.signal,cache:'no-store'}).then(async r=>{if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data))throw Error();if(!c.signal.aborted){setRows(data);setLastChecked(Date.now());setRefreshing(false)}}).catch(()=>{if(!c.signal.aborted){setError('Trip availability is currently unavailable.');setRefreshing(false)}})
+     deadlineRead('/api/group-departures?'+new URLSearchParams({region,q}),{signal:c.signal,cache:'no-store'},async r=>{if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data))throw Error();if(!c.signal.aborted){setRows(data);setLastChecked(Date.now());setRefreshing(false)}}).catch(()=>{if(!c.signal.aborted){setError('Trip availability is currently unavailable.');setRefreshing(false)}})
    },180)
    return()=>{clearTimeout(timer);c.abort()}
  },[region,q,retry,publicRefresh])
  useEffect(()=>{
    const c=new AbortController();setReservationStatus('loading')
-     fetch('/api/auth/group-reservations',{cache:'no-store',signal:c.signal}).then(async r=>{if(c.signal.aborted)return;if(r.status===401||r.status===403){setMine([]);setReservationStatus('guest');return}if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data))throw Error();if(!c.signal.aborted){setMine(data);setReservationStatus('ready')}}).catch(()=>{if(!c.signal.aborted){setMine([]);setReservationStatus('error')}})
+     deadlineRead('/api/auth/group-reservations',{cache:'no-store',signal:c.signal},async r=>{if(c.signal.aborted)return;if(r.status===401||r.status===403){setMine([]);setReservationStatus('guest');return}if(!r.ok)throw Error();const data=await r.json();if(!Array.isArray(data))throw Error();if(!c.signal.aborted){setMine(data);setReservationStatus('ready')}}).catch(()=>{if(!c.signal.aborted){setMine([]);setReservationStatus('error')}})
    return()=>c.abort()
  },[retry])
  useEffect(()=>{if(mine.length&&focusReservation.current){focusReservation.current=false;reservationHeading.current?.focus();reservationHeading.current?.scrollIntoView({block:'start'})}},[mine])

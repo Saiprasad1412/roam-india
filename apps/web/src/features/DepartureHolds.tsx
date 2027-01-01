@@ -1,4 +1,5 @@
 'use client'
+import {deadlineRead} from '@/lib/deadlineRead'
 
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import {PriceEstimate} from './PriceEstimate'
@@ -45,8 +46,7 @@ export function DepartureHolds({slug,tier,price,travellers,setTravellers,initial
     setBusy(true)
     setCollection({status:'loading'})
     setError('')
-    fetch(slug?'/api/departures/'+slug:endpoint,{signal,cache:'no-store'})
-      .then(async res=>{
+    deadlineRead(slug?'/api/departures/'+slug:endpoint,{signal,cache:'no-store'},async res=>{
         const next = await readCollection<Departure|Hold>(res)
         if (signal.aborted) return
         if (next.status==='redirecting') {guest(!slug);return}

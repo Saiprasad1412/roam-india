@@ -1,4 +1,5 @@
 'use client'
+import {deadlineRead} from '@/lib/deadlineRead'
 import {useEffect,useState} from 'react'
 import {Header} from '@/components/Header'
 import {RecentlyViewedTrips} from './RecentlyViewedTrips'
@@ -34,11 +35,11 @@ export function CustomerDashboard(){
   const signedOut=()=>{c.abort();setUser(undefined);setSession('loading');location.replace('/login?returnTo=%2Faccount')}
   async function list<T>(path:string,parse:(value:unknown)=>T|null,set:(slot:Slot<T>)=>void){
    try{
-    const response=await fetch(path,{signal,cache:'no-store',credentials:'same-origin'})
+    const response=await deadlineRead(path,{signal,cache:'no-store',credentials:'same-origin'},async r=>({status:r.status,ok:r.ok,data:r.ok?await r.json():null}))
     if(signal.aborted)return
     if(response.status===401){signedOut();return}
     if(!response.ok)throw Error()
-    const parsed=parse(await response.json())
+    const parsed=parse(response.data)
     if(parsed===null)throw Error()
     if(!signal.aborted)set({state:'ready',data:parsed})
    }catch{if(!signal.aborted)set({state:'error'})}
@@ -48,7 +49,7 @@ export function CustomerDashboard(){
     const response=await readCustomerSession()
     if(signal.aborted)return
     if(response.status===401){signedOut();return}
-    if(response.status===403){const workspace=await fetch('/api/auth/workspace',{signal,cache:'no-store'});if(workspace.ok){location.replace('/workspace');return}}
+    if(response.status===403){const workspace=await deadlineRead('/api/auth/workspace',{signal,cache:'no-store'},async r=>({ok:r.ok}));if(workspace.ok){location.replace('/workspace');return}}
     if(!response.ok)throw Error()
     const profile:User=await response.json()
     if(!profile||typeof profile.name!=='string'||typeof profile.email!=='string')throw Error()

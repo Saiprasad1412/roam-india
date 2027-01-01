@@ -1,4 +1,5 @@
 'use client'
+import {deadlineRead} from '@/lib/deadlineRead'
 import {Header} from '@/components/Header'
 import {useEffect,useState} from 'react'
 import type {Inbox} from '../../../../../contracts/inbox'
@@ -17,7 +18,7 @@ export default function Notifications(){
   const controller=new AbortController(),{signal}=controller
   setBusy(true);setError('');setPage(undefined)
   const after=history.at(-1)
-  fetch(endpoint+(after?'?after='+encodeURIComponent(after):''),{signal,cache:'no-store'}).then(async r=>{
+  deadlineRead(endpoint+(after?'?after='+encodeURIComponent(after):''),{signal,cache:'no-store'},async r=>{
    if(r.status===401){location.replace('/login?returnTo=/notifications');return}
    if(!r.ok)throw Error()
    const data:Inbox=await r.json()

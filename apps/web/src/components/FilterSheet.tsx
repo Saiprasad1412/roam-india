@@ -54,7 +54,7 @@ export function FilterSheet({open,onOpenChange,activeCount=0,title='Filter packa
     }
   },[mobile,open])
 
-  if(!mobile)return <>{children}</>
+  if(!mobile)return <div className={styles.desktop}><span className={styles.mobilePlaceholder} aria-hidden="true">Filters</span><div className={styles.desktopForm}>{children}</div></div>
   return <>
     <button ref={trigger} type="button" className={styles.trigger} aria-haspopup="dialog" aria-expanded={open} aria-controls={id}
       onClick={()=>onOpenChange(true)}>

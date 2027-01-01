@@ -29,3 +29,10 @@ test('privacy exact login return, arbitrary paths rejected',()=>{
  assert.equal(customerReturn('?returnTo=%2Faccount%2Fprivacy'),'/account/privacy')
  assert.equal(customerReturn('?returnTo=%2Faccount%2Fprivacy%3Fnext%3D%2F%2Fevil.invalid'),'/account')
 })
+
+test('canonical public package filters survive sign-in without accepting arbitrary or duplicate return controls',()=>{
+ const ret=(path:string)=>customerReturn('?returnTo='+encodeURIComponent(path))
+ assert.equal(ret('/packages?days=long-weekend&activity=hike'),'/packages?days=long-weekend&activity=hike')
+ assert.equal(ret('/packages?activity=canoe&region=Kerala'),'/packages?region=Kerala&activity=canoe')
+ for(const path of ['/packages?next=//evil.invalid','/packages?days=long-weekend&days=4','/packages?activity=invalid','/packages?budget=1e3','/packages?activity=hike#external'])assert.equal(ret(path),'/account')
+})

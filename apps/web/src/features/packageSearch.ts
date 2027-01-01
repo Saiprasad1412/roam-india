@@ -1,9 +1,11 @@
 import {defaults,filters,type Criteria} from './tours'
 export const PACKAGE_THEMES={coast:'Coast & water',nature:'Hills & nature',heritage:'Culture & heritage',food:'Food & coffee'} as const
 export type PackageTheme=keyof typeof PACKAGE_THEMES|''
-export type PackageCriteria=Criteria&{pickup:string;date:string;flex:string;theme:PackageTheme}
+export const PACKAGE_ACTIVITIES={hike:'Guided hikes',canoe:'Canoe itinerary'} as const
+export type PackageActivity=keyof typeof PACKAGE_ACTIVITIES|''
+export type PackageCriteria=Criteria&{pickup:string;date:string;flex:string;theme:PackageTheme;activity:PackageActivity}
 export type SearchState={criteria:PackageCriteria;page:number}
-export const packageDefaults:PackageCriteria={...defaults,pickup:'',date:'',flex:'',theme:''}
+export const packageDefaults:PackageCriteria={...defaults,pickup:'',date:'',flex:'',theme:'',activity:''}
 const validInteger=(v:string,max:number)=>/^[1-9]\d{0,8}$/.test(v)&&Number(v)<=max
 export function validBudget(value:string){return value===''||validInteger(value,999999999)}
 const safeText=(v:string)=>/[\u0000-\u001f]/.test(v)||v.length>100?'':v.trim()
@@ -24,14 +26,15 @@ export function validPackageDate(value:string,now=Date.now()){
 }
 export function parsePackageSearch(input:Input,now=Date.now()):SearchState{
  const get=(key:string)=>single(input,key)
- const destination=get('destination'),region=get('region'),sort=get('sort'),days=get('days'),budget=get('budget'),page=get('page'),dateInput=get('date'),theme=get('theme')
+ const destination=get('destination'),region=get('region'),sort=get('sort'),days=get('days'),budget=get('budget'),page=get('page'),dateInput=get('date'),theme=get('theme'),activity=get('activity')
  const date=validPackageDate(dateInput,now)?dateInput:''
  return {criteria:{...packageDefaults,q:safeText(get('q')),pickup:safeText(get('pickup')),date,flex:date&&get('flex')==='3'?'3':'',
   theme:Object.prototype.hasOwnProperty.call(PACKAGE_THEMES,theme)?theme as PackageTheme:'',
+  activity:Object.prototype.hasOwnProperty.call(PACKAGE_ACTIVITIES,activity)?activity as PackageActivity:'',
   destination:/^[a-z0-9]+(-[a-z0-9]+)*$/.test(destination)&&destination.length<=80?destination:'',
   region:filters.region.options.some(([id])=>id===region)?region:'',
   sort:filters.sort.options.some(([id])=>id===sort)?sort:'',
-  days:validInteger(days,365)?days:'',budget:validBudget(budget)?budget:''},
+  days:days==='long-weekend'||validInteger(days,365)?days:'',budget:validBudget(budget)?budget:''},
   page:validInteger(page,10000)?Number(page):1}
 }
 export function packageSearchQuery(state:SearchState){

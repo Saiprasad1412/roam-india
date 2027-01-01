@@ -1,4 +1,5 @@
 'use client'
+import {deadlineRead} from '@/lib/deadlineRead'
 
 import { useEffect, useState } from 'react'
 import type { Destination } from '../../../../contracts/catalog'
@@ -16,8 +17,7 @@ export function DestinationGrid({preview=false,page=1}:{preview?:boolean,page?:n
   useEffect(()=>{
     const controller = new AbortController()
     const {signal} = controller
-    fetch('/api/destinations?page='+page+'&limit='+12,{signal,cache:'no-store'})
-      .then(async response=>{
+    deadlineRead('/api/destinations?page='+page+'&limit='+12,{signal,cache:'no-store'},async response=>{
         if (!response.ok) throw Error()
         const result = await response.json()
         if(!Array.isArray(result.items)||typeof result.more!=="boolean")throw Error()

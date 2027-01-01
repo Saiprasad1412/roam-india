@@ -10,3 +10,6 @@
 .content form{margin:0;box-shadow:none}.content form input,.content form select{min-height:44px;font-size:16px!important}.content form button{min-height:44px}
 .close:focus-visible,.trigger:focus-visible{outline:3px solid #165b4f;outline-offset:3px}
 @media(prefers-reduced-motion:no-preference){.sheet[open]{animation:sheet-up .18s ease-out}@keyframes sheet-up{from{transform:translateY(18px);opacity:.88}to{transform:translateY(0);opacity:1}}}
+.desktop,.desktopForm{display:contents}.mobilePlaceholder{display:none}
+@media(max-width:760px){.desktop{display:block;min-height:48px;margin:10px 0}.desktopForm{display:none}.mobilePlaceholder{display:flex;align-items:center;justify-content:center;min-height:48px;border:1px solid #aec2b5;border-radius:12px;background:#f8faf6;color:#365b4d;font-size:15px;font-weight:700}.content label:has(input[type=date]){grid-column:1/-1}.content input[type=date]{min-width:0;width:100%;max-width:100%;box-sizing:border-box}}
+@media(max-width:360px){.content form{grid-template-columns:minmax(0,1fr)!important}.content label{grid-column:1/-1}}

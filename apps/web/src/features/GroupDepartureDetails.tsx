@@ -1,4 +1,5 @@
 'use client'
+import {deadlineRead} from '@/lib/deadlineRead'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {Header} from '@/components/Header'
 import {TravelPhoto} from '@/components/TravelPhoto'
@@ -24,7 +25,7 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
  const batchTour:Tour=useMemo(()=>({...tour,price:group.price,price_basis:group.price_basis,tiers:offer?{Essential:{...offer,price:group.price}}:tour.tiers}),[tour,group.price,group.price_basis,offer])
  useEffect(()=>{
    const c=new AbortController();setCatalogue('loading')
-   fetch('/api/group-departures/'+initial.id,{signal:c.signal,cache:'no-store'}).then(async r=>{
+   deadlineRead('/api/group-departures/'+initial.id,{signal:c.signal,cache:'no-store'},async r=>{
     if(c.signal.aborted)return
     if(r.status===404){setCatalogue('unavailable');return}
     if(!r.ok)throw Error()
@@ -36,7 +37,7 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
  },[initial.id,initial.slug,retry,publicRefresh])
  useEffect(()=>{
    const c=new AbortController();setAuth('loading')
-   fetch('/api/auth/group-reservations',{signal:c.signal,cache:'no-store'}).then(async r=>{
+   deadlineRead('/api/auth/group-reservations',{signal:c.signal,cache:'no-store'},async r=>{
      if(c.signal.aborted)return
      if(r.status===401||r.status===403){setReservations([]);setAuth('guest');return}
      if(!r.ok)throw Error()

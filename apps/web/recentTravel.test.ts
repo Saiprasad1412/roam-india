@@ -59,3 +59,10 @@ test('recent search stores only the public enum travel theme and rejects corrupt
  assert.equal(canonicalRecentSearch(state('theme=food'),now),'theme=food')
  assert.deepEqual(normalizeRecentSearches(['theme=coast','theme=family','theme=coast&theme=nature','theme=__proto__'],now),['theme=coast'])
 })
+
+test('recent search accepts only reviewed activity enums and canonical long-weekend length',()=>{
+ const query=canonicalRecentSearch(state('days=long-weekend&activity=canoe'),now)
+ assert.equal(new URLSearchParams(query??'').get('days'),'long-weekend')
+ assert.equal(new URLSearchParams(query??'').get('activity'),'canoe')
+ assert.deepEqual(normalizeRecentSearches(['activity=wildlife','activity=hike&activity=canoe','days=long-weekend&activity=hike'],now),['days=long-weekend&activity=hike'])
+})
