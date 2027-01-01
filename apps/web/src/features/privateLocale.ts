@@ -343,5 +343,6 @@ const PRIVATE_TE:Record<string,string>={
   "e.g. a viewpoint or museum": "ఉదా: వ్యూపాయింట్ లేదా మ్యూజియం",
   "Planning steps": "ప్రణాళిక దశలు"
 ,
+"Your public package baseline and route choices were restored. Review your plan and re-enter any private notes before saving.":"మీ పబ్లిక్ ప్యాకేజీ ప్రణాళిక, మార్గ ఎంపికలు పునరుద్ధరించబడ్డాయి. సేవ్ చేసే ముందు ప్రణాళికను చూసి వ్యక్తిగత నోట్స్ మళ్లీ నమోదు చేయండి.",
 }
 export function privateText(locale:"en"|"te",english:string):string{if(locale==="en")return english;const day=/^Day (\d+): (.+)$/.exec(english);if(day){const errors:Record<string,string>={"choose a stop from your current route.":"ప్రస్తుత మార్గంలోని ఒక స్థలం ఎంచుకోండి.","include at most 3 attractions.":"గరిష్ఠంగా 3 సందర్శన ప్రదేశాలు జోడించండి.","fill or remove each attraction (1-80 characters).":"ప్రతి సందర్శన ప్రదేశాన్ని నమోదు చేయండి లేదా తొలగించండి (1–80 అక్షరాలు).","remove repeated attractions.":"పునరావృత ప్రదేశాలు తొలగించండి."};if(errors[day[2]])return "రోజు "+day[1]+": "+errors[day[2]]}return Object.hasOwn(PRIVATE_TE,english)?PRIVATE_TE[english]:discoveryText(locale,english)}

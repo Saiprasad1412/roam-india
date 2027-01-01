@@ -8,10 +8,10 @@ const allowedStops=new Map(PUBLIC_TRIP_STOPS.map(s=>[s.toLowerCase(),s]))
 const services=['stay','meals','transport','activities'] as const
 const preferences={stay:['Flexible','Hotel','Homestay','Lodge'],meals:['Flexible','Vegetarian','Vegan','Non-vegetarian'],transport:['Flexible','Shared','Private','Self-arranged']}
 
-export type Handoff=Pick<PlanInput,'slug'|'tier'|'date'|'travelers'|'stay'|'meals'|'transport'|'custom_days'|'custom_stops'|'custom_services'|'transfer_band'>&{path:string;expires:number;needsReview:boolean;dayPlanOmitted:boolean}
+export type Handoff=Pick<PlanInput,'slug'|'tier'|'date'|'travelers'|'stay'|'meals'|'transport'|'custom_days'|'custom_stops'|'custom_services'|'transfer_band'>&{path:string;expires:number;needsReview:boolean;dayPlanOmitted:boolean;baselineSignature?:string}
 const allowedPath=(path:string)=>(path==='/customize'||path.startsWith('/customize?'))&&!path.includes('?id=')&&customerReturn('?returnTo='+encodeURIComponent(path))===path
 function pick<T extends readonly string[]>(choices:T,value:unknown,fallback:T[number]):T[number]{return typeof value==='string'&&choices.includes(value)?value:fallback}
-export function safeGuestHandoff(plan:PlanInput,path:string,now=Date.now()):Handoff|null{
+export function safeGuestHandoff(plan:PlanInput,path:string,now=Date.now(),baselineSignature?:string):Handoff|null{
  if(!allowedPath(path)||!Number.isInteger(plan.travelers)||plan.travelers<1||plan.travelers>12)return null
  const slug=validGuestSlug(plan.slug)?plan.slug:null
  const candidate=Array.isArray(plan.custom_stops)?plan.custom_stops.slice(0,12):[]
@@ -23,11 +23,12 @@ export function safeGuestHandoff(plan:PlanInput,path:string,now=Date.now()):Hand
   custom_days:Number.isInteger(plan.custom_days)&&Number(plan.custom_days)>=1&&Number(plan.custom_days)<=14?plan.custom_days:3,
   custom_stops:stops,custom_services:Array.isArray(plan.custom_services)?[...new Set(plan.custom_services.filter(v=>services.includes(v)))]:['stay','meals','transport'],
   transfer_band:pick(['local','regional','intercity','long','unknown'] as const,plan.transfer_band,'unknown'),
+  ...(dayPlanOmitted&&/^\/customize\?from=/.test(path)&&typeof baselineSignature==='string'&&/^[0-9a-f]{8}$/.test(baselineSignature)?{baselineSignature}:{}),
   dayPlanOmitted,needsReview:Boolean(dayPlanOmitted||plan.notes?.trim()||plan.origin_city?.trim()||stops.some(s=>!s))}
 }
-export function rememberGuestHandoff(plan:PlanInput,path:string):boolean{
+export function rememberGuestHandoff(plan:PlanInput,path:string,baselineSignature?:string):boolean{
  try{
-  const safe=safeGuestHandoff(plan,path)
+  const safe=safeGuestHandoff(plan,path,Date.now(),baselineSignature)
   if(!safe)return false
   sessionStorage.setItem(GUEST_PLAN_KEY,JSON.stringify(safe))
   return true
@@ -38,7 +39,7 @@ export function restoreGuestHandoff(path:string,now=Date.now()):Handoff|null{
   const raw=JSON.parse(sessionStorage.getItem(GUEST_PLAN_KEY)||'null')
   if(!raw||raw.path!==path||typeof raw.expires!=='number'||raw.expires<=now||raw.expires>now+30*60*1000)return null
   const valid=safeGuestHandoff(raw,path,now)
-  return valid?{...valid,expires:raw.expires,dayPlanOmitted:!valid.slug&&(raw.dayPlanOmitted===true||valid.dayPlanOmitted),needsReview:Boolean(raw.needsReview||valid.needsReview||raw.dayPlanOmitted===true)}:null
+  return valid?{...valid,expires:raw.expires,dayPlanOmitted:!valid.slug&&(raw.dayPlanOmitted===true||valid.dayPlanOmitted),...(!valid.slug&&raw.dayPlanOmitted===true&&/^\/customize\?from=/.test(path)&&typeof raw.baselineSignature==='string'&&/^[0-9a-f]{8}$/.test(raw.baselineSignature)?{baselineSignature:raw.baselineSignature}:{}),needsReview:Boolean(raw.needsReview||valid.needsReview||raw.dayPlanOmitted===true)}:null
  }catch{return null}
 }
 export function clearGuestHandoff(){try{sessionStorage.removeItem(GUEST_PLAN_KEY)}catch{/* unavailable */}}

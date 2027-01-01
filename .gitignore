@@ -50,3 +50,5 @@ client_secret*.json
 .next-improvements-footer-locale/
 .next-improvements-explore/
 .next-improvements-explore-final/
+.next-improvements-custom-baseline/
+.next-improvements-custom-final/

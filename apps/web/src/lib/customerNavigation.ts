@@ -22,7 +22,7 @@ export function customerReturn(search:string) {
   if (/^\/packages\/[a-z0-9][a-z0-9-]{0,79}\?tier=(Essential|Comfort|Luxury)&travelers=([1-9]|1[0-2])&departure=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}#departures$/.test(path)) return path
   if (/^\/group-departures\/[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(path)) return path
   if (/^\/customize\?package=[a-z0-9][a-z0-9-]{0,79}(&tier=(Essential|Comfort|Luxury))?(&start=(meetup|door))?(&date=[0-9]{4}-[0-9]{2}-[0-9]{2})?(&travelers=([1-9]|1[0-2]))?$/.test(path)) return path
-  if (/^\/customize\?from=[a-z0-9][a-z0-9-]{0,79}$/.test(path)) return path
+  if (/^\/customize\?from=[a-z0-9]+(?:-[a-z0-9]+)*(&travelers=([1-9]|1[0-2]))?$/.test(path)&&new URLSearchParams(path.slice(11)).get("from")!.length<=80) return path
   if (/^\/customize\?service=[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)&&path.length<=99) return path
   if (/^\/(payments\?booking|support\?(id|booking)|bookings\?id|checkout\?draft|customize\?id)=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(path)) return path
   return '/account'

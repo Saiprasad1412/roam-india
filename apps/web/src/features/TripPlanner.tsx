@@ -16,6 +16,7 @@ import { servicePlanPreference } from '@/lib/servicePlanPreference'
 import {CustomItinerary,DayPlanSummary} from './DayPlanEditor'
 import dynamic from 'next/dynamic'
 import {initialDayPlan,itineraryError,normalizeDayPlan,tripPlanFitsRequest,type DayPlan} from './customItinerary'
+import {parseCustomSource,publishedPackageBaseline,unchangedBaselineSignature,canRestoreBaseline,type PackageBaseline} from './customPackageBaseline'
 
 const ShareCustomDraft=dynamic(()=>import('./SharePlanningSummary').then(module=>module.ShareCustomDraft),{ssr:false,loading:()=> <button type='button' disabled className='ri-btn ri-btn-outline'>Share plan summary</button>})
 const endpoint = '/api/auth/trips'
@@ -60,6 +61,8 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
   const [trips,setTrips] = useState<Trip[]>()
   const [guest,setGuest] = useState(false)
   const [serviceHint,setServiceHint] = useState('')
+  const [baseline,setBaseline]=useState<PackageBaseline|null>(null),[baselineError,setBaselineError]=useState(false)
+  const baselineRef=useRef<PackageBaseline|null>(null)
   const [source,setSource] = useState({slug: null as string|null,title:'',destination:'',tier:null as TourTier|null,offer:null as TierOffer|null})
   const [services,setServices]=useState<('stay'|'meals'|'transport'|'activities')[]>(['stay','meals','transport'])
   const mode=source.tier==='Comfort'||source.tier==='Luxury'?'door':'meetup'
@@ -87,13 +90,15 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
     const controller = new AbortController()
     const {signal} = controller
     async function load() {
-      setError('')
+      setError('');setBaselineError(false);baselineRef.current=null;setBaseline(null)
       try {
         const params = new URLSearchParams(location.search)
         const id = editing && params.get('id')
         const slug = editing && !id && params.get('package')
         if(slug){const date=params.get('date')||'';const people=Number(params.get('travelers')||2);if(/^\d{4}-\d{2}-\d{2}$/.test(date))setDate(date);if(Number.isInteger(people)&&people>=1&&people<=12)setTravelers(people)}
-        const from = editing && !id && params.get('from')
+        const custom=editing?parseCustomSource(params):null
+        if(custom===false){setBaselineError(true);throw Error('invalid source')}
+        const from=custom?custom.slug:null
         const service = editing && !id && !slug && !from && params.get('service')
         const response = editing&&!id?await readCustomerSession():await fetch(endpoint+(id?'?id='+encodeURIComponent(id):''),{signal,cache:'no-store'})
         if(signal.aborted)return
@@ -104,11 +109,15 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
         if (slug || from) {
           if (!/^[a-z0-9-]{1,80}$/.test(String(slug||from))) throw new Error()
           const pkg = await fetch('/api/packages/'+(slug||from),{signal,cache:'no-store'})
-          if (!pkg.ok) throw new Error()
+          if (!pkg.ok){if(from)setBaselineError(true);throw new Error()}
           const tour = await pkg.json()
           const requested=params.get('tier'); const tier=(slug&&['Essential','Comfort','Luxury'].includes(requested||'')&&tour.tiers?.[requested||''])?requested as TourTier:null;
-          if(from){setStops(tour.route_stops?.length?tour.route_stops:[tour.place]);setCustomDays(Math.min(14,tour.days))}
-          setSource({slug:slug||null,title:tour.title,destination:from?(tour.route_stops?.join(' → ')||tour.place).slice(0,100):tour.place,tier,offer:tier?tour.tiers[tier]:null})
+          if(from&&custom){
+            const loaded=publishedPackageBaseline(tour,from)
+            if(!loaded){setBaselineError(true);throw Error('invalid published route')}
+            baselineRef.current=loaded;setBaseline(loaded);setStops(loaded.stops);setCustomDays(loaded.days);setDayPlan(loaded.itinerary);setTravelers(custom.travelers)
+            setSource({slug:null,title:'',destination:'',tier:null,offer:null})
+          }else setSource({slug:slug||null,title:tour.title,destination:from?(tour.route_stops?.join(' → ')||tour.place).slice(0,100):tour.place,tier,offer:tier?tour.tiers[tier]:null})
         } else if(service){
           if(!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(service)||service.length>80)throw Error()
           const serviceResponse=await fetch('/api/services/'+service,{signal,cache:'no-store'})
@@ -134,14 +143,17 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
             if(handoff.custom_days)setCustomDays(handoff.custom_days)
             if(handoff.custom_services!=null)setServices(handoff.custom_services)
             if(handoff.transfer_band)setBand(handoff.transfer_band)
-            if(handoff.dayPlanOmitted&&!handoff.slug)setDayPlan(initialDayPlan(handoff.custom_days??3,handoff.custom_stops??[]))
-            setStep(handoff.custom_stops?.some(s=>!s)?0:handoff.dayPlanOmitted||handoff.tier&&handoff.tier!=='Essential'?1:2)
-            setNotice(handoff.dayPlanOmitted?'Your public route choices were restored. For privacy, the day-by-day plan was not saved across sign-in. Re-enter your attractions and review the day stops, private locations and notes before saving.':handoff.needsReview?'Your public route choices were restored. Please re-enter any private starting location, custom stop or notes before saving.':'Your trip choices are restored. Review and save when ready.')
+            const restoredBaseline=canRestoreBaseline(baselineRef.current,handoff.baselineSignature,handoff.custom_stops,handoff.custom_days)
+            if(restoredBaseline)setDayPlan(baselineRef.current!.itinerary)
+            else if(handoff.dayPlanOmitted&&!handoff.slug)setDayPlan(initialDayPlan(handoff.custom_days??3,handoff.custom_stops??[]))
+            else if(from&&!handoff.slug)setDayPlan(null)
+            setStep(handoff.custom_stops?.some(s=>!s)?0:handoff.dayPlanOmitted&&!restoredBaseline||handoff.tier&&handoff.tier!=='Essential'?1:2)
+            setNotice(restoredBaseline?'Your public package baseline and route choices were restored. Review your plan and re-enter any private notes before saving.':handoff.dayPlanOmitted?'Your public route choices were restored. For privacy, the day-by-day plan was not saved across sign-in. Re-enter your attractions and review the day stops, private locations and notes before saving.':handoff.needsReview?'Your public route choices were restored. Please re-enter any private starting location, custom stop or notes before saving.':'Your trip choices are restored. Review and save when ready.')
             clearGuestHandoff()
           }
         }
         if (!signal.aborted) setTrips(data)
-      } catch { if (!signal.aborted) setError('The draft, package or planning service is unavailable.') }
+      } catch { if (!signal.aborted){if(editing&&new URLSearchParams(location.search).has('from'))setBaselineError(true);setError('The draft, package or planning service is unavailable.')} }
     }
     void load()
     return ()=>controller.abort()
@@ -157,7 +169,7 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
         method:'POST',headers:{'Content-Type':'application/json','X-Travel-Request':'1'},
         body:JSON.stringify({action:plan ? id?'update':'create' : 'delete',plan}),
       })
-      if(response.status===401){if(plan&&!id)rememberGuestHandoff(plan,location.pathname+location.search);return signIn()}
+      if(response.status===401){if(plan&&!id)rememberGuestHandoff(plan,location.pathname+location.search,unchangedBaselineSignature(baselineRef.current,stops,customDays,dayPlan));return signIn()}
       if (!response.ok) {
         setError(response.status===400 ? 'Check your destination, future date and preferences.' :
           response.status===404 ? 'Draft or package unavailable. Try a custom destination.' : 'Could not update your trips. Please retry.')
@@ -205,7 +217,7 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
       origin_city:source.slug&&source.tier!=='Essential'&&mode==='door'?origin.trim():null,
       transfer_band:source.slug&&source.tier!=='Essential'&&mode==='door'?band:null,custom_services:source.slug?null:services,custom_itinerary:source.slug?null:normalizeDayPlan(dayPlan)}
     if(!tripPlanFitsRequest(plan,current?'update':'create')){setStepError('This draft is too long to save. Shorten your notes or day-by-day attraction entries and try again.');return}
-    if(guest){if(!rememberGuestHandoff(plan,location.pathname+location.search)){setStepError('Your browser could not retain this draft. Try again, or sign in without restoring this draft from the link below.');return}return signIn()}
+    if(guest){if(!rememberGuestHandoff(plan,location.pathname+location.search,unchangedBaselineSignature(baselineRef.current,stops,customDays,dayPlan))){setStepError('Your browser could not retain this draft. Try again, or sign in without restoring this draft from the link below.');return}return signIn()}
     void write(current?.id,plan)
   }
   function moveStop(index:number,delta:number){setStops(old=>{const list=[...old];const target=index+delta;if(target<0||target>=list.length)return old;[list[index],list[target]]=[list[target],list[index]];return list})}
@@ -213,8 +225,9 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
   return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className="ri-builder ri-shell py-8">
     <nav aria-label={t("Breadcrumb","మీరు ఉన్న చోటు")} className="ri-builder-crumb"><a href="/">{tx("Home")}</a> / {editing?<><a href="/trips">{tx("My trips")}</a> / {t("Customize trip","ప్రయాణాన్ని రూపొందించండి")}</>:tx("My trips")}</nav>
     <section className={planningStyles.planningLead}><div><p className="ri-eyebrow">{editing?source.slug?t("Published package draft","ప్రచురించిన ప్యాకేజీ డ్రాఫ్ట్"):t("Build an independent itinerary","సొంత ప్రయాణ ప్రణాళిక రూపొందించండి"):t("Saved private planning drafts","సేవ్ చేసిన ప్రైవేట్ ప్రణాళికలు")}</p><h1>{editing?current?t("Edit trip draft","ప్రయాణ డ్రాఫ్ట్ మార్చండి"):source.slug?t("Plan this package","ఈ ప్యాకేజీ ప్లాన్ చేయండి"):t("Customize a trip","సొంత ప్రయాణం రూపొందించండి"):tx("My trips")}</h1><p>{editing?source.slug?t("Keep the curated itinerary and choose your dates and travelers.","నిర్ణీత మార్గాన్ని అలాగే ఉంచి మీ తేదీలు, ప్రయాణికులను ఎంచుకోండి."):t("Build your own route, select optional services and save a private plan. Estimates are not bookings.","మీ మార్గం రూపొందించి ఐచ్ఛిక సేవలు ఎంచుకుని ప్రైవేట్ ప్రణాళిక సేవ్ చేయండి. అంచనాలు బుకింగ్‌లు కావు."):t("Continue or edit saved drafts here. Demo bookings and holds are managed separately.","సేవ్ చేసిన డ్రాఫ్ట్‌లను ఇక్కడ కొనసాగించండి లేదా మార్చండి. డెమో బుకింగ్‌లు, హోల్డ్‌లు వేరుగా నిర్వహించబడతాయి.")}</p>{locale==="te"&&<small className={planningStyles.planningNote}>తెలుగు ప్రివ్యూ: కేటలాగ్ పేర్లు, మార్గ వివరాలు మరియు మీరు నమోదు చేసిన వివరాలు అసలు భాషలోనే ఉంటాయి.</small>}</div><div className={planningStyles.planningActions}>{editing?<><a href="/trips" className="ri-btn ri-btn-outline">{tx("My trips")}</a>{!source.slug&&<a href="/planner" className={planningStyles.textButton}>{t("Find a curated package instead","రూపొందించిన ప్యాకేజీ వెతకండి")}</a>}</>:<><a href="/customize" className="ri-btn ri-btn-primary">{tx("Create a custom trip")}</a><a href="/bookings" className="ri-btn ri-btn-outline">{t("Demo booking history","డెమో బుకింగ్ చరిత్ర")}</a></>}</div></section>
-    {guest&&editing&&<p className="ri-builder-tip">{tx("You can explore, customize and review without signing in. Your recognized public route choices will carry over when you sign in to save; private location, unrecognized stops, the day-by-day plan and notes must be re-entered.")}</p>}{editing&&serviceHint&&<div className="ri-builder-tip"><strong>{tx("Inspired by")} {serviceHint}</strong><p>{tx("The destination and service category have been selected for you. Adjust them freely. This is a generic trip allowance, not a booking, quoted provider rate or reserved service.")}</p></div>}<p role="status" className="ri-builder-status">{busy?editing?'Saving your draft…':'Deleting draft…':notice}</p>
-    {error&&<div className="ri-panel" role="alert">{tx(error)} {!trips&&<button className="ri-btn ri-btn-outline" onClick={()=>setRetry(retry+1)}>{tx("Retry")}</button>}</div>}
+    {editing&&baseline&&<div className="ri-builder-tip"><strong>{t('Starting point:','ప్రారంభ ప్రణాళిక:')} <span lang="en">{baseline.title}</span></strong><p>{t('Independent custom plan. Edit the copied route, day stops and public sight suggestions; optional activities remain subject to access and feasibility. No fixed tier, package price, hotel, ticket or booking entitlement is copied.','ఇది స్వతంత్ర సొంత ప్రణాళిక. కాపీ చేసిన మార్గం, రోజువారీ స్థలాలు, పబ్లిక్ సందర్శన సూచనలు మార్చుకోండి. కార్యక్రమాలు ప్రవేశం, సాధ్యతపై ఆధారితం. నిర్ణీత టియర్, ప్యాకేజీ ధర, హోటల్, టికెట్ లేదా బుకింగ్ హక్కు కాపీ కాదు.')}</p></div>}
+    {guest&&editing&&<p className="ri-builder-tip">{baseline?t("You can plan as a guest. The untouched published day plan can be restored after sign-in if the source is unchanged. Edited day-plan text, private locations and notes must be re-entered.","అతిథిగా ప్లాన్ చేయవచ్చు. పబ్లిక్ మూల ప్రణాళిక మారకపోతే మీరు మార్చని రోజువారీ ప్రణాళిక సైన్ ఇన్ తర్వాత తిరిగి వస్తుంది. మార్చిన రోజువారీ టెక్స్ట్, ప్రైవేట్ ప్రదేశాలు, నోట్స్ మళ్లీ నమోదు చేయాలి."):tx("You can explore, customize and review without signing in. Your recognized public route choices will carry over when you sign in to save; private location, unrecognized stops, the day-by-day plan and notes must be re-entered.")}</p>}{editing&&serviceHint&&<div className="ri-builder-tip"><strong>{tx("Inspired by")} {serviceHint}</strong><p>{tx("The destination and service category have been selected for you. Adjust them freely. This is a generic trip allowance, not a booking, quoted provider rate or reserved service.")}</p></div>}<p role="status" className="ri-builder-status">{busy?editing?'Saving your draft…':'Deleting draft…':notice}</p>
+    {error&&<div className="ri-panel" role="alert">{baselineError?t('This published package cannot be used to start a custom plan. It may have changed or been archived.','ఈ ప్రచురించిన ప్యాకేజీతో సొంత ప్రయాణం ప్రారంభించలేము. ఇది మారి ఉండవచ్చు లేదా ఆర్కైవ్ అయి ఉండవచ్చు.'):tx(error)} {baselineError&&<a href="/customize" className="ri-btn ri-btn-outline">{t('Start a blank custom trip','ఖాళీ సొంత ప్రయాణం ప్రారంభించండి')}</a>} {!trips&&<button className="ri-btn ri-btn-outline" onClick={()=>setRetry(retry+1)}>{tx("Retry")}</button>}</div>}
     {!trips&&!error&&<p className="ri-loading" role="status">Getting your trip ready…</p>}
     {trips&&!editing&&(trips.length?<section className="ri-builder-saved">{trips.map(trip=><TripSummary key={trip.id} trip={trip} busy={busy} remove={()=>write(trip.id)}/>)}</section>:<div className="ri-builder-empty"><div><p className="ri-eyebrow">{tx("Start planning")}</p><h2>{guest?t("Sign in to view your drafts","డ్రాఫ్ట్‌లు చూడడానికి సైన్ ఇన్ చేయండి"):t("No saved drafts yet","ఇంకా సేవ్ చేసిన డ్రాఫ్ట్‌లు లేవు")}</h2><p>{guest?t('Sign in to see and save your private trips. You can design a new route as a guest first.','ప్రైవేట్ ప్రయాణాలను చూడడానికి, సేవ్ చేయడానికి సైన్ ఇన్ చేయండి. ముందుగా అతిథిగా కొత్త మార్గం రూపొందించవచ్చు.'):t('Save a curated tour or create your own route from scratch. Nothing is booked until you choose to proceed.','రూపొందించిన టూర్ సేవ్ చేయండి లేదా మీ సొంత మార్గం సృష్టించండి. మీరు నిర్ణయం తీసుకునే వరకు బుకింగ్ జరగదు.')}</p>{guest&&<a href="/login?returnTo=%2Ftrips" className="ri-btn ri-btn-primary mr-2">{tx("Sign in to my trips")}</a>}<a href="/packages" className="ri-btn ri-btn-outline">{tx("Browse tours")}</a></div></div>)}
     {editing&&trips&&<div className="ri-builder-layout">
