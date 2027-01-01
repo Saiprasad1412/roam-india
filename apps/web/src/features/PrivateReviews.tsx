@@ -109,14 +109,14 @@ export function PrivateReviews({staff=false}:{staff?:boolean}) {
 
   return <>{!staff&&<Header/>}<main lang={staff?'en':locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-2xl px-5 py-10">
     <a className={link} href={staff?'/workspace/support':'/account'}>{tx(staff?'Support workspace':'Account')}</a>
-    <h1 className="my-5 text-3xl font-semibold">{tx(staff?'Moderate demo reviews':'Private demo reviews')}</h1>
+    <section className="ri-page-lead"><h1>{tx(staff?'Moderate demo reviews':'Private demo reviews')}</h1></section>
     <p>{tx("Local simulation only. These reviews are never published and do not verify travel.")}</p>
     {!staff && <p>{tx("Active demo bookings appear when all three planning checks are complete. Only submitted drafts reach support.")}</p>}
     <button className={link+' my-4'} disabled={waiting} onClick={()=>{setNotice('');refresh(v=>v+1)}}>{tx("Refresh")}</button>
     <p role="status">{tx(collection.status==='redirecting'?'Redirecting to sign in.':waiting?'Updating reviews…':notice)}</p>
     {error && <p role="alert">{tx(error)}</p>}
     {!waiting && !error && collection.status==='ready' && !rows.length && <p>{tx(staff?'No pending submissions here.':'No eligible demo bookings here.')}</p>}
-    {rows.slice(0,10).map(row=><article className="my-5 border-t border-ink/15 pt-4" key={row.reference+row.revision}>
+    {rows.slice(0,10).map(row=><article className="ri-panel my-5" key={row.reference+row.revision}>
       <h2 className="text-xl font-semibold wrap-anywhere" lang="en">{staff?'Submission '+row.reference:row.title+' · '+row.date}</h2>
       <p className="my-3">{tx(row.status==='changes'?'Changes requested. Edit and save before resubmitting.':row.status)} · {tx('Revision')} {row.revision}</p>
       {!staff && ['new','draft','changes'].includes(row.status)

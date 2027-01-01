@@ -68,7 +68,7 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
  }
  const authLink='/login?returnTo='+encodeURIComponent(returnTo)
  return <><Header/><main id="main-content" tabIndex={-1} className={styles.shell} lang={locale}>
-  <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/group-departures">{tr("Join a Trip")}</a><Icon name="arrow"/><span>Departure details</span></nav>
+  <nav aria-label="Breadcrumb" className={styles.detailBreadcrumb}><a href="/group-departures">{locale==="te"?"సోలో ట్రిప్స్":"Solo Trips"}</a><Icon name="arrow"/><span>Departure details</span></nav>
   <header className={styles.detailIntro}><div><p className={styles.eyebrowLight}>{group.region} · Essential shared batch</p><h1>{group.title}</h1><p>{group.days} {group.days===1?'day':'days'}{group.days>1?' · '+(group.days-1)+' nights':''} · {dateLabel(group.date)} · Fixed group route</p></div><div className={styles.detailBadges}><AvailabilityBadge row={group}/><StateBadge state={group.state}/></div></header>
   <div className={styles.detailHero}><TravelPhoto region={group.region} destination={group.destination} imageKey={tour.image_key??undefined} hero sizes="(max-width:760px) 100vw, 82vw"/><div className={styles.detailHeroShade}/><div className={styles.detailRoute}><span>Published route · destination photograph</span><strong>{group.route_stops.length?group.route_stops.join(' → '):group.pickup+' → '+group.end_city}</strong></div></div>
   {notice&&<div className={styles.notice} role="status"><Icon name="info"/>{tr(notice)}</div>}

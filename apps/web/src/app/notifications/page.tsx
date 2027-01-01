@@ -50,7 +50,7 @@ export default function Notifications(){
  return <><Header/><main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
   <nav aria-label={tx("Breadcrumb")} className="text-sm text-muted"><a href="/account" className={link}>{tx("Account")}</a> / {tx("Notifications")}</nav>
   <section className="ri-page-lead"><p className="ri-eyebrow">{tx("Your private activity")}</p><h1>{tx("Notifications")}</h1><p>{tx("Follow your demo bookings, seat holds and shared-trip changes.")}</p></section>
-  <div className="ri-panel"><p className="text-sm text-muted">{tx("Group and waitlist updates are observed when you open or refresh notifications. No real reservation, charge or refund, email or external message.")}</p></div>
+  <p className="text-sm text-muted">{tx('Group and waitlist updates are observed when you open or refresh notifications. No real reservation, charge or refund, email or external message.')}</p>
   <div className="my-5 flex flex-wrap items-center justify-between gap-3"><p role="status">{busy?tx('Updating notifications.'):page&&!error?page.unread+' '+tx('unread'):''}</p><button type="button" className="ri-btn ri-btn-outline" disabled={busy} onClick={refreshLatest}>{tx("Refresh latest")}</button></div>
   {error&&<div className="ri-empty"><p role="alert">{tx(error)}</p><button type="button" className="ri-btn ri-btn-outline mt-3" disabled={busy} onClick={retry}>{tx("Retry this page")}</button></div>}
   <section aria-label={tx("Notification list")} aria-busy={busy}>

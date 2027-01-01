@@ -110,3 +110,19 @@
 @media(max-width:680px){.finderSteps button{flex-direction:column;align-items:center;text-align:center;padding:8px 5px;font-size:11px}.finderActions{justify-content:space-between}.resultTools{align-items:stretch}.shareField{width:100%}}
 .wishControls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;gap:12px;margin-top:18px;padding:17px;border:1px solid #dce6d9;border-radius:14px;background:#fff}.wishControls label{min-width:0;font-weight:650;color:#315b47;font-size:13px}
 @media(max-width:680px){.wishControls{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px}.wishControls label:nth-child(3){grid-column:1/-1}.wishControls button{grid-column:1/-1;width:100%}}
+/* Planning surfaces are working tools, not promotional landing pages. */
+.planningLead{display:flex;justify-content:space-between;align-items:flex-start;gap:22px;padding:20px 0 22px;border-bottom:1px solid #dce5dc;margin:0 0 20px;min-width:0}
+.planningLead>div:first-child{flex:1;min-width:0}
+.planningLead h1{font:400 clamp(2rem,4vw,3.15rem)/1.12 Georgia,serif;color:#173d33;letter-spacing:-.035em;margin:4px 0 9px;overflow-wrap:anywhere}
+.planningLead p:not(:global(.ri-eyebrow)):not(.kicker){font-size:15px;line-height:1.55;color:#50685a;max-width:720px;margin:0}
+.planningLead .planningNote{display:block;font-size:12px;line-height:1.4;color:#627268;margin-top:9px}
+.planningActions{display:flex;flex-direction:column;align-items:flex-end;gap:8px;max-width:280px;min-width:0;flex-shrink:0}
+.planningActions span{font-size:12px;color:#516b5c;text-align:right;line-height:1.4}
+.planningActions a{white-space:normal;text-align:center;min-height:44px}
+.planningToolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:20px 0 12px}
+.planningToolbar h2{font:500 clamp(1.4rem,2.3vw,1.85rem)/1.2 Georgia,serif;color:#234b38;margin:0}
+.planningToolbar span{font-size:13px;color:#4e6a58}
+.guestStrip{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:12px 0;padding:14px 16px;background:#f1f6ed;border:1px solid #d5e3d1;border-radius:12px}
+.guestStrip p{font-size:13px;line-height:1.5;color:#3d5a49;max-width:720px}
+.guestStrip a{flex-shrink:0;white-space:normal}
+@media(max-width:700px){.planningLead{padding:10px 0 16px;gap:13px;flex-direction:column;margin-bottom:14px}.planningActions{align-items:flex-start;width:100%;max-width:none;flex-direction:row;flex-wrap:wrap}.planningActions span{width:100%;text-align:left}.planningLead h1{font-size:2.2rem}.planningLead p:not(.kicker){font-size:14px!important}.guestStrip{flex-direction:column;align-items:flex-start}.guestStrip a{width:100%;text-align:center}}

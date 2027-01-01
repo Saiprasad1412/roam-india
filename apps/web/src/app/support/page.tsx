@@ -93,9 +93,9 @@ export default function Support() {
     <Header/>
     <main lang={locale} id="main-content" tabIndex={-1} className="ri-workflow mx-auto max-w-3xl px-5 py-10">
       <nav className="flex flex-wrap gap-5 text-brand underline">
-        <a href="/account">{tx("Account")}</a><a href="/support">{tx("All requests")}</a><a href="/bookings">{tx("Demo bookings")}</a>
+        <a href="/account">{tx('Account')}</a>{detail&&<a href="/support">{tx('All requests')}</a>}
       </nav>
-      <h1 className="mt-7 text-3xl font-semibold">{tx(guest?'How can we help?':'Support requests')}</h1>
+      <section className="ri-page-lead"><h1>{tx(guest?'How can we help?':'Support requests')}</h1></section>
       <p className="my-4 font-semibold">{tx("Demo support, no agent is contacted. Use fictional text only, without numbers, links, names or private details. Claimed cases can receive simulated responses.")}</p>
       <p role="status">{tx(busy?'Saving…':notice || (!guest && !tickets && !error?'Loading requests…':''))}</p>
       {error && <p role="alert" className="my-4">{tx(error)} <button className="underline"
@@ -134,11 +134,12 @@ export default function Support() {
         </button>
       </section>}
       {tickets && !detail && <>
+        <details className="ri-panel" open={!!booking||tickets.length===0}><summary className="cursor-pointer font-semibold">{tx('New request')}</summary>
         <form method="post" className="grid gap-4" onSubmit={event=>{
           event.preventDefault()
           void save('create',event.currentTarget)
         }}>
-          <h2 className="text-xl font-semibold">{tx("New request")}</h2>
+
           {booking && <p className="wrap-anywhere">{tx("Demo booking")}: <span lang="en">{booking}</span> <a href="/support" className="underline">{tx("Remove reference")}</a></p>}
           <label>{tx("Category")}<select className={field} name="category" defaultValue={booking?'Demo booking':''} required>
             <option value="">{tx("Choose category")}</option>
@@ -148,7 +149,7 @@ export default function Support() {
           <Message/>
           <button className={button} disabled={busy}>{tx("Save local request")}</button>
         </form>
-        <h2 className="mt-10 mb-4 text-xl font-semibold">{tx("Your requests")}</h2>
+        </details><h2 className="mt-8 mb-4 text-xl font-semibold">{tx('Your requests')}</h2>
         {!tickets.length && <p>{tx("No requests yet.")}</p>}
         <ul className="divide-y divide-ink/15">
           {tickets.map(item=><li key={item.id} className="py-4">

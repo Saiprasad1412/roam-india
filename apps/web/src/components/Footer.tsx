@@ -6,10 +6,10 @@ import {useLocale} from '@/lib/locale'
 import {shellText} from '@/lib/shellLocale'
 import './footer.css'
 const groups=[
- {title:'Company',links:[['About Roam India','/about'],['Become a Partner','/become-partner'],['Contact Support','/support']]},
- {title:'Explore',links:[['Destinations','/destinations'],['Tour Packages','/packages'],['Join a Trip','/group-departures'],['Travel Services','/services'],['Weekend Getaways','/packages?days=2']]},
- {title:'Plan & Manage',links:[['Trip Finder','/planner'],['Plan My Trip','/customize'],['Trip Cost Calculator','/cost-calculator'],['My Trips','/trips'],['Travel Collections','/collections'],['Trip Planning Circle','/collaborate'],['Wishlist','/wishlist'],['My Account','/account']]},
- {title:'Help & Information',links:[['Help Centre','/help'],['Cancellation & refund','/terms#cancellation'],['Privacy Policy','/privacy'],['Cookie information','/privacy#cookies'],['Preview Terms','/terms'],['Photo Credits','/photo-credits']]}
+ {title:'Explore',links:[['Tour Packages','/packages'],['Destinations','/destinations'],['Solo Trips','/group-departures']]},
+ {title:'Plan',links:[['Trip Finder','/planner'],['Build a custom trip','/customize'],['Travel Services','/services'],['Trip Cost Calculator','/cost-calculator']]},
+ {title:'Manage',links:[['Trip dashboard','/account'],['Saved trip plans','/trips'],['My reservations','/bookings'],['Wishlist','/wishlist']]},
+ {title:'Help & Information',links:[['Help Centre','/help'],['Contact Support','/support'],['About Roam India','/about'],['Become a Partner','/become-partner'],['Privacy Policy','/privacy'],['Cancellation & refund','/terms#cancellation'],['Preview Terms','/terms'],['Photo Credits','/photo-credits']]}
 ] as const
 export function Footer(){
  const pathname=usePathname()
