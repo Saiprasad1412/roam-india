@@ -38,3 +38,5 @@
 .sequence .next{margin-top:7px;font-weight:750;border-color:transparent;color:var(--brand,#17695e);padding-left:0}
 .credit{margin-top:8px;font-size:11px}
 @media(max-width:480px){.controls button,.pan button{min-height:30px;min-width:30px;}.canvas{border-radius:10px}.sequence button{min-height:40px}.map{min-height:165px}.controls,.pan{gap:2px}}
+
+@media(max-width:480px){.controls,.pan{position:static;display:flex;justify-content:center;gap:5px;flex-wrap:wrap;padding:5px 8px;background:#f5faf8}.controls{border-top:1px solid #b0cbc7}.controls button,.pan button{min-height:44px;min-width:44px}.sequence button{min-height:44px}}
