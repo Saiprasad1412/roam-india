@@ -4,8 +4,9 @@ import {privateText} from './privateLocale'
 import {useState} from 'react'
 import {initialDayPlan,resizeDayPlan,moveDayPlan,routeChoices,itineraryError,type DayPlan} from './customItinerary'
 import styles from './CustomItinerary.module.css'
+import {tripDayDate} from './customPreferences'
 
-export function CustomItinerary({plan,days,stops,onChange}:{plan:DayPlan[]|null;days:number;stops:string[];onChange:(next:DayPlan[]|null)=>void}){
+export function CustomItinerary({plan,days,stops,date,onChange}:{plan:DayPlan[]|null;days:number;stops:string[];date?:string;onChange:(next:DayPlan[]|null)=>void}){
  const {locale,t}=useLocale();const tx=(english:string)=>privateText(locale,english)
  const [notice,setNotice]=useState('')
  const choices=routeChoices(stops)
@@ -34,10 +35,10 @@ export function CustomItinerary({plan,days,stops,onChange}:{plan:DayPlan[]|null;
    <ol className={styles.days}>{plan.map((day,index)=>{
     const stopValid=choices.includes(day.stop)
     return <li key={index} className={styles.day}>
-     <div className={styles.dayHead}><span className={styles.dayNumber}>{tx("Day")} {index+1}</span><div className={styles.move}><button type="button" aria-label={t('Move day '+(index+1)+' earlier',(index+1)+' రోజును ముందుకు మార్చండి')} disabled={index===0} onClick={()=>{onChange(moveDayPlan(plan,index,-1));setNotice('Day moved to position '+index+'.')}}>&uarr;</button><button type="button" aria-label={t('Move day '+(index+1)+' later',(index+1)+' రోజును వెనక్కి మార్చండి')} disabled={index===plan.length-1} onClick={()=>{onChange(moveDayPlan(plan,index,1));setNotice('Day moved to position '+(index+2)+'.')}}>&darr;</button></div></div>
+     <div className={styles.dayHead}><span className={styles.dayNumber}>{tx("Day")} {index+1}{date&&tripDayDate(date,index)?" · "+tripDayDate(date,index):""}</span><div className={styles.move}><button type="button" aria-label={t('Move day '+(index+1)+' earlier',(index+1)+' రోజును ముందుకు మార్చండి')} disabled={index===0} onClick={()=>{onChange(moveDayPlan(plan,index,-1));setNotice('Day moved to position '+index+'.')}}>&uarr;</button><button type="button" aria-label={t('Move day '+(index+1)+' later',(index+1)+' రోజును వెనక్కి మార్చండి')} disabled={index===plan.length-1} onClick={()=>{onChange(moveDayPlan(plan,index,1));setNotice('Day moved to position '+(index+2)+'.')}}>&darr;</button></div></div>
      <label>{tx("Overnight or visiting stop")}<select aria-invalid={!stopValid||undefined} value={stopValid?day.stop:''} onChange={event=>update(index,{stop:event.target.value})}><option value="">{tx("Choose a stop")}</option>{choices.map(stop=><option key={stop} value={stop}>{stop}</option>)}</select></label>
      {!stopValid&&<p className={styles.warningText}>{day.stop?'Previous stop: '+day.stop+'. ':''}{tx("Choose one of the current route stops. Your attraction entries are still here.")}</p>}
-     <div className={styles.attractions}>{day.attractions.map((attraction,i)=><div className={styles.attraction} key={i}><label>{tx("Attraction")} {i+1}<input type="text" value={attraction} placeholder={tx("e.g. a viewpoint or museum")} maxLength={80} onChange={event=>update(index,{attractions:day.attractions.map((old,j)=>j===i?event.target.value:old)})}/></label><button type="button" aria-label={t('Remove Day '+(index+1)+' attraction '+(i+1),(index+1)+' రోజు '+(i+1)+' సందర్శన స్థలం తొలగించండి')} onClick={()=>update(index,{attractions:day.attractions.filter((_,j)=>j!==i)})}>{tx("Remove")}</button></div>)}</div>
+     <div className={styles.attractions}>{day.attractions.map((attraction,i)=><div className={styles.attraction} key={i}><label>{tx("Attraction")} {i+1}<input type="text" value={attraction} placeholder={tx("e.g. a viewpoint or museum")} maxLength={80} onChange={event=>update(index,{attractions:day.attractions.map((old,j)=>j===i?event.target.value:old)})}/></label><div className={styles.move}><button type="button" disabled={i===0} aria-label={t("Move attraction earlier","ప్రదేశాన్ని ముందుకు మార్చండి")} onClick={()=>{const values=[...day.attractions];[values[i-1],values[i]]=[values[i],values[i-1]];update(index,{attractions:values})}}>↑</button><button type="button" disabled={i===day.attractions.length-1} aria-label={t("Move attraction later","ప్రదేశాన్ని వెనుకకు మార్చండి")} onClick={()=>{const values=[...day.attractions];[values[i+1],values[i]]=[values[i],values[i+1]];update(index,{attractions:values})}}>↓</button></div><button type="button" aria-label={t('Remove Day '+(index+1)+' attraction '+(i+1),(index+1)+' రోజు '+(i+1)+' సందర్శన స్థలం తొలగించండి')} onClick={()=>update(index,{attractions:day.attractions.filter((_,j)=>j!==i)})}>{tx("Remove")}</button></div>)}</div>
      <button type="button" className={styles.add} disabled={day.attractions.length>=3||count>=18} onClick={()=>update(index,{attractions:[...day.attractions,'']})}>{tx("+ Add attraction")}</button>
     </li>
    })}</ol>
@@ -46,7 +47,7 @@ export function CustomItinerary({plan,days,stops,onChange}:{plan:DayPlan[]|null;
   </div>}
  </section>
 }
-export function DayPlanSummary({plan}:{plan:readonly DayPlan[]}){
+export function DayPlanSummary({plan,date}:{plan:readonly DayPlan[];date?:string}){
  const {locale,t}=useLocale();const tx=(english:string)=>privateText(locale,english)
- return <section lang={locale} className={styles.review}><h3>{tx("Your day-by-day plan")}</h3><ol>{plan.map((day,index)=><li key={index}><strong>{tx("Day")} {index+1}: {day.stop}</strong>{day.attractions.length>0?<ul>{day.attractions.map((text,i)=><li key={i}>{text}</li>)}</ul>:<p>{tx("Free time / activities to be decided.")}</p>}</li>)}</ol><p className={styles.disclosure}>{tx("Personal itinerary preferences only. No timed or contracted arrangements.")}</p></section>
+ return <section lang={locale} className={styles.review}><h3>{tx("Your day-by-day plan")}</h3><ol>{plan.map((day,index)=><li key={index}><strong>{tx("Day")} {index+1}{date&&tripDayDate(date,index)?" · "+tripDayDate(date,index):""}: {day.stop}</strong>{day.attractions.length>0?<ul>{day.attractions.map((text,i)=><li key={i}>{text}</li>)}</ul>:<p>{tx("Free time / activities to be decided.")}</p>}</li>)}</ol><p className={styles.disclosure}>{tx("Personal itinerary preferences only. No timed or contracted arrangements.")}</p></section>
 }

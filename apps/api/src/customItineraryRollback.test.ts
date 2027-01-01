@@ -32,5 +32,16 @@ test('optional custom day plan persists, rearranges, protects owner and legacy u
   assert.equal((await trips(db,user,false,{id},{action:'update',plan:{...legacy,custom_days:3}})).status,409)
   assert.equal((await trips(db,other,false,{id},{action:'update',plan})).status,404)
   assert.deepEqual((await trips(db,user,false,{id},{action:'update',plan:{...plan,custom_itinerary:null}})).items![0].custom_itinerary,null)
+  const modular={...legacy,custom_services:['transport','stay'] as PlanInput['custom_services'],custom_preferences:{roomOccupancy:1 as const,roomCount:2,vehicleType:'suv' as const,vehicleCount:1,pickup:'door' as const,return:'route' as const,originCity:' Hyderabad ',budget:35000}}
+  const updated=await trips(db,user,false,{id},{action:'update',plan:modular})
+  assert.equal(updated.status,200)
+  assert.deepEqual(updated.items![0].custom_preferences,{...modular.custom_preferences,originCity:'Hyderabad'})
+  assert.deepEqual(updated.items![0].custom_estimate?.breakdown,{stay:4200,meals:0,transport:9200,activities:0})
+  assert.equal((await trips(db,other,true,{id},null)).status,404)
+  const {custom_preferences:__,...oldClient}=modular
+  assert.deepEqual((await trips(db,user,false,{id},{action:'update',plan:oldClient})).items![0].custom_preferences,updated.items![0].custom_preferences)
+  assert.equal((await trips(db,user,false,{id},{action:'update',plan:{...oldClient,travelers:3}})).status,409)
+  assert.equal((await trips(db,user,false,{id},{action:'update',plan:{...modular,custom_preferences:{...modular.custom_preferences,roomCount:1}}})).status,400)
+  assert.deepEqual((await trips(db,user,false,{id},{action:'update',plan:{...oldClient,custom_preferences:null}})).items![0].custom_preferences,null)
  }finally{await db.query('ROLLBACK');db.release();await fixturePool.end()}
 })

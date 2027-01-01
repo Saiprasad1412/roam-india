@@ -58,3 +58,6 @@ GRANT EXECUTE ON FUNCTION public.demo_group_waitlist_action(uuid,bytea,text,uuid
 GRANT EXECUTE ON FUNCTION public.planning_circle_action(uuid,bytea,text,uuid,uuid,jsonb,bytea) TO travel_app;
 
 GRANT EXECUTE ON FUNCTION public.private_collection_action(uuid,bytea,text,uuid,uuid,jsonb) TO travel_app;
+
+-- 040: owner-RLS scoped private custom preferences.
+GRANT SELECT(custom_preferences), INSERT(custom_preferences), UPDATE(custom_preferences) ON trip_plans TO travel_app;

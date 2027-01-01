@@ -1,10 +1,15 @@
+import type {CustomPreferences} from '../../../../contracts/trips'
+import {vehiclePlanning,customPreferenceError} from './customPreferences'
 type Service='stay'|'meals'|'transport'|'activities'
-export function builderEstimate(input:{days:number;travelers:number;services:Service[];stay:string;transport:string}){
+export function builderEstimate(input:{days:number;travelers:number;services:Service[];stay:string;transport:string;preferences?:CustomPreferences|null}){
  const {days,travelers:n}=input
  if(!Number.isInteger(days)||days<1||days>14||!Number.isInteger(n)||n<1||n>12)return null
  const room=input.stay==='Lodge'?1100:input.stay==='Homestay'?1500:2100
+ const p=input.preferences
+ if(p&&customPreferenceError(p,days,n,input.services,input.transport))return null
+ const vehicle=vehiclePlanning[p?.vehicleType??'sedan']
  const selected=new Set(input.services)
- const breakdown={stay:selected.has('stay')?Math.ceil(n/2)*room*(days-1):0,meals:selected.has('meals')?600*n*days:0,transport:selected.has('transport')?(input.transport==='Self-arranged'?0:input.transport==='Private'?Math.ceil(n/4)*3300*days:850*n*days):0,activities:selected.has('activities')?400*n*days:0}
+ const breakdown={stay:selected.has('stay')?(p?.roomCount??Math.ceil(n/(p?.roomOccupancy??2)))*room*(days-1):0,meals:selected.has('meals')?600*n*days:0,transport:selected.has('transport')?(input.transport==='Self-arranged'?0:input.transport==='Private'?(p?.vehicleCount??Math.ceil(n/vehicle.capacity))*vehicle.rate*days:850*n*days):0,activities:selected.has('activities')?400*n*days:0}
  const subtotal=Object.values(breakdown).reduce((a,b)=>a+b,0)
  return {low:Math.ceil(subtotal*.85/100)*100,high:Math.ceil(subtotal*1.25/100)*100,breakdown}
 }

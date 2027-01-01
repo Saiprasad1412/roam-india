@@ -1,5 +1,15 @@
 import type {TourTier} from './catalog'
 export interface CustomDay {stop:string; attractions:string[]}
+export interface CustomPreferences {
+  roomOccupancy: 1|2|3|4
+  roomCount: number|null
+  vehicleType: 'sedan'|'suv'|'minibus'
+  vehicleCount: number|null
+  pickup: 'route'|'door'
+  return: 'route'|'door'
+  originCity: string|null
+  budget: number|null
+}
 export interface PlanInput {
   destination:string
   slug:string | null
@@ -13,6 +23,7 @@ export interface PlanInput {
   custom_days?:number|null
   custom_stops?:string[]
   custom_itinerary?:CustomDay[]|null
+  custom_preferences?:CustomPreferences|null
   start_mode?:'meetup'|'door'|null
   origin_city?:string|null
   custom_services?:('stay'|'meals'|'transport'|'activities')[]|null

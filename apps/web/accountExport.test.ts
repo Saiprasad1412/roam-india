@@ -36,3 +36,12 @@ test('canonical public package filters survive sign-in without accepting arbitra
  assert.equal(ret('/packages?activity=canoe&region=Kerala'),'/packages?region=Kerala&activity=canoe')
  for(const path of ['/packages?next=//evil.invalid','/packages?days=long-weekend&days=4','/packages?activity=invalid','/packages?budget=1e3','/packages?activity=hike#external'])assert.equal(ret(path),'/account')
 })
+test('limited trip export projects validated planning scalars but never private origin, addresses or arbitrary notes',()=>{
+ const trip={id,slug:null,title:null,date:'2027-04-01',travelers:4,price:null,estimate:null,room_occupancy:2,room_count:2,vehicle_type:'suv',vehicle_count:1,pickup_preference:'door',return_preference:'route',budget_target:50000,originCity:'DO_NOT_EXPORT',notes:'DO_NOT_EXPORT'}
+ const report=projectSection('trips',[trip])!
+ assert.equal(report.records[0].room_count,2)
+ assert.equal(report.records[0].vehicle_type,'suv')
+ assert.ok(!JSON.stringify(report).includes('DO_NOT_EXPORT'))
+ assert.equal(projectSection('trips',[{...trip,vehicle_type:'fake'}]),null)
+ assert.equal(projectSection('trips',[{...trip,budget_target:Infinity}]),null)
+})
