@@ -231,6 +231,6 @@ export function PackageBrowser({initial}:{initial:SearchState}){
        <button className={styles.pageStep} type="button" disabled={page>=pageSummary.pages} onClick={()=>movePage(Math.min(pageSummary.pages,page+1))} aria-label={tx("Next page")}><span className={styles.pageStepLabel}>{tx("Next")}</span><span aria-hidden="true">›</span></button>
       </div>
      </nav>}
-   </div></div><RecentlyViewedTrips/>
+   <RecentlyViewedTrips/></div></div>
  </main></>
 }

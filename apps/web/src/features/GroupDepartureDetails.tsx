@@ -9,7 +9,7 @@ import type {Tour} from '../../../../contracts/catalog'
 import {money} from './tours'
 import {TierDetailedPlan} from './TierDetailedPlan'
 import {experienceSummary} from './routeHighlights'
-import {type Group,type Reservation,type Action,Icon,StateBadge,AvailabilityBadge,SeatInventory,ReservationCard,dateLabel} from './GroupDepartures'
+import {type Group,type Reservation,type Action,Icon,StateBadge,AvailabilityBadge,SeatInventory,ReservationCard,dateLabel,soloAdvance} from './GroupDepartures'
 import styles from './GroupDeparturesEditorial.module.css'
 import {groupAvailability,availabilityCheckedLabel} from './groupAvailability'
 import {GroupWaitlist} from './GroupWaitlistPanel'
@@ -17,16 +17,17 @@ import {waitlistOpportunity} from './groupWaitlist'
 
 export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
  const {locale}=useLocale(),tr=(value:string)=>publicTravelLabel(locale,value)
- const [group,setGroup]=useState(initial),[quantity,setQuantity]=useState('1'),[retry,setRetry]=useState(0),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[reservations,setReservations]=useState<Reservation[]>([])
+ const [group,setGroup]=useState(initial),[retry,setRetry]=useState(0),[busy,setBusy]=useState(''),[notice,setNotice]=useState(''),[reservations,setReservations]=useState<Reservation[]>([])
  const [catalogue,setCatalogue]=useState<'loading'|'ready'|'unavailable'|'error'>('ready')
  const [lastChecked,setLastChecked]=useState<number|null>(null),[publicRefresh,setPublicRefresh]=useState(0)
  const [auth,setAuth]=useState<'loading'|'guest'|'ready'|'error'>('loading')
  const keys=useRef(new Map<string,string>()),reservationHeading=useRef<HTMLHeadingElement>(null),focusReservation=useRef(false)
- const cap=Math.min(12,group.remaining),units=Number(quantity),valid=Number.isInteger(units)&&units>=1&&units<=cap
+ const advance=soloAdvance(group.price)
  const availability=groupAvailability(group)
  const eligible=availability.canHold&&catalogue==='ready'
  const returnTo='/group-departures/'+group.id
  const selected=useMemo(()=>reservations.filter(item=>item.slug===group.slug&&item.date===group.date),[reservations,group.slug,group.date])
+ const activeReservation=selected.some(item=>['Held','Reserved'].includes(item.reservation))
  const offer=tour.tiers?.Essential
  const batchTour:Tour=useMemo(()=>({...tour,price:group.price,price_basis:group.price_basis,tiers:offer?{Essential:{...offer,price:group.price}}:tour.tiers}),[tour,group.price,group.price_basis,offer])
  useEffect(()=>{
@@ -63,7 +64,7 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
     if(!response.ok)throw Error()
     keys.current.delete(tag)
     if(action==='hold')focusReservation.current=true
-    setNotice(action==='hold'?'Seats held for up to 10 minutes. Confirm your demo reservation below.':action==='reserve'?'Demo reservation saved. Batch confirms once every seat is reserved.':'Demo reservation cancelled.')
+    setNotice(action==='hold'?'One seat held for up to 10 minutes. Complete the test advance checkout below.':action==='pay_success'?'Test advance recorded. Batch confirms when every seat is reserved.':action==='pay_failure'?'Test payment failed; seat released.':'Demo reservation cancelled.')
     setCatalogue('loading');setRetry(n=>n+1)
    }catch{setNotice('Change not confirmed. Check your reservations before retrying.');setCatalogue('loading');setRetry(n=>n+1)}finally{setBusy('')}
  }
@@ -99,17 +100,17 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
       <article><span className={styles.experienceIcon}><Icon name="pin"/></span><div><h3>Sightseeing</h3><p lang="en">{experienceSummary(tour,"Essential")}</p><small>Refer to the named daily activities and exclusions in the itinerary.</small></div></article>
       <article><span className={styles.experienceIcon}><Icon name="info"/></span><div><h3>Meetup and return</h3><p lang="en">{group.pickup} → {group.end_city}</p><small>Published meeting city and return city. A precise address or time is not confirmed.</small></div></article>
      </div>
-     <p className={styles.experienceDisclosure}>Join alone or with friends. Participant identities, exact room pairing, properties, operators and real departure fulfillment are not guaranteed.</p>
+     <p className={styles.experienceDisclosure}>Each traveller reserves independently from their own account. Participant identities, exact room pairing, properties, operators and real departure fulfillment are not guaranteed.</p>
     </section>
     <section className={styles.detailItinerary}><p className={styles.eyebrowLight}>{tr("The published itinerary")}</p><h2>{tr("Day-by-day route")}</h2><div lang="en"><TierDetailedPlan tour={batchTour} tier="Essential"/></div></section>
     <section id="batch-reservations" className={styles.myReservations} aria-labelledby="batch-reservations-heading"><div className={styles.reservationHeader}><div><p className={styles.eyebrowLight}>{tr("For this departure only")}</p><h2 id="batch-reservations-heading" ref={reservationHeading} tabIndex={-1}>{tr("My trip reservations")}</h2></div>{auth==='guest'&&<a href={authLink} className={styles.secondary}>{tr("Sign in")} <Icon name="arrow"/></a>}</div>
-     {auth==='loading'?<p className={styles.subtle}>Checking your reservations…</p>:auth==='guest'?<p className={styles.subtle}>{tr("Sign in to view holds or reservations for this exact batch.")}</p>:auth==='error'?<p className={styles.subtle}>Could not load reservations. <button className={styles.textButton} onClick={()=>setRetry(n=>n+1)}>{tr("Retry")}</button></p>:selected.length?<div className={styles.reservationList}>{selected.map(item=><ReservationCard key={item.id} item={item} busy={catalogue==='ready'?busy:'refresh'} change={change} batchId={group.id}/>)}</div>:<p className={styles.subtle}>{tr("No current reservation for this batch. Choose seats to start.")}</p>}
+     {auth==='loading'?<p className={styles.subtle}>Checking your reservations…</p>:auth==='guest'?<p className={styles.subtle}>{tr("Sign in to view holds or reservations for this exact batch.")}</p>:auth==='error'?<p className={styles.subtle}>Could not load reservations. <button className={styles.textButton} onClick={()=>setRetry(n=>n+1)}>{tr("Retry")}</button></p>:selected.length?<div className={styles.reservationList}>{selected.map(item=><ReservationCard key={item.id} item={item} busy={catalogue==='ready'?busy:'refresh'} change={change} batchId={group.id}/>)}</div>:<p className={styles.subtle}>{tr("No current reservation for this batch. Hold one seat to start.")}</p>}
     </section>
     <GroupWaitlist group={group} alreadyReserved={auth==='ready'&&selected.some(item=>['Held','Reserved'].includes(item.reservation))} current={catalogue==='ready'&&lastChecked!==null&&auth!=='loading'&&auth!=='error'} revision={retry+publicRefresh} onInventoryRefresh={()=>{setCatalogue('loading');setPublicRefresh(n=>n+1)}}/>
     <section className={styles.detailPanel}><p className={styles.eyebrowLight}>{tr("Read before joining")}</p><h2>{tr("Group rules & cancellation")}</h2><div className={styles.policyDetails}>
       <details open><summary>{tr("When does a batch confirm?")}</summary><p>{tr("Only after every seat is reserved before the cutoff (00:00 IST on the listed date). Holds expire within ten minutes or at the cutoff, whichever is sooner. A reserved seat is not proof of actual travel; these are fictional demo batches.")}</p></details>
       <details><summary>{tr("Can I cancel my reservation?")}</summary><p>{tr("You can cancel a hold or reservation while this batch is filling. Once confirmed or completed, contact demo support. If the batch misses its confirmation cutoff it is cancelled. There is no actual charge, payment or refund.")}</p></details>
-      <details><summary>{tr("Solo and shared room arrangements")}</summary><p>{tr("Join alone with one seat, or choose seats for your party. Modelled lodging is twin-share if overnight. Room pairing, roommate identity, providers, admission and actual trip fulfillment are not guaranteed. Respect fellow travellers.")}</p></details>
+      <details><summary>{tr("Solo and shared room arrangements")}</summary><p>{tr("Each account can reserve one seat only. Modelled lodging is twin-share if overnight. Room pairing, roommate identity, providers, admission and actual trip fulfillment are not guaranteed. Respect fellow travellers.")}</p></details>
     </div><a href="/support" className={styles.textLink}>{tr("Help and support")} <Icon name="arrow"/></a></section>
    </div>
    <aside className={styles.detailAside} aria-label="Join this trip">
@@ -117,11 +118,14 @@ export function GroupDepartureDetails({initial,tour}:{initial:Group;tour:Tour}){
     <div className={styles.detailRate}><strong>{money(group.price)}</strong><span> / person</span></div><p className={styles.subtle}>Indicative demo batch rate. Taxes, independent travel to meetup and unlisted items excluded.</p>
     <div className={styles.asideDate}><Icon name="date"/><div><strong>{dateLabel(group.date)}</strong><small>Cutoff: {dateLabel(group.confirmation_deadline)}, 00:00 IST</small></div></div>
     <SeatInventory row={group}/><div className={styles.detailCheck}><span>{lastChecked?'Last checked: '+availabilityCheckedLabel(lastChecked):'Availability not yet checked'}{catalogue==='loading'&&lastChecked?' (refreshing)':catalogue!=='ready'&&lastChecked?' (last loaded result)':''}</span><button type="button" className={styles.textButton} disabled={catalogue==='loading'} onClick={()=>{setCatalogue('loading');setPublicRefresh(n=>n+1)}}>{tr("Refresh availability")}</button></div>
-    {eligible?<form className={styles.detailJoin} onSubmit={e=>{e.preventDefault();if(valid){if(auth==='guest'){location.assign(authLink);return}void change('hold',group.id,Number(new FormData(e.currentTarget).get('seats')))}}}><label htmlFor="batch-seats">Number of seats<input id="batch-seats" type="number" name="seats" min={1} max={cap} value={quantity} onChange={e=>setQuantity(e.target.value)} required/></label><div className={styles.totalLine}><span>Total estimate · {valid?units+' × per-person rate':''}</span><strong>{valid?money(group.price*units):'Choose valid seats'}</strong></div><button disabled={!!busy||!valid||auth==='loading'||auth==='error'} className={styles.primary}>{busy===group.id?'Holding…':auth==='guest'?'Sign in to hold seats':'Hold seats'}<Icon name="arrow"/></button><p className={styles.subtle}>Hold for up to 10 minutes, then confirm in My trip reservations. No actual charge.</p></form>:<div className={styles.closed}>{catalogue==='loading'?'Refreshing current inventory…':catalogue!=='ready'?'Unavailable until refreshed':availability.availability==='Temporarily unavailable'?'Seats temporarily held; check again later':availability.availability+'; reservations closed'}</div>}
-    {catalogue==='ready'&&lastChecked!==null&&waitlistOpportunity(group)&&<a href="#waitlist" className={styles.secondary}>Need more seats? Waitlist <Icon name="arrow"/></a>}
+    <div className={styles.detailJoin}><div className={styles.totalLine}><span>One seat · trip total</span><strong>{money(group.price)}</strong></div><div className={styles.totalLine}><span>Test advance due now</span><strong>{money(advance)}</strong></div><div className={styles.totalLine}><span>Remaining demo balance</span><strong>{money(group.price-advance)}</strong></div><p className={styles.subtle}>Draft demo balance deadline: {dateLabel(group.confirmation_deadline)}, 00:00 IST. No real payment or refund; final commercial policy is unconfirmed.</p>
+    {activeReservation?<a href="#batch-reservations" className={styles.primary}>View your seat / checkout <Icon name="arrow"/></a>:eligible?<button type="button" disabled={!!busy||auth==='loading'||auth==='error'} onClick={()=>{if(auth==='guest'){location.assign(authLink);return}void change('hold',group.id,1)}} className={styles.primary}>{busy===group.id?'Holding.':auth==='guest'?'Sign in to hold one seat':'Hold one seat'}<Icon name="arrow"/></button>:<div className={styles.closed}>{catalogue==='loading'?'Refreshing current inventory.':catalogue!=='ready'?'Unavailable until refreshed':availability.availability==='Temporarily unavailable'?'Seats temporarily held; check again later':availability.availability+'; reservations closed'}</div>}
+    <p className={styles.subtle}>One seat per account per batch. Hold expires in up to 10 minutes; successful simulated payment is required to reserve. A failed or cancelled checkout releases the seat.</p></div>
+    {catalogue==='ready'&&lastChecked!==null&&waitlistOpportunity(group)&&!activeReservation&&<a href="#waitlist" className={styles.secondary}>Notify me about next trip <Icon name="arrow"/></a>}
     <a href="#batch-reservations" className={styles.secondary}>{tr("My trip reservations")} <Icon name="arrow"/></a>
     <p className={styles.asideNotice}><Icon name="info"/> Fictional planning preview. Dates, prices and seat counts are demo data; no real-world departure is guaranteed.</p>
    </aside>
   </div>
  </main></>
 }
+

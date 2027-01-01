@@ -62,3 +62,7 @@ GRANT EXECUTE ON FUNCTION public.private_collection_action(uuid,bytea,text,uuid,
 -- 040: owner-RLS scoped private custom preferences.
 GRANT SELECT(custom_preferences), INSERT(custom_preferences), UPDATE(custom_preferences) ON trip_plans TO travel_app;
 GRANT SELECT(meal_option), INSERT(meal_option), UPDATE(meal_option) ON trip_plans TO travel_app;
+
+-- 043: owner-scoped demo payment simulator, no external payments.
+GRANT SELECT,INSERT(user_id,request_key,selection,revision,amount),UPDATE(state,booking_id) ON package_checkout_attempts TO travel_app;
+GRANT INSERT(traveller_details,simulation_payment_id) ON demo_bookings TO travel_app;

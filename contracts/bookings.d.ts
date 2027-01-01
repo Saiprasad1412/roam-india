@@ -13,8 +13,11 @@ export interface Preview {
   currency:'INR'
 }
 export interface DemoBooking extends Preview {
+  traveller_details?:{name:string;age:number}[]|null
+  simulation_payment_id?:string|null
   id:string
   status:'simulated'|'simulated_cancelled'
   created_at:string
   cancelled_at:string|null
 }
+

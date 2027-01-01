@@ -16,7 +16,7 @@ export function parseBooking(body:unknown) {
 }
 
 const fields = `draft,revision,tier,tier_snapshot,title,pickup,to_char(start_date,'YYYY-MM-DD') AS date,travelers,price`
-const snapshot = `id,${fields},total::float8 AS total,currency,status,created_at,cancelled_at`
+const snapshot = `id,${fields},total::float8 AS total,currency,status,created_at,cancelled_at,traveller_details,simulation_payment_id`
 
 // The shared auth transaction locks the customer row across sessions before this runs.
 export async function bookings(db:PoolClient,user:string,read:boolean,query:Record<string,unknown>,body:unknown) {
@@ -30,7 +30,8 @@ export async function bookings(db:PoolClient,user:string,read:boolean,query:Reco
     return rows.length ? {status:200,items:rows} : {status:404}
   }
   if (read) {
-    const {rows} = await db.query<DemoBooking>(`SELECT ${snapshot} FROM demo_bookings
+    const projection=query.id?snapshot:snapshot.replace('traveller_details','NULL::jsonb AS traveller_details')
+    const {rows} = await db.query<DemoBooking>(`SELECT ${projection} FROM demo_bookings
       WHERE user_id=$1 AND ($2::uuid IS NULL OR id=$2) ORDER BY created_at DESC,id`,[user,query.id ?? null])
     return query.id && !rows.length ? {status:404} : {status:200,items:rows}
   }
@@ -65,3 +66,6 @@ export async function bookings(db:PoolClient,user:string,read:boolean,query:Reco
   await audit('demo_booking_created')
   return {status:200,items:created.rows}
 }
+
+
+

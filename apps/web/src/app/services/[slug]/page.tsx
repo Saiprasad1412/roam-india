@@ -1,5 +1,3 @@
-import { ServiceDetail } from '@/features/Services'
-
-export default async function Page({params}:{params:Promise<{slug:string}>}) {
-  return <ServiceDetail slug={(await params).slug}/>
-}
+import {redirect} from 'next/navigation'
+import {legacyServiceDetailHref} from '@/features/planToolRoutes'
+export default async function Page({params}:{params:Promise<{slug:string}>}){redirect(legacyServiceDetailHref((await params).slug))}

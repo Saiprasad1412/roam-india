@@ -71,9 +71,10 @@ export async function groupReservations(db:PoolClient,user:string,hash:Buffer,re
  const input=body as Record<string,unknown>|null
  let args:unknown[]
  if(read)args=['history',null,null,null]
- else if(input&&input.action==='hold'&&uuid(input.id)&&uuid(input.key)&&Number.isInteger(input.seats)&&Number(input.seats)>=1&&Number(input.seats)<=12&&Object.keys(input).length===4)args=['hold',input.id,input.seats,input.key]
- else if(input&&['reserve','cancel'].includes(String(input.action))&&uuid(input.id)&&Object.keys(input).length===2)args=[input.action,input.id,null,null]
+ else if(input&&input.action==='hold'&&uuid(input.id)&&uuid(input.key)&&input.seats===1&&Object.keys(input).length===4)args=['hold',input.id,input.seats,input.key]
+ else if(input&&['reserve','cancel','pay_success','pay_failure'].includes(String(input.action))&&uuid(input.id)&&Object.keys(input).length===2)args=[input.action,input.id,null,null]
  else return {status:400}
  const {rows}=await db.query('SELECT demo_group_action($1,$2,$3,$4,$5,$6) AS result',[user,hash,...args])
  return rows[0].result
 }
+

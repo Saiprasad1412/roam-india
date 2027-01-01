@@ -142,3 +142,9 @@
 @media(max-width:760px){.routeOverview{grid-template-columns:1fr;gap:13px;padding:16px}.routeOverview ol{gap:5px}.routeOverview li{font-size:12px;padding:5px 8px}.experiencePanel{padding:16px}.experienceGrid{gap:9px}.experienceGrid article{padding:12px;gap:8px}.experienceIcon{width:31px;height:31px}.experienceIcon svg{width:17px;height:17px}}
 @media(max-width:495px){.experienceGrid{grid-template-columns:1fr}.cardLink .cardActions{align-items:center}.cardLink .price strong{font-size:24px}.cardLink .details{max-width:115px}.dateRow{gap:6px}.dateRow strong{font-size:12px}.detailFacts{grid-template-columns:1fr}.heroPhotoNote{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.cardLink:hover .photo img{transform:none}}
+/* Preserve destination composition, including full temple towers. */
+.detailVisual .detailHero{height:clamp(220px,42vw,540px);background:#e6ede5}
+.detailVisual .detailHero>img{object-fit:contain!important;object-position:center!important}
+.checkoutBox{grid-column:1/-1;border:1px solid #d2e1d3;border-radius:12px;background:#f5f8f1;padding:14px;display:flex;flex-direction:column;gap:10px}
+.checkoutBox h4{font-size:18px;color:#164437}.checkoutBox p{font-size:14px;line-height:1.5}
+@media(max-width:760px){.detailVisual .detailHero{height:clamp(210px,65vw,380px)}}

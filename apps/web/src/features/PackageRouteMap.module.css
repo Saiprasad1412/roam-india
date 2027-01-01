@@ -5,7 +5,7 @@
 .toggle{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:650;min-height:44px;cursor:pointer}
 .toggle input{accent-color:#17695e;width:18px;height:18px}
 .canvas{position:relative;border:1px solid #bdcdc2;background:#d9eaf1;border-radius:18px;overflow:hidden;isolation:isolate;box-shadow:0 12px 32px #25433a15}
-.map{display:block;width:100%;height:auto;aspect-ratio:640/390;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
+.map{display:block;width:100%;height:clamp(230px,52dvh,430px);max-height:58dvh;overflow:hidden;touch-action:none;cursor:grab;user-select:none}
 .map[data-dragging=true]{cursor:grabbing}
 .map:focus-visible{outline:3px solid #17695e;outline-offset:-4px}
 .land{fill:#f2f1e3;stroke:#a4b7ac;stroke-width:1}
@@ -52,34 +52,36 @@
 .legend{display:flex;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-top:9px}
 .legend span:last-child{display:flex;align-items:center;gap:6px}
 .legend i{width:22px;flex:0 0 22px;border-top:2px dashed #197768}
-.routeStrip{margin-top:14px}
-.listTitle{font-size:12px;font-weight:750;margin-bottom:7px}
-.routeStrip ol,.routeStrip ul{list-style:none;display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:0 0 7px}
-.routeStrip button{display:flex;align-items:center;gap:7px;min-height:42px;padding:6px 9px;border:1px solid #bdcbc4;border-radius:8px;background:transparent;font-size:12px;color:inherit;text-align:left;cursor:pointer}
-.routeStrip button:hover{border-color:#438576}
-.routeStrip button[aria-pressed=true]{background:#e1efe7;color:#124b41;border-color:#438576;font-weight:700}
-.routeStrip button small{font-size:10px}
-.num{display:inline-grid;place-items:center;border-radius:50%;background:#dcebe4;color:#164f46;width:22px;height:22px;font-size:11px;font-weight:750;flex-shrink:0}
-.controls button:focus-visible,.routeStrip button:focus-visible,.close:focus-visible,.popup a:focus-visible{outline:3px solid #17695e;outline-offset:-2px}
+.controls button:focus-visible,.close:focus-visible,.popup a:focus-visible{outline:3px solid #17695e;outline-offset:-2px}
 .credit{margin-top:10px;font-size:11px}
 @media(max-width:640px){
  .canvas{border-radius:12px}
  .controls{right:5px;top:5px;gap:0}
- .controls button{min-width:40px;min-height:40px;font-size:20px}
+ .controls button{min-width:42px;min-height:42px;font-size:20px}
+ .map{height:clamp(245px,43dvh,340px);max-height:52dvh}
  .markerLabel{font-size:18px;stroke-width:5px}
  .stateLabel{font-size:13px;letter-spacing:.7px}
- .number{font-size:17px}.pin{r:19px}.hit{r:28px}
+ .number{font-size:17px}.pin{r:19px}.hit{r:40px}
  .marker[data-kind=sight] .pin{r:13px}
  .scaleBar text,.compass text{font-size:15px}
- .popup{width:min(170px,60%);padding:8px 25px 8px 9px;max-height:78%;overflow:auto}
+ .popup{width:min(174px,60%);padding:9px 28px 9px 10px;max-height:62%;overflow:auto}
  .popup strong{font-size:14px}.popup small,.popup p,.popup a{font-size:10px}
  .popup p{margin:2px 0}
- .routeStrip button{min-height:44px}
  .legend{font-size:11px}
 }
-@media(max-width:360px){.controls button{min-width:34px;min-height:34px}.popup{width:min(158px,61%)}.popup strong{font-size:13px}}
+@media(max-width:360px){.controls button{min-width:40px;min-height:40px}.popup{width:min(158px,61%)}.popup strong{font-size:13px}}
 .riverLabel{fill:#6692a6;font-size:9px;font-weight:600;font-style:italic;paint-order:stroke fill;stroke:#f2f1e3;stroke-width:2.8px;pointer-events:none}
-.stepControls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
-.stepControls span{color:var(--muted,#506766);font-size:11px;font-weight:700}
-.stepControls button:disabled{opacity:.42;cursor:default}
 @media(max-width:640px){.riverLabel{font-size:11px}}
+
+/* Compact map workspace: controls sit inside the responsive canvas. */
+.canvas[data-active=true]{border-color:#489286;box-shadow:0 0 0 2px #4892862b,0 12px 32px #25433a15}
+.mapNav{position:absolute;z-index:3;bottom:12px;left:12px;display:flex;align-items:stretch;max-width:calc(100% - 24px);width:min(330px,70%);border:1px solid #b7c9c0;border-radius:10px;box-shadow:0 4px 15px #12352c25;background:white;overflow:hidden}
+.mapNav label{flex:1;min-width:0;display:flex}.mapNav select{width:100%;min-width:0;max-width:100%;height:44px;padding:0 8px;font-size:12px;font-weight:650;color:#173f35;border:0;background:white;cursor:pointer;text-overflow:ellipsis;outline-offset:-2px}
+.mapNav button{flex:0 0 44px;width:44px;min-height:44px;font-size:23px;font-weight:600;background:#f5faf7;color:#28574f;border:0;cursor:pointer}.mapNav button:first-child{border-right:1px solid #dbe5df}.mapNav button:last-child{border-left:1px solid #dbe5df}.mapNav button:hover:not(:disabled){background:#dfeee8}.mapNav button:disabled{opacity:.42;cursor:default}
+.exitMap{position:absolute;z-index:3;right:12px;bottom:12px;min-height:44px;padding:0 12px;border:1px solid #b7c9c0;border-radius:10px;background:#fff;color:#28574f;font-size:12px;font-weight:700;box-shadow:0 4px 15px #12352c20;cursor:pointer}.exitMap:hover{background:#e8f3ed}
+.mapNav button:focus-visible,.mapNav select:focus-visible,.exitMap:focus-visible{outline:3px solid #17695e;outline-offset:-3px}
+.srOnly{position:absolute;clip:rect(0,0,0,0);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.popup{max-height:68%;overflow:auto}.close{min-width:32px;min-height:32px;right:1px;top:1px}.credit{margin-top:6px}
+@media(min-width:1000px){.pin{r:11px}.marker[data-kind=sight] .pin{r:8px}.hit{r:20px}.number{font-size:9px}.markerLabel{font-size:10px}.stateLabel{font-size:8px}.seaLabel{font-size:9px}.path{stroke-width:2.5}.path[data-selected=true]{stroke-width:3.2}.pathHalo{stroke-width:4}}
+@media(max-width:640px){.mapNav{bottom:7px;left:7px;max-width:calc(100% - 14px);width:min(300px,calc(100% - 14px));border-radius:8px}.mapNav button{flex-basis:40px;width:40px;min-height:42px}.mapNav select{height:42px;font-size:11px}.canvas[data-active=true] .mapNav{width:calc(100% - 100px)}.exitMap{right:7px;bottom:7px;min-height:42px;padding:0 8px;font-size:11px}.legend{gap:3px}.intro{font-size:11px}.top{margin-bottom:6px}.popup .close{min-width:30px;min-height:30px}}
+@media(max-height:400px){.map{height:47dvh;max-height:47dvh}.controls{flex-direction:row;top:6px;right:6px}.controls button{min-width:34px;min-height:34px;border-bottom:0;border-right:1px solid #dbe5df}.controls button:last-child{border-right:0}}

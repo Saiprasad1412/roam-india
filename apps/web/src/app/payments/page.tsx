@@ -9,19 +9,22 @@ import type { PaymentPage, PaymentRecord } from '../../../../../contracts/paymen
 
 const labels:Record<PaymentRecord['state'],string> = {
   creating:'Creating test order', ordered:'Test order created', unknown:'Test order outcome unknown',
-  captured:'Test capture recorded', review:'Test capture flagged for review'
+  simulated:'Verified simulated full package payment', captured:'Test capture recorded', review:'Test capture flagged for review'
 }
 
 export default function Payments() {
  const {locale}=useLocale();const tx=(value:string)=>recordsText(value,locale)
   const [page,setPage] = useState(1)
+  const [kind,setKind]=useState<'simulator'|'gateway'>()
+  useEffect(()=>setKind(new URLSearchParams(location.search).get('kind')==='gateway'?'gateway':'simulator'),[])
   const [retry,setRetry] = useState(0)
   const [filtered,setFiltered] = useState(false)
   const [data,setData] = useState<PaymentPage>()
   const [error,setError] = useState('')
   useEffect(()=>{
+    if(!kind)return
     const booking = new URLSearchParams(location.search).get('booking')
-    const query = new URLSearchParams({page:String(page)})
+    const query = new URLSearchParams({page:String(page),kind})
     setFiltered(booking!==null)
     if (booking!==null) query.set('booking',booking)
     const controller = new AbortController()
@@ -32,7 +35,7 @@ export default function Payments() {
         const res = await fetch('/api/auth/payments?'+query,{cache:'no-store',signal:controller.signal})
         if (controller.signal.aborted) return
         if (res.status===401) {
-          const path = '/payments'+(booking && /^[a-f0-9-]{36}$/.test(booking)?'?booking='+booking:'')
+          const path = '/payments?'+new URLSearchParams({...(booking&&/^[a-f0-9-]{36}$/.test(booking)?{booking}:{}),kind:kind!})
           location.replace('/login?returnTo='+encodeURIComponent(path))
           return
         }
@@ -47,7 +50,7 @@ export default function Payments() {
     }
     void load()
     return ()=>controller.abort()
-  },[page,retry])
+  },[page,retry,kind])
 
   return <>
     <Header/>
@@ -57,6 +60,7 @@ export default function Payments() {
         {filtered && <a href="/payments">{tx("All test records")}</a>}
       </nav>
       <section className="ri-page-lead"><h1>{tx('Test payment history')}</h1><p>{tx('Simulation only. Amounts are test order values. No real charges or refunds. Newest demo bookings first.')}</p></section>
+      <div className="flex flex-wrap gap-3" role="group" aria-label="Payment history type"><button className={kind==='simulator'?'ri-btn ri-btn-primary':'ri-btn ri-btn-outline'} aria-pressed={kind==='simulator'} onClick={()=>{setPage(1);setKind('simulator')}}>Package simulator</button><button className={kind==='gateway'?'ri-btn ri-btn-primary':'ri-btn ri-btn-outline'} aria-pressed={kind==='gateway'} onClick={()=>{setPage(1);setKind('gateway')}}>Legacy test gateway</button></div><p className="text-sm text-muted">All records here are simulated. No real payment or refund occurred.</p>
       {error ? <p role="alert">{tx(error)} <button className="underline" onClick={()=>setRetry(v=>v+1)}>{tx("Retry")}</button></p>
         : <p role="status">{!data?tx('Loading test records…'):data.records.length?tx('Page')+' '+page:tx('No test payment records found.')}</p>}
       {data?.records.map(row=><article key={row.booking} className="ri-panel space-y-2">

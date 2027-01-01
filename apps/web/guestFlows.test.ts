@@ -69,3 +69,9 @@ test('meal choice survives only a valid public package handoff',()=>{
  assert.equal(safeGuestHandoff({...plan,tier:'Essential',meal_option:'self-arranged'},path)?.meal_option,'included')
  assert.equal(customerReturn('?returnTo='+encodeURIComponent(path.replace('included','forged'))),'/account')
 })
+
+test('direct package checkout guest return carries only canonical public selection',()=>{
+ const path='/checkout?package=coffee-walk&tier=Comfort&meal=included&travelers=2&date=2027-03-04'
+ assert.equal(customerReturn('?returnTo='+encodeURIComponent(path)),path)
+ for(const bad of [path+'&name=private',path.replace('2&date','13&date'),path.replace('included','fake'),path+'&next=https://example.invalid'])assert.equal(customerReturn('?returnTo='+encodeURIComponent(bad)),'/account')
+})

@@ -26,7 +26,7 @@ test('published route places have verified approximate coordinates and ordered r
   }
  }
 })
-test('unknown coordinates remain visible in the ordered list but no fabricated connector crosses them',()=>{
+test('unknown coordinates remain selectable but no fabricated connector crosses them',()=>{
  const {stops}=routeMapItems({route_stops:['Hyderabad','Unverified destination','Warangal','Hyderabad'],pickup:'Hyderabad',place:'Warangal',region:'Telangana'})
  assert.equal(stops[1].point,undefined)
  assert.deepEqual(stops[1].days,[])
@@ -108,4 +108,27 @@ test('pinch gesture zooms in and out around moving midpoint and remains bounded'
  assert.ok(Math.abs(reverse.lon-frame.lon)<1e-8&&Math.abs(reverse.lat-frame.lat)<1e-8&&Math.abs(reverse.scale-frame.scale)<1e-8)
  assert.equal(pinchMapFrame(frame,.01,320,195,320,195).scale,MIN_MAP_SCALE)
  assert.equal(pinchMapFrame(frame,50,320,195,320,195).scale,1600)
+})
+
+import {mapViewport,minMapScale,mapWheelState} from './src/features/routeMapModel'
+
+test('compact wide and tall responsive viewports retain route visibility without geographic distortion',()=>{
+ const {stops,sights}=routeMapItems({route_stops:['Mangaluru','Gokarna','Murudeshwar','Udupi','Mangaluru'],pickup:'Mangaluru',place:'Gokarna',region:'Karnataka'})
+ for(const [width,height] of [[1200,340],[320,315],[780,160]]){
+  const viewport=mapViewport(width,height),frame=fitMap([...stops,...sights],viewport)
+  assert.ok(frame.scale>=minMapScale(viewport))
+  for(const stop of stops){const [x,y]=projectMap(stop.point!.lon,stop.point!.lat,frame,viewport);assert.ok(x>=0&&x<=viewport.width&&y>=0&&y<=viewport.height,stop.name)}
+  const point=projectMap(74.6,13.9,frame,viewport),zoomed=zoomMapFrame(frame,1.3,point[0],point[1],viewport),after=projectMap(74.6,13.9,zoomed,viewport)
+  assert.ok(Math.abs(after[0]-point[0])<1e-8&&Math.abs(after[1]-point[1])<1e-8)
+  assert.ok(mapLandPaths(frame,viewport).every(path=>!/NaN|Infinity/.test(path)))
+ }
+})
+test('wheel activates at pointer entry or press, Escape/leave/blur release, no touch hover trapping',()=>{
+ let active=mapWheelState(false,'enter','touch');assert.equal(active,false)
+ active=mapWheelState(active,'enter','mouse');assert.equal(active,true)
+ active=mapWheelState(active,'escape');assert.equal(active,false)
+ active=mapWheelState(active,'press','mouse');assert.equal(active,true)
+ active=mapWheelState(active,'leave');assert.equal(active,false)
+ active=mapWheelState(active,'press','pen');assert.equal(active,true)
+ active=mapWheelState(active,'blur');assert.equal(active,false)
 })

@@ -78,33 +78,40 @@ export function routeMapItems(tour:RouteTour){
  return {stops,sights}
 }
 export const MAP_WIDTH=640,MAP_HEIGHT=390
+export interface MapViewport {width:number;height:number}
+export const DEFAULT_MAP_VIEWPORT:MapViewport={width:MAP_WIDTH,height:MAP_HEIGHT}
+/** Responsive logical viewport preserves geographic proportions without cropping. */
+export function mapViewport(width:number,height:number):MapViewport{
+ return width>0&&height>0?{width:MAP_WIDTH,height:Math.max(100,Math.min(920,MAP_WIDTH*height/width))}:DEFAULT_MAP_VIEWPORT
+}
 const COS=Math.cos(13.5*Math.PI/180)
 export interface MapFrame {lon:number;lat:number;scale:number}
 export const MIN_MAP_SCALE=MAP_WIDTH/(12*COS)
-export function clampMap(frame:MapFrame):MapFrame{
- const scale=Math.min(1600,Math.max(MIN_MAP_SCALE,frame.scale))
- const hLon=MAP_WIDTH/(2*scale*COS),hLat=MAP_HEIGHT/(2*scale)
+export function minMapScale(viewport:MapViewport=DEFAULT_MAP_VIEWPORT){return Math.max(viewport.width/(12*COS),viewport.height/12)}
+export function clampMap(frame:MapFrame,viewport:MapViewport=DEFAULT_MAP_VIEWPORT):MapFrame{
+ const scale=Math.min(1600,Math.max(minMapScale(viewport),frame.scale))
+ const hLon=viewport.width/(2*scale*COS),hLat=viewport.height/(2*scale)
  return {scale,lon:Math.max(72.5+hLon,Math.min(84.5-hLon,frame.lon)),lat:Math.max(7.5+hLat,Math.min(19.5-hLat,frame.lat))}
 }
-export function fitMap(items:MapItem[]):MapFrame{
+export function fitMap(items:MapItem[],viewport:MapViewport=DEFAULT_MAP_VIEWPORT):MapFrame{
  const points=items.flatMap(item=>item.point?[item.point]:[])
- if(!points.length)return clampMap({lon:78.5,lat:13.5,scale:MIN_MAP_SCALE})
+ if(!points.length)return clampMap({lon:78.5,lat:13.5,scale:minMapScale(viewport)},viewport)
  const lons=points.map(a=>a.lon),lats=points.map(a=>a.lat)
  const left=Math.min(...lons),right=Math.max(...lons),bottom=Math.min(...lats),top=Math.max(...lats)
- return clampMap({lon:(left+right)/2,lat:(bottom+top)/2,scale:Math.min((MAP_WIDTH-110)/(Math.max(.7,right-left)*COS),(MAP_HEIGHT-100)/Math.max(.7,top-bottom))})
+ return clampMap({lon:(left+right)/2,lat:(bottom+top)/2,scale:Math.min((viewport.width-Math.min(110,viewport.width*.27))/(Math.max(.7,right-left)*COS),(viewport.height-Math.min(100,viewport.height*.26))/Math.max(.7,top-bottom))},viewport)
 }
-export function projectMap(lon:number,lat:number,frame:MapFrame){return [(lon-frame.lon)*COS*frame.scale+MAP_WIDTH/2,(frame.lat-lat)*frame.scale+MAP_HEIGHT/2] as const}
-export function mapLandPaths(frame:MapFrame){
- return land.polygons.map(poly=>poly.map(ring=>ring.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')+' Z').join(' '))
+export function projectMap(lon:number,lat:number,frame:MapFrame,viewport:MapViewport=DEFAULT_MAP_VIEWPORT){return [(lon-frame.lon)*COS*frame.scale+viewport.width/2,(frame.lat-lat)*frame.scale+viewport.height/2] as const}
+export function mapLandPaths(frame:MapFrame,viewport:MapViewport=DEFAULT_MAP_VIEWPORT){
+ return land.polygons.map(poly=>poly.map(ring=>ring.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame,viewport);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')+' Z').join(' '))
 }
-export function panMapFrame(frame:MapFrame,dx:number,dy:number):MapFrame{
- return clampMap({...frame,lon:frame.lon-dx/(COS*frame.scale),lat:frame.lat+dy/frame.scale})
+export function panMapFrame(frame:MapFrame,dx:number,dy:number,viewport:MapViewport=DEFAULT_MAP_VIEWPORT):MapFrame{
+ return clampMap({...frame,lon:frame.lon-dx/(COS*frame.scale),lat:frame.lat+dy/frame.scale},viewport)
 }
-export function zoomMapFrame(frame:MapFrame,factor:number,anchorX=MAP_WIDTH/2,anchorY=MAP_HEIGHT/2):MapFrame{
- const scale=Math.min(1600,Math.max(MIN_MAP_SCALE,frame.scale*factor))
- const lon=frame.lon+(anchorX-MAP_WIDTH/2)/COS*(1/frame.scale-1/scale)
- const lat=frame.lat-(anchorY-MAP_HEIGHT/2)*(1/frame.scale-1/scale)
- return clampMap({lon,lat,scale})
+export function zoomMapFrame(frame:MapFrame,factor:number,anchorX?:number,anchorY?:number,viewport:MapViewport=DEFAULT_MAP_VIEWPORT):MapFrame{
+ const scale=Math.min(1600,Math.max(minMapScale(viewport),frame.scale*factor))
+ const lon=frame.lon+((anchorX??viewport.width/2)-viewport.width/2)/COS*(1/frame.scale-1/scale)
+ const lat=frame.lat-((anchorY??viewport.height/2)-viewport.height/2)*(1/frame.scale-1/scale)
+ return clampMap({lon,lat,scale},viewport)
 }
 export function indexedRouteSegments(stops:MapItem[]){
  return stops.slice(1).flatMap((end,i)=>stops[i].point&&end.point?[{fromIndex:i,toIndex:i+1,from:stops[i].point!,to:end.point!}]:[])
@@ -116,9 +123,9 @@ export function approximateMapScale(frame:MapFrame){
  const km=[5,2,1].map(n=>n*unit).find(n=>n<=maxKm)??unit
  return {km,pixels:km/kmPerPixel}
 }
-export function mapWaterPaths(frame:MapFrame){
- const path=(points:number[][])=>points.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')
- return {rivers:water.rivers.map(r=>({name:r.name,path:path(r.points),label:projectMap(...(r.points[Math.floor(r.points.length/2)] as [number,number]),frame)})),lakes:water.lakes.map((l:{name:string;rings:number[][][]})=>({name:l.name,path:l.rings.map(r=>path(r)+' Z').join(' ')}))}
+export function mapWaterPaths(frame:MapFrame,viewport:MapViewport=DEFAULT_MAP_VIEWPORT){
+ const path=(points:number[][])=>points.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame,viewport);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')
+ return {rivers:water.rivers.map(r=>({name:r.name,path:path(r.points),label:projectMap(...(r.points[Math.floor(r.points.length/2)] as [number,number]),frame,viewport)})),lakes:water.lakes.map((l:{name:string;rings:number[][][]})=>({name:l.name,path:l.rings.map(r=>path(r)+' Z').join(' ')}))}
 }
 export function routeSegments(stops:MapItem[]){
  return stops.slice(1).flatMap((end,i)=>stops[i].point&&end.point?[[stops[i].point!,end.point]]:[])
@@ -152,10 +159,17 @@ export function routeStates(items:MapItem[]){
  for(const item of items){const found=Object.entries(routeLocations).find(([name,point])=>[name,...(point.aliases??[])].some(n=>normalize(n)===normalize(item.name))); if(found&&locationStates[found[0]])result.add(locationStates[found[0]])}
  return result
 }
-export function mapStatePaths(frame:MapFrame,activeStates:ReadonlySet<string>){
- return states.lines.map(line=>({states:line.states,active:line.states.some(state=>activeStates.has(state)),path:line.points.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')}))
+export function mapStatePaths(frame:MapFrame,activeStates:ReadonlySet<string>,viewport:MapViewport=DEFAULT_MAP_VIEWPORT){
+ return states.lines.map(line=>({states:line.states,active:line.states.some(state=>activeStates.has(state)),path:line.points.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame,viewport);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')}))
 }
 /** Two-finger gesture preserves geographic position under the midpoint while allowing pan. */
-export function pinchMapFrame(frame:MapFrame,ratio:number,fromX:number,fromY:number,toX:number,toY:number){
- return panMapFrame(zoomMapFrame(frame,Math.max(.05,Math.min(20,ratio)),fromX,fromY),toX-fromX,toY-fromY)
+export function pinchMapFrame(frame:MapFrame,ratio:number,fromX:number,fromY:number,toX:number,toY:number,viewport:MapViewport=DEFAULT_MAP_VIEWPORT){
+ return panMapFrame(zoomMapFrame(frame,Math.max(.05,Math.min(20,ratio)),fromX,fromY,viewport),toX-fromX,toY-fromY,viewport)
+}
+
+/** Wheel activation is scoped to mouse/pen interaction with the canvas. */
+export type MapWheelEvent='enter'|'press'|'leave'|'escape'|'blur'
+export function mapWheelState(current:boolean,event:MapWheelEvent,pointerType='mouse'){
+ if(event==='leave'||event==='escape'||event==='blur')return false
+ return pointerType==='touch'?current:true
 }

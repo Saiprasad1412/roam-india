@@ -11,7 +11,7 @@ export function customerReturn(search:string) {
   if (values.length!==1) return '/account'
   const path = values[0]
   if(path==='/planner')return '/packages'
-  if(path==='/services'||path==='/cost-calculator')return '/customize'
+  if(['/services','/cost-calculator','/hotels','/restaurants','/transport','/guides'].includes(path))return '/customize'
   if (groups.some(([,links])=>links.some(([href])=>href.startsWith('/') && href===path))) return path
   // Only preserve canonical public catalogue filters; never allow arbitrary return parameters.
   if(path.startsWith('/packages?')&&path.length<=1000&&!path.includes('#')){
@@ -26,6 +26,11 @@ export function customerReturn(search:string) {
   if (/^\/customize\?package=[a-z0-9][a-z0-9-]{0,79}(&tier=(Essential|Comfort|Luxury))?(&start=(meetup|door))?(&date=[0-9]{4}-[0-9]{2}-[0-9]{2})?(&travelers=([1-9]|1[0-2]))?(&meal=(included|self-arranged))?$/.test(path)) return path
   if (/^\/customize\?from=[a-z0-9]+(?:-[a-z0-9]+)*(&travelers=([1-9]|1[0-2]))?$/.test(path)&&new URLSearchParams(path.slice(11)).get("from")!.length<=80) return path
   if (/^\/customize\?service=[a-z0-9]+(?:-[a-z0-9]+)*$/.test(path)&&path.length<=99) return path
-  if (/^\/(payments\?booking|support\?(id|booking)|bookings\?id|checkout\?draft|customize\?id)=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(path)) return path
+  if (/^\/payments\?(booking=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}&)?kind=(simulator|gateway)$/.test(path))return path
+if (/^\/(payments\?booking|support\?(id|booking)|bookings\?id|checkout\?draft|customize\?id)=[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(path)) return path
+  if (/^\/checkout\?package=[a-z0-9][a-z0-9-]{0,79}&tier=(Essential|Comfort|Luxury)&meal=(included|self-arranged)&travelers=([1-9]|1[0-2])(&date=[0-9]{4}-[0-9]{2}-[0-9]{2})?$/.test(path)) return path.includes('tier=Essential&meal=self-arranged')?'/account':path
   return '/account'
 }
+
+
+

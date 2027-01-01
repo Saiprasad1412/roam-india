@@ -141,8 +141,7 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
           <p className="mt-4 text-sm wrap-anywhere">{tx("Demo booking reference:")} <span lang="en">{item.id}</span></p>
           <p>{tx("Created")} {new Date(item.created_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
           <a className="block py-3 text-brand underline" href={'/support?booking='+item.id}>{tx("Contact Support")}</a>
-          <a className="block py-3 underline" href={'/payments?booking='+item.id}>{tx("View test payment history")}</a>
-          <TestPayment booking={item.id} cancelled={!!item.cancelled_at}/>
+          {item.simulation_payment_id?<section className="mt-4 rounded-xl border p-4"><p className="font-semibold text-brand">Verified full demo payment · {money(item.total)}</p><p className="text-sm text-muted">Simulated only. No funds moved. No supplier reservation confirmed. Cancellation changes this demo record only.</p><a className="text-brand underline text-sm" href={'/payments?booking='+item.id+'&kind=simulator'}>View simulated payment history</a>{item.traveller_details?.length?<><h3 className="font-semibold mt-3">Your private traveller details</h3><ul>{item.traveller_details.map((person,index)=><li key={index}>{person.name} · Age {person.age}</li>)}</ul></>:null}</section>:<><a className="block py-3 underline" href={'/payments?booking='+item.id+'&kind=gateway'}>{tx("View test payment history")}</a><TestPayment booking={item.id} cancelled={!!item.cancelled_at}/></>}
           {item.cancelled_at ? <p>{tx("Cancelled")} {new Date(item.cancelled_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})} IST</p>
             : <button className={button} disabled={busy} onClick={()=>submit(item)}>{tx("Cancel demo booking")}</button>}
         </> : <a className="mt-4 inline-block text-brand underline" href={'/bookings?id='+item.id}>{tx("View demo record")}</a>}
@@ -150,3 +149,5 @@ export function BookingSandbox({checkout=false}:{checkout?:boolean}) {
     </main>
   </>
 }
+
+

@@ -22,6 +22,7 @@ import { partnerApplication } from './modules/partner.js'
 import { capabilities, isWorkspaceRole, workspaceAccess } from './modules/workspace.js'
 import { support } from './modules/support.js'
 import { bookings } from './modules/bookings.js'
+import {isPackageCheckout,packageCheckout} from './modules/packageCheckout.js'
 import { trips } from './modules/trips.js'
 import { wishlist } from './modules/wishlist.js'
 import { catalog, destinations } from './modules/catalog.js'
@@ -295,6 +296,7 @@ app.all(['/auth/account-summary','/auth/payments','/auth/reviews','/auth/workspa
     if(waitlist)return groupWaitlist(db,user.id,hash,read,req.query,req.body)
     if(group) return groupReservations(db,user.id,hash,read,req.query,req.body)
       if (holding) return holds(db,user.id,hash,read,req.query,req.body)
+    if(sandbox&&isPackageCheckout(read,req.query,req.body)){if(!read&&!checkout())return {status:429};return packageCheckout(db,user.id,read,req.query,req.body)}
     if (sandbox) return bookings(db,user.id,read,req.query,req.body)
     if (planning) return trips(db,user.id,read,req.query,req.body)
     if (saved) return wishlist(db,user.id,read,req.body)
@@ -332,3 +334,4 @@ const errors: ErrorRequestHandler = (err, _req, res, _next) => {
 }
 app.use(errors)
 app.use((_req,res)=>{res.sendStatus(404)})
+
