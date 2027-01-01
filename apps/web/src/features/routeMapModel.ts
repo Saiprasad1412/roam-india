@@ -1,0 +1,106 @@
+import type {Tour} from '../../../../contracts/catalog'
+import land from './routeMapLand.json'
+
+interface GeoPoint {lat:number;lon:number;source:string;aliases?:readonly string[];area?:boolean}
+const wiki=(id:string)=>'https://www.wikidata.org/wiki/'+id
+const commons=(name:string)=>'https://commons.wikimedia.org/wiki/'+name
+const p=(lat:number,lon:number,source:string,aliases?:readonly string[],area=false):GeoPoint=>({lat,lon,source,aliases,area})
+export const routeLocations:Readonly<Record<string,GeoPoint>>={
+ 'Alappuzha':p(9.4981,76.3388,wiki('Q585026')),
+ 'Kochi':p(9.9667,76.2833,wiki('Q1800')),
+ 'Visakhapatnam':p(17.6939,83.2922,wiki('Q200016'),['Vizag']),
+ 'Araku Valley':p(18.323,82.88,wiki('Q11052898'),['Araku'],true),
+ 'Hyderabad':p(17.3617,78.4747,wiki('Q1361')),
+ 'Mangaluru':p(12.8717,74.8425,wiki('Q127041'),['Mangalore']),
+ 'Gokarna':p(14.55,74.3167,commons('Category:Gokarna')),
+ 'Murudeshwar':p(14.0939,74.4906,commons('Category:Murudeshwar')),
+ 'Udupi':p(13.3322,74.7461,commons('Category:Udupi')),
+ 'Bengaluru':p(12.9791,77.5913,wiki('Q61118499'),['Bangalore']),
+ 'Mysuru':p(12.3086,76.6531,wiki('Q10086'),['Mysore']),
+ 'Madikeri':p(12.4167,75.7333,commons('Category:Madikeri')),
+ 'Bylakuppe':p(12.4292,76.1083,wiki('Q1018533')),
+ 'Warangal':p(17.9756,79.6011,commons('Category:Warangal')),
+ 'Hanamkonda':p(18.00725,79.55148,commons('Category:Hanamakonda')),
+ 'Borra Caves':p(18.281111,83.039444,wiki('Q4946548'),undefined,true),
+ 'Munnar':p(10.0892,77.0597,wiki('Q1025124')),
+ 'Thekkady':p(9.5331,77.2,wiki('Q3532776'),undefined,true),
+ 'Madurai':p(9.91966,78.11939,commons('Category:Madurai')),
+ 'Kodaikanal':p(10.2333,77.4833,commons('Category:Kodaikanal')),
+ 'Rameswaram':p(9.28,79.3,commons('Category:Rameswaram')),
+ 'Dhanushkodi':p(9.1778,79.4167,commons('Category:Dhanushkodi'),undefined,true),
+}
+export const sightseeingLocations:Readonly<Record<string,GeoPoint>>={
+ 'Charminar':p(17.36161,78.47466,commons('Category:Charminar')),
+ 'Chowmahalla Palace':p(17.357725,78.471706,commons('Category:Chowmahalla_Palace')),
+ 'Kudle Beach':p(14.525597,74.314981,commons('File:A_view_of_Kudle_Beach,_Gokarna.jpg'),undefined,true),
+ 'Om Beach':p(14.518786,74.323885,commons('File:Om_Beach,_Gokarna,_Karnataka_2023-01-07-1.jpg'),undefined,true),
+ 'Udupi Sri Krishna Temple':p(13.3322,74.7461,wiki('Q2044395'),['Sri Krishna Temple']),
+ 'Malpe waterfront':p(13.362389,74.6981,commons('File:Malpe-beach.jpg'),['Malpe'],true),
+ 'Mysore Palace':p(12.303889,76.654444,commons('Category:Mysore_Palace')),
+ "Raja's Seat":p(12.414228,75.736853,commons('Category:Raja%27s_Seat')),
+ 'Abbey Falls':p(12.4581,75.7166,commons('Category:Abbey_Falls')),
+ 'Namdroling Monastery':p(12.4305,75.967369,commons('Category:Namdroling_Monastery')),
+ 'Warangal Fort':p(17.957222,79.614444,commons('File:Warangal_Fort_Aerial_view_01.jpg')),
+ 'Kailasagiri':p(17.748992,83.342236,commons('Category:Kailasagiri')),
+ 'Mattupetty Dam':p(10.106389,77.123889,commons('Category:Mattupetty_Dam')),
+ 'Kumily':p(9.616667,77.15,commons('Category:Kumily')),
+ 'Periyar Lake':p(9.556740,77.191486,commons('File:Thekkady_Waters.jpg'),undefined,true),
+ 'Meenakshi Amman Temple':p(9.919722,78.119444,wiki('Q1424358'),['Meenakshi Temple']),
+ "Coaker's Walk":p(10.22972,77.49361,commons('Category:Coaker%27s_Walk')),
+ 'Kodaikanal Lake':p(10.23444,77.4861,commons('Category:Kodaikanal_Lake')),
+ 'Pillar Rocks':p(10.209889,77.465194,commons('Category:Pillar_Rocks,_Kodaikanal'),undefined,true),
+ 'Bryant Park':p(10.229,77.492533,commons('File:Top_view_of_Bryant_Park,_Kodaikanal.jpg'),undefined,true),
+ 'Ramanathaswamy Temple':p(9.288106,79.317281,commons('Category:Ramanathaswamy_Temple')),
+ 'Abdul Kalam Memorial':p(9.288133,79.270911,commons('Category:Memorial_of_A._P._J._Abdul_Kalam')),
+}
+type RouteTour=Pick<Tour,'route_stops'|'pickup'|'place'|'itinerary'|'end_city'|'region'>
+export interface MapItem {id:string;name:string;kind:'stop'|'sight';index?:number;point?:GeoPoint;days:number[]}
+const normalize=(s:string)=>s.toLowerCase().replace(/[\u2018\u2019]/g,"'").replace(/\s+/g,' ').trim()
+function mentions(text:string,name:string){
+ const hay=normalize(text), needle=normalize(name)
+ const idx=hay.indexOf(needle)
+ return idx>=0&&(!idx||!/[a-z0-9]/.test(hay[idx-1]))&&(!hay[idx+needle.length]||!/[a-z0-9]/.test(hay[idx+needle.length]))
+}
+function dayText(tour:RouteTour){return (tour.itinerary??[]).map(d=>({day:d.day,text:[d.title,d.overnight,...d.activities,...(d.sights??[]).flatMap(s=>[s.title,s.description])].join(' | ')}))}
+function matches(days:ReturnType<typeof dayText>,name:string,point?:GeoPoint){return days.filter(d=>[name,...(point?.aliases??[])].some(n=>mentions(d.text,n))).map(d=>d.day)}
+export function routeMapItems(tour:RouteTour){
+ const day=dayText(tour)
+ const route=tour.route_stops?.length?tour.route_stops:[tour.pickup,tour.place,tour.end_city].filter((x,i,a):x is string=>!!x&&a.indexOf(x)===i)
+ const stops:MapItem[]=route.map((name,index)=>{const point=Object.entries(routeLocations).find(([key,geo])=>[key,...(geo.aliases??[])].some(n=>normalize(n)===normalize(name)))?.[1];return {id:'stop-'+index,name,index,kind:'stop',point,days:matches(day,name,point)}})
+ const sights:MapItem[]=Object.entries(sightseeingLocations).flatMap(([name,point],i)=>{
+  const found=matches(day,name,point)
+  // Disambiguate Bryant Park and Malpe rather than mapping a similarly named future package elsewhere.
+  if(!found.length || (name==='Bryant Park'&&!stops.some(s=>s.name==='Kodaikanal')) || (name==='Malpe waterfront'&&!stops.some(s=>s.name==='Udupi')))return []
+  return [{id:'sight-'+i,name,kind:'sight',point,days:found}]
+ })
+ return {stops,sights}
+}
+export const MAP_WIDTH=640,MAP_HEIGHT=390
+const COS=Math.cos(13.5*Math.PI/180)
+export interface MapFrame {lon:number;lat:number;scale:number}
+export const MIN_MAP_SCALE=MAP_WIDTH/(12*COS)
+export function clampMap(frame:MapFrame):MapFrame{
+ const scale=Math.min(1600,Math.max(MIN_MAP_SCALE,frame.scale))
+ const hLon=MAP_WIDTH/(2*scale*COS),hLat=MAP_HEIGHT/(2*scale)
+ return {scale,lon:Math.max(72.5+hLon,Math.min(84.5-hLon,frame.lon)),lat:Math.max(7.5+hLat,Math.min(19.5-hLat,frame.lat))}
+}
+export function fitMap(items:MapItem[]):MapFrame{
+ const points=items.flatMap(item=>item.point?[item.point]:[])
+ if(!points.length)return clampMap({lon:78.5,lat:13.5,scale:MIN_MAP_SCALE})
+ const lons=points.map(a=>a.lon),lats=points.map(a=>a.lat)
+ const left=Math.min(...lons),right=Math.max(...lons),bottom=Math.min(...lats),top=Math.max(...lats)
+ return clampMap({lon:(left+right)/2,lat:(bottom+top)/2,scale:Math.min((MAP_WIDTH-110)/(Math.max(.7,right-left)*COS),(MAP_HEIGHT-100)/Math.max(.7,top-bottom))})
+}
+export function projectMap(lon:number,lat:number,frame:MapFrame){return [(lon-frame.lon)*COS*frame.scale+MAP_WIDTH/2,(frame.lat-lat)*frame.scale+MAP_HEIGHT/2] as const}
+export function mapLandPaths(frame:MapFrame){
+ return land.polygons.map(poly=>poly.map(ring=>ring.map(([lon,lat],i)=>{const [x,y]=projectMap(lon,lat,frame);return (i?'L':'M')+x.toFixed(1)+','+y.toFixed(1)}).join(' ')+' Z').join(' '))
+}
+export function routeSegments(stops:MapItem[]){
+ return stops.slice(1).flatMap((end,i)=>stops[i].point&&end.point?[[stops[i].point!,end.point]]:[])
+}
+export function groupedMapMarkers(items:MapItem[]){
+ const groups:MapItem[][]=[]
+ for(const item of items){if(!item.point)continue;const group=groups.find(g=>g[0].point?.lon===item.point!.lon&&g[0].point?.lat===item.point!.lat);if(group)group.push(item);else groups.push([item])}
+ return groups
+}
+export const landAttribution={source:land.source,license:land.license,sha256:land.sha256}

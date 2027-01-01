@@ -13,7 +13,8 @@ import { DepartureHolds } from './DepartureHolds'
 import {PriceEstimate} from './PriceEstimate'
 import {MAX_TRAVELLERS,validTravellers,packageEstimate} from './packagePricing'
 import {PackageGallery} from './PackageGallery'
-import {RouteSchematic,PackageQuickFacts} from './PackageQuickFacts'
+import {PackageQuickFacts} from './PackageQuickFacts'
+import {PackageRouteMap} from './PackageRouteMap'
 import { Header } from '@/components/Header'
 import { money, type Tour } from './tours'
 
@@ -32,7 +33,7 @@ export function PackageDetails({tour,initialTier='Essential',initialTravellers=1
     {locale==="te"&&<p className="text-sm text-muted mb-4">{tr("Source details remain in English; translated interface only.")}</p>}
     <section className="ri-package-hero-grid grid lg:grid-cols-[1.25fr_1fr] gap-5 items-stretch mb-6">
       <PackageGallery tour={tour}/>
-      <div className="ri-panel"><p className="ri-eyebrow">{tr("The route")}</p><h2 className="mt-2 text-xl font-bold">{tr("Overview of your journey")}</h2><RouteSchematic tour={tour}/><p className="mt-4 text-sm text-muted">{tr("Start:")} <span lang="en">{tour.pickup}</span> · {tr("End:")} <span lang="en">{tour.end_city||tour.pickup}</span></p><div className="ri-detail-quickquote"><div><small>{tr("Estimated price per person")}</small><strong>{money(price)}</strong><span> · {tier}</span><small>{estimate?locale==='te'?money(estimate.subtotal)+' · '+estimate.travellers+' '+tr(estimate.travellers===1?'traveller':'travellers'):money(estimate.subtotal)+' for '+estimate.travellers+' traveller'+(estimate.travellers===1?'':'s'):tr('Select travellers')}</small></div><a href="#travel-style" className="ri-btn ri-btn-primary">{tr("Choose travel style")}</a></div><a href="/photo-credits" className="text-xs text-muted block mt-2 underline">{tr("Photo credits")}</a></div>
+      <div className="ri-panel"><p className="ri-eyebrow">{tr("The route")}</p><h2 className="mt-2 text-xl font-bold">{tr("Overview of your journey")}</h2><PackageRouteMap key={tour.slug} tour={tour}/><p className="mt-4 text-sm text-muted">{tr("Start:")} <span lang="en">{tour.pickup}</span> · {tr("End:")} <span lang="en">{tour.end_city||tour.pickup}</span></p><div className="ri-detail-quickquote"><div><small>{tr("Estimated price per person")}</small><strong>{money(price)}</strong><span> · {tier}</span><small>{estimate?locale==='te'?money(estimate.subtotal)+' · '+estimate.travellers+' '+tr(estimate.travellers===1?'traveller':'travellers'):money(estimate.subtotal)+' for '+estimate.travellers+' traveller'+(estimate.travellers===1?'':'s'):tr('Select travellers')}</small></div><a href="#travel-style" className="ri-btn ri-btn-primary">{tr("Choose travel style")}</a></div><a href="/photo-credits" className="text-xs text-muted block mt-2 underline">{tr("Photo credits")}</a></div>
     </section>
     <PackageQuickFacts tour={tour} tier={tier}/>
     {tour.tiers&&Object.keys(tour.tiers).length>0&&<section id="travel-style" className="ri-panel ri-tier-panel mb-6 scroll-mt-24">
