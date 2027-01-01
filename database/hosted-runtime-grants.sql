@@ -49,3 +49,6 @@ GRANT INSERT(tier,tier_snapshot), SELECT(tier,tier_snapshot) ON demo_bookings TO
 GRANT INSERT(start_mode,origin_city,transfer_band,custom_services), UPDATE(start_mode,origin_city,transfer_band,custom_services), SELECT(start_mode,origin_city,transfer_band,custom_services) ON trip_plans TO travel_app;
 GRANT SELECT ON public_group_departures TO travel_app;
 GRANT EXECUTE ON FUNCTION demo_group_action(uuid,bytea,text,uuid,integer,uuid), admin_catalog_action(uuid,bytea,text,text,text,jsonb) TO travel_app;
+
+-- 033: optional private day plan, same existing owner RLS.
+GRANT INSERT(custom_itinerary), UPDATE(custom_itinerary) ON trip_plans TO travel_app;

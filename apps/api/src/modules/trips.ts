@@ -1,5 +1,5 @@
 import type { PoolClient } from 'pg'
-import type { PlanInput, Trip } from '../../../../contracts/trips.js'
+import type { CustomDay, PlanInput, Trip } from '../../../../contracts/trips.js'
 
 const uuid = (id:unknown):id is string => typeof id==='string' &&
   /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)
@@ -8,11 +8,31 @@ export function indiaToday(now = Date.now()) {
   return new Date(now + 330*60000).toISOString().slice(0,10)
 }
 
+export function validCustomDayPlan(value:unknown,days:unknown,stops:unknown,slug:unknown):value is CustomDay[]|null|undefined {
+ if(value==null)return true
+ if(slug!==null||!Number.isInteger(days)||Number(days)<1||Number(days)>14||!Array.isArray(stops)||!Array.isArray(value)||value.length!==days)return false
+ const allowed=new Set(stops.filter((s):s is string=>typeof s==='string').map(s=>s.trim()))
+ let total=0
+ for(const row of value){
+  if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==2||!Object.hasOwn(row,'stop')||!Object.hasOwn(row,'attractions'))return false
+  const {stop,attractions}=row as Record<string,unknown>
+  if(typeof stop!=='string'||!allowed.has(stop.trim())||!stop.trim()||stop.length>80||/[\u0000-\u001f\u007f]/.test(stop)||!Array.isArray(attractions)||attractions.length>3)return false
+  const names:string[]=[]
+  for(const name of attractions){
+   if(typeof name!=='string'||!name.trim()||name.length>80||/[\u0000-\u001f\u007f]/.test(name))return false
+   names.push(name.trim().toLowerCase())
+  }
+  if(new Set(names).size!==names.length)return false
+  total+=names.length
+ }
+ return total<=18
+}
+
 export function validPlan(value:unknown,today=indiaToday()):value is PlanInput {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
-  const keys = ['destination','slug','tier','date','travelers','stay','meals','transport','notes','custom_days','custom_stops','start_mode','origin_city','transfer_band','custom_services']
+  const keys = ['destination','slug','tier','date','travelers','stay','meals','transport','notes','custom_days','custom_stops','custom_itinerary','start_mode','origin_city','transfer_band','custom_services']
   if (Object.keys(value).some(k => !keys.includes(k))) return false
-  const {destination,slug,tier,date,travelers,stay,meals,transport,notes='',custom_days,custom_stops,start_mode,origin_city,transfer_band,custom_services} = value as PlanInput
+  const {destination,slug,tier,date,travelers,stay,meals,transport,notes='',custom_days,custom_stops,custom_itinerary,start_mode,origin_city,transfer_band,custom_services} = value as PlanInput
   return typeof destination==='string' && !!destination.trim() && destination.length<=100 &&
     !/[\u0000-\u001f]/.test(destination) &&
     (slug===null || (typeof slug==='string' && slug.length<=80 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug))) &&
@@ -25,6 +45,7 @@ export function validPlan(value:unknown,today=indiaToday()):value is PlanInput {
     ['Flexible','Shared','Private','Self-arranged'].includes(transport) &&
     (custom_days==null && (!custom_stops||Array.isArray(custom_stops)&&custom_stops.length===0) || slug===null && Number.isInteger(custom_days) && custom_days!>=1 && custom_days!<=14 && Array.isArray(custom_stops) && custom_stops.length>=1&&custom_stops.length<=12&&custom_stops.every(x=>typeof x==='string'&&x.trim().length>0&&x.length<=80&&!/[\u0000-\u001f]/.test(x))) &&
     ((start_mode==null||start_mode==='meetup')&&(tier==null||tier==='Essential')&&origin_city==null&&transfer_band==null||start_mode==='door'&&!!slug&&(tier==='Comfort'||tier==='Luxury')&&typeof origin_city==='string'&&origin_city.trim().length>0&&origin_city.length<=100&&!/[\u0000-\u001f]/.test(origin_city)&&['local','regional','intercity','long','unknown'].includes(transfer_band||'')) &&
+    validCustomDayPlan(custom_itinerary,custom_days,custom_stops,slug) &&
     (custom_services==null||slug===null&&Array.isArray(custom_services)&&custom_services.length<=4&&new Set(custom_services).size===custom_services.length&&custom_services.every(x=>['stay','meals','transport','activities'].includes(x))) &&
     typeof notes==='string' && notes.length<=500 && !notes.includes('\0')
 }
@@ -50,19 +71,30 @@ export async function trips(db:PoolClient,user:string,read:boolean,query:Record<
       if (!rows.length) return {status:404}
       destination = rows[0].place
     }
-    const values = [user,plan.slug,destination,plan.date,plan.travelers,plan.stay,plan.meals,plan.transport,plan.notes?.trim() || '',plan.tier??null,plan.custom_days??null,plan.custom_stops?.map(s=>s.trim())??[],plan.start_mode??null,plan.origin_city?.trim()??null,plan.transfer_band??null,plan.custom_services??null]
+    let dayPlan=plan.custom_itinerary?.map(day=>({stop:day.stop.trim(),attractions:day.attractions.map(name=>name.trim())}))??null
+    // When an older client omits the field, retain an existing itinerary only if its route and duration still agree.
+    if(id&&plan.custom_itinerary===undefined){
+      const prior=await db.query('SELECT custom_itinerary,custom_days,custom_stops FROM trip_plans WHERE user_id=$1 AND id=$2',[user,id])
+      if(!prior.rowCount)return {status:404}
+      const old=prior.rows[0]
+      if(old.custom_itinerary!=null){
+        if(!validCustomDayPlan(old.custom_itinerary,plan.custom_days,plan.custom_stops,plan.slug)||JSON.stringify(old.custom_stops)!==JSON.stringify((plan.custom_stops??[]).map(s=>s.trim())))return {status:409}
+        dayPlan=old.custom_itinerary
+      }
+    }
+    const values = [user,plan.slug,destination,plan.date,plan.travelers,plan.stay,plan.meals,plan.transport,plan.notes?.trim() || '',plan.tier??null,plan.custom_days??null,plan.custom_stops?.map(s=>s.trim())??[],plan.start_mode??null,plan.origin_city?.trim()??null,plan.transfer_band??null,plan.custom_services??null,dayPlan===null?null:JSON.stringify(dayPlan)]
     const result = id
       ? await db.query(`UPDATE trip_plans SET package_slug=$2,destination=$3,start_date=$4,
-          travelers=$5,stay=$6,meals=$7,transport=$8,notes=$9,tier=$10,custom_days=$11,custom_stops=$12,start_mode=$13,origin_city=$14,transfer_band=$15,custom_services=$16,updated_at=now()
-          WHERE user_id=$1 AND id=$17 RETURNING id`,[...values,id])
-      : await db.query(`INSERT INTO trip_plans(user_id,package_slug,destination,start_date,travelers,stay,meals,transport,notes,tier,custom_days,custom_stops,start_mode,origin_city,transfer_band,custom_services)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING id`,values)
+          travelers=$5,stay=$6,meals=$7,transport=$8,notes=$9,tier=$10,custom_days=$11,custom_stops=$12,start_mode=$13,origin_city=$14,transfer_band=$15,custom_services=$16,custom_itinerary=$17::jsonb,updated_at=now()
+          WHERE user_id=$1 AND id=$18 RETURNING id`,[...values,id])
+      : await db.query(`INSERT INTO trip_plans(user_id,package_slug,destination,start_date,travelers,stay,meals,transport,notes,tier,custom_days,custom_stops,start_mode,origin_city,transfer_band,custom_services,custom_itinerary)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17::jsonb) RETURNING id`,values)
     if (!result.rowCount) return {status:404}
     await audit(id?'trip_updated':'trip_created')
     id = result.rows[0].id
   }
   const result = await db.query<Trip>(`SELECT p.id,p.destination,to_char(p.start_date,'YYYY-MM-DD') AS date,
-    p.travelers,p.stay,p.meals,p.transport,p.notes,p.custom_days,p.custom_stops,p.start_mode,p.origin_city,p.transfer_band,p.custom_services,c.slug,c.title,p.tier, CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int END AS price,
+    p.travelers,p.stay,p.meals,p.transport,p.notes,p.custom_days,p.custom_stops,p.custom_itinerary,p.start_mode,p.origin_city,p.transfer_band,p.custom_services,c.slug,c.title,p.tier, CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int END AS price,
     ((CASE WHEN p.tier IS NULL THEN c.price ELSE (c.tiers->p.tier->>'price')::int END)::numeric*p.travelers)::float8 AS estimate
     FROM trip_plans p LEFT JOIN public_catalog c ON c.slug=p.package_slug
     WHERE p.user_id=$1 AND ($2::uuid IS NULL OR p.id=$2)

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {randomUUID} from 'node:crypto'
+import pg from 'pg'
+import {trips} from './modules/trips.js'
+import type {PlanInput} from '../../../contracts/trips.js'
+
+test('optional custom day plan persists, rearranges, protects owner and legacy updates (rollback only)',{skip:process.env.RUN_DB_TESTS!=='1'||!process.env.ROAM_TEST_PROVISIONER_PASSWORD},async()=>{
+ const password=process.env.ROAM_TEST_PROVISIONER_PASSWORD
+ assert.ok(password,'Supply the existing local provisioner password privately for this rollback fixture test')
+ const fixturePool=new pg.Pool({host:'127.0.0.1',port:55432,database:'travel_local',user:'travel_provisioner',password,max:1})
+ const db=await fixturePool.connect(), user=randomUUID(),other=randomUUID()
+ try{
+  assert.deepEqual((await db.query('SELECT current_database() AS database, inet_server_port() AS port, inet_server_addr()::text AS host, current_user AS role')).rows,[{database:'travel_local',port:55432,host:'127.0.0.1/32',role:'travel_provisioner'}])
+  await db.query('BEGIN')
+  for(const id of [user,other])await db.query("INSERT INTO users(id,email,display_name,password_hash,role) VALUES($1,$2,'Local rollback QA','non-authentic rollback fixture','customer')",[id,id+'@example.invalid'])
+  await db.query('SET LOCAL ROLE travel_app')
+  assert.deepEqual((await db.query('SELECT current_user AS role, (SELECT rolsuper FROM pg_roles WHERE rolname=current_user) AS superuser')).rows,[{role:'travel_app',superuser:false}])
+  const plan:PlanInput={destination:'Araku Valley / Visakhapatnam',slug:null,date:'2099-01-10',travelers:2,stay:'Hotel',meals:'Flexible',transport:'Private',custom_days:2,custom_stops:['Araku Valley','Visakhapatnam'],custom_services:[],custom_itinerary:[{stop:'Araku Valley',attractions:[' Coffee Museum ']},{stop:'Visakhapatnam',attractions:['RK Beach']}]}
+  const created=await trips(db,user,false,{}, {action:'create',plan})
+  assert.equal(created.status,200)
+  const item=created.items![0]
+  const id=item.id
+  const itinerary=[{stop:'Araku Valley',attractions:['Coffee Museum']},{stop:'Visakhapatnam',attractions:['RK Beach']}]
+  assert.deepEqual(item.custom_itinerary,itinerary)
+  assert.deepEqual(item.custom_estimate?.breakdown,{stay:0,meals:0,transport:0,activities:0})
+  assert.equal((await trips(db,other,true,{id},null)).status,404)
+  const reversed=[...itinerary].reverse()
+  assert.deepEqual((await trips(db,user,false,{id},{action:'update',plan:{...plan,custom_itinerary:reversed}})).items![0].custom_itinerary,reversed)
+  const {custom_itinerary:_,...legacy}=plan
+  assert.deepEqual((await trips(db,user,false,{id},{action:'update',plan:legacy})).items![0].custom_itinerary,reversed)
+  assert.equal((await trips(db,user,false,{id},{action:'update',plan:{...legacy,custom_days:3}})).status,409)
+  assert.equal((await trips(db,other,false,{id},{action:'update',plan})).status,404)
+  assert.deepEqual((await trips(db,user,false,{id},{action:'update',plan:{...plan,custom_itinerary:null}})).items![0].custom_itinerary,null)
+ }finally{await db.query('ROLLBACK');db.release();await fixturePool.end()}
+})

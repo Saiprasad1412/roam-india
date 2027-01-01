@@ -273,3 +273,6 @@ With the local owner connection run `npm run migrate -w @travel/api` twice to ch
 No new table permissions. On a disposable local database with previous grants and owner SET ROLE authority run the rollback fixture below. Use the restricted connection for application tests.
 
     psql -X -h 127.0.0.1 -d travel_local -U travel_owner -v ON_ERROR_STOP=1 -v runtime_role=travel_app -f database/tests/test_payments.sql
+
+## 033 - optional private custom day itinerary
+After migration, as the existing database owner grant only INSERT(custom_itinerary), UPDATE(custom_itinerary) ON trip_plans TO travel_app (substitute actual restricted runtime role); retain owner-scoped row-level policies and existing SELECT grant. No user/booking grants or role membership changes.

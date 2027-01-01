@@ -10,6 +10,8 @@ import { money } from './tours'
 import './trip-builder.css'
 import { builderEstimate, doorEstimate } from './builderEstimate'
 import { servicePlanPreference } from '@/lib/servicePlanPreference'
+import {CustomItinerary,DayPlanSummary} from './DayPlanEditor'
+import {initialDayPlan,itineraryError,normalizeDayPlan,tripPlanFitsRequest,type DayPlan} from './customItinerary'
 
 const endpoint = '/api/auth/trips'
 const field = 'mt-1 block w-full min-w-0 rounded-lg border border-ink/25 bg-white p-3'
@@ -29,6 +31,7 @@ function TripSummary({trip,busy,remove}:{trip:Trip,busy:boolean,remove:()=>void}
     <h2 className="text-xl font-semibold wrap-anywhere">{trip.destination} · {trip.date} IST</h2>
     {trip.tier&&<p className="ri-eyebrow">{trip.tier} tier</p>}{trip.slug && <a className="text-brand underline" href={'/packages/'+trip.slug}>{trip.title}</a>}
     <p className="my-2">Travelers: {trip.travelers}{trip.tier?(' · Fixed '+trip.tier+' inclusions'):(' · Stay: '+trip.stay+' · Meals: '+trip.meals+' · Transport: '+trip.transport)}</p>
+    {!trip.slug&&trip.custom_itinerary&&<DayPlanSummary plan={trip.custom_itinerary}/>}
     {trip.notes && <p className="mb-3 whitespace-pre-wrap wrap-anywhere">{trip.notes}</p>}
     {trip.start_mode==='door'&&<div className="ri-panel my-3"><p className="font-semibold">Door-to-door request pending · {trip.origin_city}</p>{trip.transfer_estimate?<p>Additional group transfer allowance {money(trip.transfer_estimate.low)}–{money(trip.transfer_estimate.high)}, approximately {trip.transfer_estimate.hoursLow}–{trip.transfer_estimate.hoursHigh} hours each way. Combined package + transfer estimate {money((trip.estimate||0)+trip.transfer_estimate.low)}–{money((trip.estimate||0)+trip.transfer_estimate.high)}.</p>:<p>Route distance and transfer cost/time require a quote. Package price is separate.</p>}<p className="text-sm text-muted">Planning range uses your selected distance band, not actual map distance or provider quote. No real pickup arranged; instant checkout disabled until confirmed quote.</p></div>}{trip.custom_estimate&&<div className="ri-panel my-3"><p className="font-semibold">Planning estimate for {trip.travelers}: {trip.custom_estimate.high===0?'Itinerary only, no services selected':money(trip.custom_estimate.low)+'–'+money(trip.custom_estimate.high)}</p><dl className="text-sm grid gap-2 my-2">{Object.entries(trip.custom_estimate.breakdown).map(([name,value])=><div className="flex justify-between" key={name}><dt>{name}</dt><dd>{value?money(value):'Not included / own arrangement'}</dd></div>)}</dl><p className="text-muted text-sm">Route: {trip.custom_stops?.join(' → ')} · {trip.custom_days} days. Not an operator quote. Excludes tickets, travel to pickup, taxes; self-arranged transport excluded.</p></div>}{trip.estimate !== null && trip.price !== null ? <>
       <p className="font-semibold">Demo estimate: {money(trip.price)} × {trip.travelers} = {money(trip.estimate)} INR</p>
@@ -56,6 +59,7 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
   const [band,setBand]=useState<'local'|'regional'|'intercity'|'long'|'unknown'>('unknown')
   const [stops,setStops]=useState<string[]>([''])
   const [customDays,setCustomDays]=useState(3)
+  const [dayPlan,setDayPlan]=useState<DayPlan[]|null>(null)
   const [step,setStep]=useState(0)
   const [date,setDate]=useState('')
   const [travelers,setTravelers]=useState(2)
@@ -110,7 +114,7 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
           setDate(trip.date);setTravelers(trip.travelers);setPreferences({stay:trip.stay,meals:trip.meals,transport:trip.transport});setNotes(trip.notes||'')
           if(trip.custom_services!=null)setServices(trip.custom_services)
           if(trip.start_mode==='door'&&trip.tier!=='Essential'){setOrigin(trip.origin_city||'');setBand(trip.transfer_band||'unknown')}
-          if(trip.custom_stops?.length)setStops(trip.custom_stops);if(trip.custom_days)setCustomDays(trip.custom_days)
+          if(trip.custom_stops?.length)setStops(trip.custom_stops);if(trip.custom_days)setCustomDays(trip.custom_days);setDayPlan(!trip.slug?trip.custom_itinerary??null:null)
           setSource({slug:trip.slug,title:trip.title || '',destination:trip.destination,tier:trip.tier??null,offer:null})
         }
         if(editing&&!id&&response.ok){
@@ -122,8 +126,9 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
             if(handoff.custom_days)setCustomDays(handoff.custom_days)
             if(handoff.custom_services!=null)setServices(handoff.custom_services)
             if(handoff.transfer_band)setBand(handoff.transfer_band)
-            setStep(handoff.custom_stops?.some(s=>!s)?0:handoff.tier&&handoff.tier!=='Essential'?1:2)
-            setNotice(handoff.needsReview?'Your public route choices were restored. Please re-enter any private starting location, custom stop or notes before saving.':'Your trip choices are restored. Review and save when ready.')
+            if(handoff.dayPlanOmitted&&!handoff.slug)setDayPlan(initialDayPlan(handoff.custom_days??3,handoff.custom_stops??[]))
+            setStep(handoff.custom_stops?.some(s=>!s)?0:handoff.dayPlanOmitted||handoff.tier&&handoff.tier!=='Essential'?1:2)
+            setNotice(handoff.dayPlanOmitted?'Your public route choices were restored. For privacy, the day-by-day plan was not saved across sign-in. Re-enter your attractions and review the day stops, private locations and notes before saving.':handoff.needsReview?'Your public route choices were restored. Please re-enter any private starting location, custom stop or notes before saving.':'Your trip choices are restored. Review and save when ready.')
             clearGuestHandoff()
           }
         }
@@ -175,6 +180,7 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
       if(!source.slug&&(!stops.length||stops.some(s=>!s.trim())||!Number.isInteger(customDays)||customDays<1||customDays>14)){setStepError('Add each stop and choose a trip length from 1 to 14 days.');return false}
       if(!destination||!/^\d{4}-\d{2}-\d{2}$/.test(date)||date<=today||!Number.isInteger(travelers)||travelers<1||travelers>12){setStepError('Choose a future start date and between 1 and 12 travelers.');return false}
     }
+    if(index===1&&!source.slug){const issue=itineraryError(dayPlan,customDays,stops);if(issue){setStepError(issue);return false}}
     if(index===1&&source.slug&&mode==='door'&&source.tier!=='Essential'&&!origin.trim()){setStepError('Enter your starting city or locality for a separate transfer estimate.');return false}
     setStepError('');return true
   }
@@ -189,17 +195,18 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
       notes:notes.trim(),custom_days:source.slug?null:customDays,custom_stops:source.slug?[]:stops.map(s=>s.trim()),
       start_mode:source.slug?(source.tier==='Essential'?'meetup':mode):null,
       origin_city:source.slug&&source.tier!=='Essential'&&mode==='door'?origin.trim():null,
-      transfer_band:source.slug&&source.tier!=='Essential'&&mode==='door'?band:null,custom_services:source.slug?null:services}
+      transfer_band:source.slug&&source.tier!=='Essential'&&mode==='door'?band:null,custom_services:source.slug?null:services,custom_itinerary:source.slug?null:normalizeDayPlan(dayPlan)}
+    if(!tripPlanFitsRequest(plan,current?'update':'create')){setStepError('This draft is too long to save. Shorten your notes or day-by-day attraction entries and try again.');return}
     if(guest){if(!rememberGuestHandoff(plan,location.pathname+location.search)){setStepError('Your browser could not retain this draft. Try again, or sign in without restoring this draft from the link below.');return}return signIn()}
     void write(current?.id,plan)
   }
   function moveStop(index:number,delta:number){setStops(old=>{const list=[...old];const target=index+delta;if(target<0||target>=list.length)return old;[list[index],list[target]]=[list[target],list[index]];return list})}
-  function switchCustom(){setSource({...source,slug:null,tier:null,offer:null});setStops(old=>old.some(s=>s.trim())?old:[source.destination||'']);setStep(0);setStepError('')}
+  function switchCustom(){setDayPlan(null);setSource({...source,slug:null,tier:null,offer:null});setStops(old=>old.some(s=>s.trim())?old:[source.destination||'']);setStep(0);setStepError('')}
   return <><Header/><main id="main-content" tabIndex={-1} className="ri-builder ri-shell py-8">
     <nav aria-label="Breadcrumb" className="ri-builder-crumb"><a href="/">Home</a> / <a href="/trips">My trips</a> / {editing?'Trip builder':'Saved plans'}</nav>
     <section className="ri-builder-intro"><div><p className="ri-eyebrow">{source.slug?'Your selected journey':'A journey made for you'}</p><h1>{editing?current?'Edit your trip':source.slug?'Make this trip yours':'Design your own escape':'Your trips'}</h1>
     <p>{editing?source.slug?'Keep the curated route and choose the dates and travelers that work for you.':'Choose your stops, dates and only the services you actually need.':'Pick up where you left off with your private trip drafts.'}</p></div><a href={editing?'/trips':'/customize'} className="ri-btn ri-btn-outline">{editing?'My trips':'Create a trip'}</a></section>
-    {guest&&editing&&<p className="ri-builder-tip">You can explore, customize and review without signing in. Your recognized public route choices will carry over when you sign in to save; private location, unrecognized stops and notes must be re-entered.</p>}{editing&&serviceHint&&<div className="ri-builder-tip"><strong>Inspired by {serviceHint}</strong><p>The destination and service category have been selected for you. Adjust them freely. This is a generic trip allowance, not a booking, quoted provider rate or reserved service.</p></div>}<p role="status" className="ri-builder-status">{busy?editing?'Saving your draft…':'Deleting draft…':notice}</p>
+    {guest&&editing&&<p className="ri-builder-tip">You can explore, customize and review without signing in. Your recognized public route choices will carry over when you sign in to save; private location, unrecognized stops, the day-by-day plan and notes must be re-entered.</p>}{editing&&serviceHint&&<div className="ri-builder-tip"><strong>Inspired by {serviceHint}</strong><p>The destination and service category have been selected for you. Adjust them freely. This is a generic trip allowance, not a booking, quoted provider rate or reserved service.</p></div>}<p role="status" className="ri-builder-status">{busy?editing?'Saving your draft…':'Deleting draft…':notice}</p>
     {error&&<div className="ri-panel" role="alert">{error} {!trips&&<button className="ri-btn ri-btn-outline" onClick={()=>setRetry(retry+1)}>Retry</button>}</div>}
     {!trips&&!error&&<p className="ri-loading" role="status">Getting your trip ready…</p>}
     {trips&&!editing&&(trips.length?<section className="ri-builder-saved">{trips.map(trip=><TripSummary key={trip.id} trip={trip} busy={busy} remove={()=>write(trip.id)}/>)}</section>:<div className="ri-builder-empty"><div><p className="ri-eyebrow">Start planning</p><h2>Your next adventure starts here.</h2><p>{guest?'Sign in to see and save your private trips. You can design a new route as a guest first.':'Save a curated tour or create your own route from scratch. Nothing is booked until you choose to proceed.'}</p>{guest&&<a href="/login?returnTo=%2Ftrips" className="ri-btn ri-btn-primary mr-2">Sign in to my trips</a>}<a href="/customize" className="ri-btn ri-btn-primary">Create a custom trip</a> <a href="/packages" className="ri-btn ri-btn-outline">Browse tours</a></div></div>)}
@@ -215,11 +222,12 @@ export function TripPlanner({editing=false}:{editing?:boolean}) {
           </section>}
           {step===1&&<section className="ri-builder-step"><p className="ri-eyebrow">Step 02 / 03</p><h2 ref={stepHeading} tabIndex={-1}>{source.slug?'Your travel details':'What should we arrange?'}</h2><p className="ri-muted">{source.slug?'Your tier keeps its published inclusions and route.':'Select only the services you want in your planning estimate.'}</p>
             {!source.slug&&<><div className="ri-service-choice-grid">{serviceCards.map(s=><label key={s.key} className={'ri-service-choice '+(services.includes(s.key)?'selected':'')}><span className="ri-service-choice-icon" aria-hidden="true">{s.icon}</span><div><strong>{s.title}</strong><p>{s.desc}</p></div><input type="checkbox" checked={services.includes(s.key)} onChange={()=>setServices(old=>old.includes(s.key)?old.filter(v=>v!==s.key):[...old,s.key])}/></label>)}</div><p className="ri-builder-tip">Want to book nothing? Deselect every service for a free itinerary-only draft.</p></>}
+            {!source.slug&&<CustomItinerary plan={dayPlan} days={customDays} stops={stops} onChange={setDayPlan}/>}
             {source.tier==='Essential'&&<div className="ri-builder-tip"><strong>Fixed shared meetup</strong><p>Essential uses a common pickup and return point, with scheduled shared group transport. Independent travel to the meetup is not included.</p></div>}
             {source.tier&&source.tier!=='Essential'&&<div className="ri-transfer-fields"><h3>Door-to-door pickup & return</h3><p>Private transfer quote is separate. No exact address or confirmed pickup time is required now.</p><label>Starting city or locality<input className={field} maxLength={100} value={origin} onChange={e=>setOrigin(e.target.value)}/></label><label>Approximate one-way distance to route start<select className={field} value={band} onChange={e=>setBand(e.target.value as typeof band)}><option value="unknown">Not sure — quote needed</option><option value="local">Within city · approx. 5–30 km</option><option value="regional">Regional · approx. 30–150 km</option><option value="intercity">Intercity · approx. 150–350 km</option><option value="long">Long distance · approx. 350–700 km</option></select></label></div>}
             {!source.tier&&(source.slug||services.some(k=>k!=='activities'))&&<div className="ri-builder-preferences"><h3>Service preferences</h3><div className="ri-builder-fields">{(Object.keys(options) as (keyof typeof options)[]).filter(key=>!!source.slug||services.includes(key)).map(key=><label key={key} className="capitalize">{key}<select className={field} value={preferences[key]} onChange={e=>setPreferences(old=>({...old,[key]:e.target.value}))}>{['Flexible',...options[key]].map(o=><option key={o}>{o}</option>)}</select></label>)}</div></div>}
           </section>}
-          {step===2&&<section className="ri-builder-step"><p className="ri-eyebrow">Step 03 / 03</p><h2 ref={stepHeading} tabIndex={-1}>Ready to save your plan?</h2><p className="ri-muted">Review your choices. You can return to any earlier step to make changes.</p><dl className="ri-review-list"><div><dt>Route</dt><dd>{destination}</dd></div><div><dt>Start date & guests</dt><dd>{date} · {travelers} traveler{travelers!==1?'s':''}</dd></div><div><dt>{source.slug?'Package':'Services'}</dt><dd>{source.slug?source.title+' · '+(source.tier||'Package'):services.length?serviceCards.filter(s=>services.includes(s.key)).map(s=>s.title).join(', '):'Itinerary only'}</dd></div>{source.slug&&mode==='door'&&<div><dt>Transfer origin</dt><dd>{origin} · separate quote pending</dd></div>}</dl><label>Optional notes<textarea name="notes" className={field} rows={4} maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Preferences or special planning notes. No sensitive information."/></label><p className="ri-builder-tip">This saves a private planning draft only. No live availability, payment, actual pickup or booking.</p></section>}
+          {step===2&&<section className="ri-builder-step"><p className="ri-eyebrow">Step 03 / 03</p><h2 ref={stepHeading} tabIndex={-1}>Ready to save your plan?</h2><p className="ri-muted">Review your choices. You can return to any earlier step to make changes.</p><dl className="ri-review-list"><div><dt>Route</dt><dd>{destination}</dd></div><div><dt>Start date & guests</dt><dd>{date} · {travelers} traveler{travelers!==1?'s':''}</dd></div><div><dt>{source.slug?'Package':'Services'}</dt><dd>{source.slug?source.title+' · '+(source.tier||'Package'):services.length?serviceCards.filter(s=>services.includes(s.key)).map(s=>s.title).join(', '):'Itinerary only'}</dd></div>{source.slug&&mode==='door'&&<div><dt>Transfer origin</dt><dd>{origin} · separate quote pending</dd></div>}</dl>{!source.slug&&dayPlan&&<DayPlanSummary plan={normalizeDayPlan(dayPlan)??[]}/>}<label>Optional notes<textarea name="notes" className={field} rows={4} maxLength={500} value={notes} onChange={e=>setNotes(e.target.value)} placeholder="Preferences or special planning notes. No sensitive information."/></label><p className="ri-builder-tip">This saves a private planning draft only. No live availability, payment, actual pickup or booking.</p></section>}
           {stepError&&<p role="alert" className="ri-builder-error">{stepError}{guest&&stepError.includes('could not retain')&&<> <a className="underline" href={'/login?returnTo='+encodeURIComponent(typeof window!=='undefined'?location.pathname+location.search:'/customize')}>Sign in without restoring</a></>}</p>}
           <div className="ri-builder-actions">{step>0?<button type="button" className="ri-btn ri-btn-outline" onClick={()=>{setStep(s=>s-1);setStepError('')}}>← Back</button>:<a href={source.slug?'/packages/'+source.slug:'/packages'} className="ri-btn ri-btn-outline">Browse tours</a>}<button className={button} disabled={busy}>{step<2?'Continue →':guest?'Sign in to save':source.slug&&mode==='door'?'Save transfer request':'Save my trip draft'}</button></div>
         </form>

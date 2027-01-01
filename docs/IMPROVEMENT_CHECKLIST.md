@@ -416,8 +416,8 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - 312 [Implemented] Select departure and return cities. — Actual catalogue / source-linked guides, search, route and service preferences; limited to existing verified facts
 - 313 [Verified] Select travel dates. — Browser route/date validation, transport-only ₹5,100 service estimate, guest review; builder tests.
 - 314 [Verified] Choose number of travellers. — Browser route/date validation, transport-only ₹5,100 service estimate, guest review; builder tests.
-- 315 [Deferred] Add or remove attractions. — Dedicated saved recommendations, attraction/day editing, notification/toast or privacy deletion workflow not implemented. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
-- 316 [Deferred] Rearrange itinerary days. — Dedicated saved recommendations, attraction/day editing, notification/toast or privacy deletion workflow not implemented. [Local follow-up: feasible without a real provider; design/implementation/QA remains.]
+- 315 [Verified] Add or remove attractions. - Day editor supports adding/removing bounded private attraction notes; unit tests cover removal, actual browser saved and reopened named attractions.
+- 316 [Verified] Rearrange itinerary days. - Actual browser moved Day 2 ahead, saved, reopened, reversed order again and saved; My Trips retained order and attraction names; rollback integration confirms server persistence and owner isolation.
 - 317 [Verified] Choose accommodation categories. — Browser route/date validation, transport-only ₹5,100 service estimate, guest review; builder tests.
 - 318 [Verified] Select transportation. — Browser route/date validation, transport-only ₹5,100 service estimate, guest review; builder tests.
 - 319 [Verified] Choose meal preferences. — Browser route/date validation, transport-only ₹5,100 service estimate, guest review; builder tests.
@@ -760,3 +760,7 @@ User attachment Pasted text(9).txt (1,424 lines). Branch roam-improvements-2027 
 - Final transient audit 113/113 expected status, 69/69 assets, warm median 14ms/p90 19ms; 43/43 web, 6/6 additional API tests, 49/49 runnable standard API (14 opt-in skipped), build 48 static plus dynamic routes. Auth boundary prior 3103 reaches guard (401 unauthenticated), transient 3104 rejected (403).
 - Promoted verified build to existing localhost:3103; original 3100/4000 and public website unchanged. Retired old 3101, 3102, temporary 3104 and former 4001 API. Only original 3100/4000 and current 3103/4002 remain listening. Browser reload of 3103 confirmed home and new category menu.
 - Metadata suffix helper tightened; direct packages page title still redundantly appends brand, minor next-source follow-up. No assertion this is full-site accessibility certification. Remaining deferred items include larger local features and provider/business requirements, not claimed implemented.
+
+
+## 2027-01-01: Editable custom day itinerary
+- Optional day-level destination/attraction notes, bounded validation, reorder controls, persisted create/update and private resume. No route-time or opening-hour feasibility claim. Local migration 033 and restricted column INSERT/UPDATE grant; existing snapshots untouched. Browser tested genuine account draft, saved, reopened, reordered, saved again; itinerary-only zero-service estimate retained. Scoped synthetic fixture removed; 333 users and 56 bookings restored. 48 web tests, 56 standard API tests, 1 opt-in itinerary rollback fixture passed (15 DB tests skipped in standard suite).

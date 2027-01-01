@@ -93,3 +93,15 @@ test('trips HTTP boundary',async t => {
       for (const cookie of [again,b]) await request(cookie,{},'logout')
     })
 })
+
+test('custom day itinerary is optional, exact-length, private-only, and rejects invalid stop/attraction shape',()=>{
+ const custom={...plan,slug:null,custom_days:2,custom_stops:['Araku Valley','Visakhapatnam']}
+ const itinerary=[{stop:'Araku Valley',attractions:['Coffee Museum','Borra Caves']},{stop:'Visakhapatnam',attractions:['RK Beach']}]
+ assert.ok(validPlan({...custom,custom_itinerary:itinerary}))
+ assert.ok(validPlan({...custom,custom_itinerary:null}))
+ assert.ok(validPlan(custom))
+ assert.equal(validPlan({...custom,slug:'lake-cruise',custom_itinerary:itinerary}),false)
+ for(const bad of [[],[itinerary[0]],[{stop:'Hyderabad',attractions:[]},itinerary[1]],[{stop:'Araku Valley',attractions:['x',' X ']},itinerary[1]],[{stop:'Araku Valley',attractions:['x','y','z','w']},itinerary[1]],[{stop:'Araku Valley',attractions:['a'.repeat(81)]},itinerary[1]],[{...itinerary[0],user_id:randomUUID()},itinerary[1]],[{stop:'Araku Valley',attractions:['bad\u0000text']},itinerary[1]]])assert.equal(validPlan({...custom,custom_itinerary:bad}),false)
+ const long={...custom,custom_days:7,custom_itinerary:Array.from({length:7},()=>({stop:'Araku Valley',attractions:['One','Two','Three']}))}
+ assert.equal(validPlan(long),false)
+})

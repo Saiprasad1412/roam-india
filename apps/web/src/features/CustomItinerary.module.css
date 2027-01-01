@@ -1,0 +1,28 @@
+.editor,.review{margin:24px 0;padding:18px;border:1px solid #d5e1d4;border-radius:14px;background:#f7faf5;min-width:0}
+.heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
+.heading h3,.review h3{font-size:20px;font-weight:700;color:#234f3c;margin:4px 0 7px}
+.heading p:not(:global(.ri-eyebrow)){font-size:13px;line-height:1.5;color:#4c6154}
+.heading button{flex-shrink:0;white-space:normal;text-align:center}
+.notice{font-size:12px;color:#245b3f;margin-top:8px}
+.stats{font-size:12px;font-weight:700;color:#355b43;margin:12px 0}
+.days{display:grid;gap:12px;list-style:none}
+.day{padding:13px;background:#fff;border:1px solid #dce5da;border-radius:10px;min-width:0}
+.dayHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.dayNumber{display:inline-flex;background:#e4eee2;color:#214e38;padding:7px 9px;border-radius:7px;font-weight:750;font-size:13px}
+.move{display:flex;gap:6px}
+.move button,.attraction button{min-width:44px;min-height:44px;padding:5px 9px;border:1px solid #cbdccc;background:white;color:#24533c;border-radius:7px;font-weight:700}
+.day select,.attraction input{display:block;width:100%;padding:9px;margin-top:4px}
+.attractions{display:grid;gap:9px;margin-top:10px}
+.attraction{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
+.attraction button{font-size:12px}
+.add{min-height:44px;font-size:13px;color:#216344;font-weight:750;text-decoration:underline;margin-top:8px;padding:4px}
+.editor button:disabled{opacity:.45;cursor:not-allowed}
+.editor button:focus-visible,.editor select:focus-visible,.editor input:focus-visible{outline:2px solid #225c40;outline-offset:2px}
+.warning{background:#fff2db;border:1px solid #e6cb90;padding:12px;margin:10px 0;border-radius:8px}
+.warning p,.warningText{font-size:13px;color:#754410;line-height:1.45;margin:7px 0}
+.disclosure{font-size:12px;line-height:1.5;color:#506658;margin-top:12px}
+.review>ol{display:grid;gap:8px;list-style:none}
+.review>ol>li{padding:10px;background:#fff;border:1px solid #dce3d8;border-radius:8px;overflow-wrap:anywhere;font-size:13px}
+.review ul{list-style:disc;padding-left:20px;margin-top:5px}
+.review p{font-size:12px;color:#526758;margin-top:4px}
+@media(max-width:650px){.heading{flex-direction:column}.heading button{width:100%}.editor,.review{padding:11px}.attraction{grid-template-columns:minmax(0,1fr) auto}.attraction button{padding:5px}}

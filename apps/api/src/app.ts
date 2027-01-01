@@ -77,7 +77,7 @@ app.use('/services',services)
 app.get('/health', (_, res) => { res.json({status:'ok'}) })
 app.get('/ready', async (_, res) => {
   if (!pool) { res.sendStatus(503); return }
-  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='032_comfort_luxury_pickup.sql'")
+  const result = await pool.query("SELECT 1 FROM schema_versions WHERE name='033_custom_day_itinerary.sql'")
   res.sendStatus(result.rowCount ? 200 : 503)
 })
 
