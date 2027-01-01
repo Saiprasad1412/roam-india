@@ -1,4 +1,4 @@
 import {Header} from '@/components/Header'
-export function LegalPage({kicker,title,intro,children}:{kicker:string;title:string;intro:string;children:React.ReactNode}){
- return <><Header/><main id="main-content" tabIndex={-1} className="ri-shell ri-legal"><div className="ri-builder-crumb"><a href="/">Home</a> / {title}</div><header className="ri-legal-head"><p className="ri-eyebrow">{kicker}</p><h1>{title}</h1><p>{intro}</p></header>{children}<div className="ri-legal-actions"><a href="/packages" className="ri-btn ri-btn-primary">Explore journeys</a><a href="/help" className="ri-btn ri-btn-outline">Help center</a></div></main></>
+export function LegalPage({kicker,title,intro,children,lang='en'}:{kicker:string;title:string;intro:string;children:React.ReactNode;lang?:'en'|'te'}){
+ return <><Header/><main id="main-content" tabIndex={-1} className="ri-shell ri-legal" lang={lang}><div className="ri-builder-crumb"><a href="/" lang="en">Home</a> / {title}</div><header className="ri-legal-head"><p className="ri-eyebrow">{kicker}</p><h1>{title}</h1><p>{intro}</p></header>{children}<div className="ri-legal-actions" lang="en"><a href="/packages" className="ri-btn ri-btn-primary">Explore journeys</a><a href="/help" className="ri-btn ri-btn-outline">Help center</a></div></main></>
 }

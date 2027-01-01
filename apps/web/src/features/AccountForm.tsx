@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 import { customerReturn, groups } from '@/lib/customerNavigation'
 import { Header } from '@/components/Header'
+import {useLocale} from '@/lib/locale'
+import {authText} from './authLocale'
 import {readCustomerSession} from '@/lib/customerSessionRead'
 import { readGuestWishlist, syncGuestWishlist } from '@/lib/guestWishlist'
 
@@ -18,6 +20,7 @@ const field = 'mt-1 block w-full rounded-lg border border-ink/30 bg-white p-3 fo
 
 export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
   const [back,setBack] = useState('/account')
+  const {locale}=useLocale(),tr=(text:string)=>authText(text,locale)
   const account = mode === 'account'
   const register = mode === 'register'
   const [user,setUser] = useState<{email:string, name:string}>()
@@ -103,11 +106,11 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
 
   return <>
     <Header/>
-    <main id="main-content" tabIndex={-1} className={account?'ri-shell ri-account py-10 max-w-4xl':'ri-shell ri-auth-layout py-10'}>{!account&&<aside className="ri-auth-art"><div className="ri-auth-image"/><div><p className="ri-eyebrow">Your journeys, all together</p><h2>Every great escape begins somewhere.</h2><p>Save the places you love, build your itinerary and keep your travel plans in one place.</p></div></aside>}<section className="ri-panel ri-auth-form">
-      <p className="ri-eyebrow">Your Roam India account · Test credentials only</p>
-      <h1 className="my-4 text-4xl font-bold tracking-tight">{account ? 'Your account' : register ? 'Create account' : 'Sign in'}</h1>
-      {!account&&<p className="text-sm text-muted mb-5">{back.startsWith('/customize')?'Sign in to return to your trip draft and save it securely.':back.startsWith('/packages/')?'Sign in to return to your selected journey.':back.startsWith('/support')?'Sign in to save and view private demo support requests.':back==='/account'?'Save your journeys and continue planning.':'Sign in to continue where you left off.'}</p>}
-      {!account&&guestSaved>0&&<p className="text-sm text-muted mb-4">{guestSaved} browser-saved {guestSaved===1?'journey':'journeys'} will be added to your account after signing in. <a className="underline" href="/wishlist">Review your shortlist</a>.</p>}
+    <main lang={locale} id="main-content" tabIndex={-1} className={account?'ri-shell ri-account py-10 max-w-4xl':'ri-shell ri-auth-layout py-10'}>{!account&&<aside className="ri-auth-art"><div className="ri-auth-image"/><div><p className="ri-eyebrow">{tr("Your journeys, all together")}</p><h2>{tr("Every great escape begins somewhere.")}</h2><p>{tr("Save the places you love, build your itinerary and keep your travel plans in one place.")}</p></div></aside>}<section className="ri-panel ri-auth-form">
+      <p className="ri-eyebrow">{tr("Your Roam India account")} · {tr("Test credentials only")}</p>
+      <h1 className="my-4 text-4xl font-bold tracking-tight">{tr(account ? 'Your account' : register ? 'Create account' : 'Sign in')}</h1>
+      {!account&&<p className="text-sm text-muted mb-5">{tr(back.startsWith('/customize')?'Sign in to return to your trip draft and save it securely.':back.startsWith('/packages/')?'Sign in to return to your selected journey.':back.startsWith('/support')?'Sign in to save and view private demo support requests.':back==='/account'?'Save your journeys and continue planning.':'Sign in to continue where you left off.')}</p>}
+      {!account&&guestSaved>0&&<p className="text-sm text-muted mb-4">{locale==='te'?'సైన్ ఇన్ చేసిన తర్వాత బ్రౌజర్‌లో సేవ్ చేసిన '+guestSaved+' ప్రయాణాలు మీ ఖాతాలో చేరతాయి.':guestSaved+' browser-saved '+(guestSaved===1?'journey':'journeys')+' will be added to your account after signing in.'} <a className="underline" href="/wishlist">{tr("Review your shortlist")}</a>.</p>}
       {user && <>
         <nav aria-label="Account" className="mb-8 grid gap-4 sm:grid-cols-2">
           {groups.map(([heading,links])=><section key={heading} className="rounded-xl border border-ink/10 bg-canvas p-4">
@@ -117,42 +120,42 @@ export function AccountForm({mode}: {mode: 'login' | 'register' | 'account'}) {
             </ul>
           </section>)}
         </nav>
-        <h2 id="profile" tabIndex={-1} className="mb-2 text-xl font-semibold">Your profile</h2>
+        <h2 id="profile" tabIndex={-1} className="mb-2 text-xl font-semibold">{tr("Your profile")}</h2>
         <p className="mb-4 wrap-anywhere">{user.email}</p>
       </>}
       {(!account || user) && <form method="post" className="grid gap-5 font-medium" onSubmit={event => {
         event.preventDefault()
         void submit(account ? 'profile' : mode, Object.fromEntries(new FormData(event.currentTarget)))
       }}>
-        {mode !== 'login' && <label>Display name
-          <input className={field} name="name" required autoComplete="name" maxLength={80} defaultValue={user?.name} aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name?'name-error':undefined} onInvalid={()=>invalidField('name','Enter your display name.')} onChange={()=>clearField('name')}/>{fieldErrors.name&&<span id="name-error" role="alert" className="block text-sm text-red-800">{fieldErrors.name}</span>}
+        {mode !== 'login' && <label>{tr("Display name")}
+          <input className={field} name="name" required autoComplete="name" maxLength={80} defaultValue={user?.name} aria-invalid={!!fieldErrors.name} aria-describedby={fieldErrors.name?'name-error':undefined} onInvalid={()=>invalidField('name','Enter your display name.')} onChange={()=>clearField('name')}/>{fieldErrors.name&&<span id="name-error" role="alert" className="block text-sm text-red-800">{tr(fieldErrors.name)}</span>}
         </label>}
         {!account && <>
-          <label>Email<input className={field} type="email" name="email" autoComplete="username" required maxLength={254} aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email?'email-error':undefined} onInvalid={()=>invalidField('email','Enter a valid email address.')} onChange={()=>clearField('email')}/>{fieldErrors.email&&<span id="email-error" role="alert" className="block text-sm text-red-800">{fieldErrors.email}</span>}</label>
-          <div><label htmlFor="account-password">Password</label>
+          <label>{tr("Email")}<input className={field} type="email" name="email" autoComplete="username" required maxLength={254} aria-invalid={!!fieldErrors.email} aria-describedby={fieldErrors.email?'email-error':undefined} onInvalid={()=>invalidField('email','Enter a valid email address.')} onChange={()=>clearField('email')}/>{fieldErrors.email&&<span id="email-error" role="alert" className="block text-sm text-red-800">{tr(fieldErrors.email)}</span>}</label>
+          <div><label htmlFor="account-password">{tr("Password")}</label>
             <div className="relative mt-1"><input className={field+' pr-20'} id="account-password" name="password" type={showPassword?'text':'password'} required minLength={12} maxLength={128} aria-invalid={!!fieldErrors.password} aria-describedby={[register?'password-hint':'',capsLock?'caps-lock-hint':'',fieldErrors.password?'password-error':''].filter(Boolean).join(' ')||undefined} onInvalid={()=>invalidField('password','Use 12 to 128 characters.')} onChange={()=>clearField('password')} onKeyDown={event=>setCapsLock(event.getModifierState('CapsLock'))} onKeyUp={event=>setCapsLock(event.getModifierState('CapsLock'))} onBlur={()=>setCapsLock(false)} autoComplete={register ? 'new-password' : 'current-password'}/>
-            <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-2 text-sm font-semibold text-brand" aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{showPassword?'Hide':'Show'}</button></div>
-            {register&&<p id="password-hint" className="mt-1 text-sm font-normal text-muted">Use 12 to 128 characters.</p>}{capsLock&&<p id="caps-lock-hint" role="status" className="mt-1 text-sm font-semibold text-amber-800">Caps Lock is on.</p>}{fieldErrors.password&&<p id="password-error" role="alert" className="mt-1 text-sm text-red-800">{fieldErrors.password}</p>}
+            <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-2 text-sm font-semibold text-brand" aria-pressed={showPassword} onClick={()=>setShowPassword(v=>!v)}>{tr(showPassword?'Hide':'Show')}</button></div>
+            {register&&<p id="password-hint" className="mt-1 text-sm font-normal text-muted">{tr("Use 12 to 128 characters.")}</p>}{capsLock&&<p id="caps-lock-hint" role="status" className="mt-1 text-sm font-semibold text-amber-800">{tr("Caps Lock is on.")}</p>}{fieldErrors.password&&<p id="password-error" role="alert" className="mt-1 text-sm text-red-800">{tr(fieldErrors.password)}</p>}
           </div>
         </>}
         <button disabled={busy} className="ri-btn ri-btn-primary disabled:opacity-60">
-          {account ? 'Save profile' : register ? 'Create account' : 'Sign in'}
+          {tr(account ? 'Save profile' : register ? 'Create account' : 'Sign in')}
         </button>
       </form>}
       {!account && googleEnabled && <>
         <button type="button" disabled={busy} onClick={startGoogle}
           className="ri-btn ri-btn-outline mt-4 w-full disabled:cursor-not-allowed disabled:opacity-60">
-          Continue with Google
+          {tr("Continue with Google")}
         </button>
       </>}
       {mode==='login' && <details className="mt-5">
-        <summary className="cursor-pointer underline">Forgot password?</summary>
-        <p className="mt-2 text-sm">Password recovery is not available yet. If you know your current password, sign in and open Account Security to change it.</p>
+        <summary className="cursor-pointer underline">{tr("Forgot password?")}</summary>
+        <p className="mt-2 text-sm">{tr("Password recovery is not available yet. If you know your current password, sign in and open Account Security to change it.")}</p>
       </details>}
-      <p role="status" className="my-4">{notice}</p>
-      {account ? <button className="cursor-pointer underline" disabled={busy} onClick={() => submit('logout',{})}>Sign out</button>
-        : <a className="underline" href={(register ? '/login' : '/register')+(back==='/account'?'':'?returnTo='+encodeURIComponent(back))}>{register ? 'Sign in instead' : 'Create an account'}</a>}
-      <a className="ml-5 underline" href={account?'/':back==='/account'?'/packages':back}>{account?'Home':'Continue exploring'}</a>
+      <p role="status" className="my-4">{tr(notice)}</p>
+      {account ? <button className="cursor-pointer underline" disabled={busy} onClick={() => submit('logout',{})}>{tr("Sign out")}</button>
+        : <a className="underline" href={(register ? '/login' : '/register')+(back==='/account'?'':'?returnTo='+encodeURIComponent(back))}>{tr(register ? 'Sign in instead' : 'Create an account')}</a>}
+      <a className="ml-5 underline" href={account?'/':back==='/account'?'/packages':back}>{tr(account?'Home':'Continue exploring')}</a>
     </section></main>
   </>
 }
