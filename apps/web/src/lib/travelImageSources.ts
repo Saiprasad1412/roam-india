@@ -4,6 +4,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
     "original": 331,
     "variants": []
   },
+  "agni-theertham": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "ahobilam": {
     "original": 960,
     "variants": [
@@ -25,6 +33,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       800
     ]
   },
+  "annavaram": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "araku-aerial": {
     "original": 1280,
     "variants": [
@@ -39,6 +55,13 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       480,
       800,
       1200
+    ]
+  },
+  "araku-market": {
+    "original": 960,
+    "variants": [
+      480,
+      800
     ]
   },
   "araku-mist": {
@@ -77,6 +100,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "bhadrachalam-river": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "bhadrachalam-temple": {
     "original": 750,
     "variants": [
@@ -91,12 +122,24 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "bhagavathy-exact": {
+    "original": 500,
+    "variants": [
+      480
+    ]
+  },
   "bheemili": {
     "original": 1280,
     "variants": [
       480,
       800,
       1200
+    ]
+  },
+  "bhoga-nandeeshwara": {
+    "original": 734,
+    "variants": [
+      480
     ]
   },
   "birla-mandir": {
@@ -121,11 +164,39 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "bryant-park": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "chamundi-hills": {
+    "original": 733,
+    "variants": [
+      480
+    ]
+  },
   "charminar-laad": {
     "original": 1024,
     "variants": [
       480,
       800
+    ]
+  },
+  "cheeyappara-waterfall": {
+    "original": 685,
+    "variants": [
+      480
+    ]
+  },
+  "chikmagaluru-coffee": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "chikmagaluru-hills": {
@@ -150,12 +221,32 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       480
     ]
   },
+  "coonoor-tea-estate": {
+    "original": 732,
+    "variants": [
+      480
+    ]
+  },
   "coorg": {
     "original": 1280,
     "variants": [
       480,
       800,
       1200
+    ]
+  },
+  "cotton-museum": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "devaraja-market": {
+    "original": 733,
+    "variants": [
+      480
     ]
   },
   "dhanushkodi-beach": {
@@ -166,6 +257,13 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "dharmasthala": {
+    "original": 1024,
+    "variants": [
+      480,
+      800
+    ]
+  },
   "doddabetta": {
     "original": 960,
     "variants": [
@@ -173,8 +271,44 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       800
     ]
   },
+  "dolphins-nose": {
+    "original": 1023,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "echo-point": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "elephant-stables": {
+    "original": 1024,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "fort-kochi-heritage": {
+    "original": 1024,
+    "variants": [
+      480,
+      800
+    ]
+  },
   "galikonda": {
     "original": 960,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "godavari-bridges": {
+    "original": 1023,
     "variants": [
       480,
       800
@@ -195,7 +329,22 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       800
     ]
   },
+  "guna-caves": {
+    "original": 1024,
+    "variants": [
+      480,
+      800
+    ]
+  },
   "halebidu-hoysaleswara": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "hampi-bazaar": {
     "original": 1280,
     "variants": [
       480,
@@ -208,6 +357,27 @@ const widths: Record<string,{original:number;variants:number[]}> = {
     "variants": [
       480,
       800
+    ]
+  },
+  "hemakuta": {
+    "original": 1024,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "hirekolale": {
+    "original": 619,
+    "variants": [
+      480
+    ]
+  },
+  "honnavar-boardwalk": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "hussain-sagar": {
@@ -231,11 +401,35 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       800
     ]
   },
+  "hyderabadi-eggplant-curry": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "irani-chai": {
     "original": 960,
     "variants": [
       480,
       800
+    ]
+  },
+  "kalam-memorial": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "kamakshi": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "kanaka-durga": {
@@ -256,6 +450,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
     "original": 500,
     "variants": [
       480
+    ]
+  },
+  "kapaleeshwarar": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "kerala-hero": {
@@ -301,8 +503,30 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "kukke-subramanya": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "kurinji-andavar": {
+    "original": 1024,
+    "variants": [
+      480,
+      800
+    ]
+  },
   "kuttanad": {
     "original": 960,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "lalbagh": {
+    "original": 828,
     "variants": [
       480,
       800
@@ -315,7 +539,23 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       800
     ]
   },
+  "lotus-mahal": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "madurai": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "mahabaleshwara": {
     "original": 1280,
     "variants": [
       480,
@@ -337,6 +577,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       800
     ]
   },
+  "marina-beach": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "mattupetty-dam": {
     "original": 960,
     "variants": [
@@ -346,6 +594,21 @@ const widths: Record<string,{original:number;variants:number[]}> = {
   },
   "mecca-masjid": {
     "original": 960,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "mookambika": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "munnar-tea-museum": {
+    "original": 1024,
     "variants": [
       480,
       800
@@ -375,14 +638,44 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "namdroling": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "nandi-hills": {
     "original": 500,
     "variants": [
       480
     ]
   },
+  "nayak-palace": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "omkareshwara": {
+    "original": 1024,
+    "variants": [
+      480,
+      800
+    ]
+  },
   "ooty-botanical": {
     "original": 960,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "ooty-lake": {
+    "original": 1024,
     "variants": [
       480,
       800
@@ -436,10 +729,26 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "parnasala-temple": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "pillar-rocks": {
     "original": 499,
     "variants": [
       480
+    ]
+  },
+  "prahlada-varada": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "prakasam-barrage": {
@@ -447,6 +756,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
     "variants": [
       480,
       800
+    ]
+  },
+  "rajas-seat": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "ramanathaswamy": {
@@ -498,6 +815,22 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       800
     ]
   },
+  "rose-garden": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "royal-enclosure": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "rushikonda-aerial": {
     "original": 1280,
     "variants": [
@@ -511,6 +844,28 @@ const widths: Record<string,{original:number;variants:number[]}> = {
     "variants": [
       480,
       800
+    ]
+  },
+  "sharadamba": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "silver-cascade": {
+    "original": 683,
+    "variants": [
+      480
+    ]
+  },
+  "simhachalam": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "sims-park": {
@@ -535,6 +890,21 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       1200
     ]
   },
+  "sripuram-temple": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
+  "srirangapatna-entrance": {
+    "original": 1183,
+    "variants": [
+      480,
+      800
+    ]
+  },
   "st-marys-island": {
     "original": 1280,
     "variants": [
@@ -548,6 +918,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
     "variants": [
       480,
       800
+    ]
+  },
+  "submarine-museum-modern": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   },
   "swarnagiri": {
@@ -569,8 +947,23 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       480
     ]
   },
+  "tirumala-precinct": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
+    ]
+  },
   "udupi-temple": {
     "original": 960,
+    "variants": [
+      480,
+      800
+    ]
+  },
+  "undavalli-caves": {
+    "original": 1024,
     "variants": [
       480,
       800
@@ -590,6 +983,13 @@ const widths: Record<string,{original:number;variants:number[]}> = {
       480,
       800,
       1200
+    ]
+  },
+  "vidyashankara": {
+    "original": 825,
+    "variants": [
+      480,
+      800
     ]
   },
   "virupaksha-hampi": {
@@ -629,6 +1029,14 @@ const widths: Record<string,{original:number;variants:number[]}> = {
     "variants": [
       480,
       800
+    ]
+  },
+  "yaganti-temple": {
+    "original": 1280,
+    "variants": [
+      480,
+      800,
+      1200
     ]
   }
 }
